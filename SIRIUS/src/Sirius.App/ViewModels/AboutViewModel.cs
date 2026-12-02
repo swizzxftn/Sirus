@@ -1,5 +1,6 @@
 using Sirius.App.Configuration;
 using Sirius.App.Services;
+using Sirius.Core.Common;
 using Sirius.Core.Configuration;
 
 namespace Sirius.App.ViewModels;
