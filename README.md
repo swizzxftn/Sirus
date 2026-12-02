@@ -1,4 +1,4 @@
-<img width="977" height="617" alt="image" src="https://github.com/user-attachments/assets/147dbc02-c7d2-447b-8103-6c3501a741bb" />
+<img width="977" height="617" alt="image" src="https://github.com/user-attachments/assets/a28426d3-fb1f-4403-a7ca-b657a9eff279" />
 
 # SIRIUS
 
