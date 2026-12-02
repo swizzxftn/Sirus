@@ -1,0 +1,311 @@
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text.Json.Nodes;
+using Sirius.Core.Common;
+using Sirius.Core.Configuration;
+using Sirius.Core.Models;
+using Sirius.Core.Storage;
+
+namespace Sirius.App.Services;
+
+/// <summary>
+/// Catalogue hébergé en ligne (Supabase ou tout serveur HTTPS).
+///
+/// Deux formats sont acceptés :
+/// <list type="bullet">
+/// <item>une table Supabase (<c>https://xxx.supabase.co</c> + clé anon) :
+/// l'application interroge <c>/rest/v1/catalogue</c> ;</item>
+/// <item>un fichier JSON statique (<c>.../catalog.json</c>), avec la même
+/// structure que celui produit par SIRIUS Admin.</item>
+/// </list>
+/// Les visuels et les fichiers <c>.torrent</c> sont téléchargés à la demande et
+/// associés aux fiches : le moteur BitTorrent travaille ensuite exactement comme
+/// avec un catalogue embarqué.
+/// </summary>
+public static class RemoteCatalog
+{
+    private const string DefaultTable = "catalogue";
+
+    private const string SelectColumns =
+        "id,title,category,description,cover_url,torrent_url,size_bytes,featured";
+
+    /// <summary>Construit l'URL interrogée à partir des préférences.</summary>
+    public static string BuildEndpoint(AppSettings settings)
+    {
+        var url = (settings.RemoteCatalogUrl ?? string.Empty).Trim().TrimEnd('/');
+
+        if (url.Length == 0)
+            return string.Empty;
+
+        // URL REST complète ou fichier JSON : on ne touche à rien.
+        if (url.Contains("/rest/v1/", StringComparison.OrdinalIgnoreCase) ||
+            url.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            return url;
+
+        return $"{url}/rest/v1/{DefaultTable}?select={SelectColumns}";
+    }
+
+    /// <summary>
+    /// Charge le catalogue distant. Retourne null si la fonctionnalité est
+    /// désactivée ou si le serveur ne répond pas (le catalogue local est alors
+    /// conservé : l'application reste utilisable hors ligne).
+    /// </summary>
+    public static async Task<IReadOnlyList<CatalogItem>?> LoadAsync(
+        AppSettings settings,
+        CatalogLinkService links,
+        CancellationToken cancellationToken = default)
+    {
+        if (!settings.RemoteCatalogEnabled || string.IsNullOrWhiteSpace(settings.RemoteCatalogUrl))
+            return null;
+
+        var endpoint = BuildEndpoint(settings);
+        if (endpoint.Length == 0)
+            return null;
+
+        try
+        {
+            using var http = CreateClient(settings, TimeSpan.FromSeconds(15));
+
+            var body = await FetchAsync(http, endpoint, settings.RemoteCatalogKey, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (body is null)
+            {
+                AppLog.Write("catalogue en ligne", "réponse vide du serveur");
+                return null;
+            }
+
+            var rows = Parse(body);
+            var items = new List<CatalogItem>(rows.Count);
+            var baseUri = new Uri(endpoint, UriKind.Absolute);
+            var index = 0;
+
+            foreach (var row in rows)
+            {
+                index++;
+
+                var title = Text(row, "title", "titre", "name", "nom");
+                if (string.IsNullOrWhiteSpace(title))
+                    continue;
+
+                var id = Text(row, "id", "slug") ?? $"en-ligne-{index}";
+                var item = new CatalogItem
+                {
+                    Id = id,
+                    Title = title,
+                    Category = Text(row, "category", "categorie", "type") ?? "Catalogue en ligne",
+                    Description = Text(row, "description", "resume", "summary") ?? string.Empty,
+                    CoverPath = Absolute(baseUri, Text(row, "cover_url", "coverUrl", "cover", "image", "visuel")) ?? string.Empty,
+                    SizeBytes = Number(row, "size_bytes", "sizeBytes", "size", "taille"),
+                    IsFeatured = Flag(row, "featured", "a_la_une")
+                };
+
+                var torrent = await AssociateTorrentAsync(http, baseUri, row, item, links, cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (!torrent)
+                    AppLog.Write("catalogue en ligne", $"fiche « {item.Title} » sans source BitTorrent associée");
+
+                items.Add(item);
+            }
+
+            if (items.Count == 0)
+            {
+                AppLog.Write("catalogue en ligne", "aucune fiche exploitable dans la réponse");
+                return null;
+            }
+
+            AppLog.Write("catalogue en ligne", $"{items.Count} fiche(s) chargée(s) depuis {endpoint}");
+            return items;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("catalogue en ligne", ex);
+            return null;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // HTTP
+    // ------------------------------------------------------------------
+
+    private static HttpClient CreateClient(AppSettings settings, TimeSpan timeout)
+    {
+        var http = new HttpClient { Timeout = timeout };
+        http.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json");
+
+        var key = (settings.RemoteCatalogKey ?? string.Empty).Trim();
+        if (key.Length > 0)
+        {
+            // Clé « anon » de Supabase : publique par conception, elle ne donne
+            // accès qu'à ce que les politiques RLS autorisent en lecture.
+            http.DefaultRequestHeaders.TryAddWithoutValidation("apikey", key);
+            http.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "Bearer " + key);
+        }
+
+        return http;
+    }
+
+    private static async Task<string?> FetchAsync(
+        HttpClient http,
+        string endpoint,
+        string? key,
+        CancellationToken cancellationToken)
+    {
+        using var response = await http.GetAsync(endpoint, cancellationToken).ConfigureAwait(false);
+
+        if (response.IsSuccessStatusCode)
+            return await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+        // Colonnes personnalisées : on retente sans liste de colonnes.
+        if (endpoint.Contains("?select=", StringComparison.Ordinal) &&
+            response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.NotFound)
+        {
+            var fallback = endpoint[..endpoint.IndexOf("?select=", StringComparison.Ordinal)];
+            AppLog.Write("catalogue en ligne", $"select explicite refusé ({(int)response.StatusCode}) → reprise en select=*");
+
+            using var retry = await http.GetAsync(fallback, cancellationToken).ConfigureAwait(false);
+            if (retry.IsSuccessStatusCode)
+                return await retry.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        AppLog.Write("catalogue en ligne", $"HTTP {(int)response.StatusCode} sur {endpoint}");
+        return null;
+    }
+
+    private static async Task<bool> AssociateTorrentAsync(
+        HttpClient http,
+        Uri baseUri,
+        JsonObject row,
+        CatalogItem item,
+        CatalogLinkService links,
+        CancellationToken cancellationToken)
+    {
+        var torrentUrl = Absolute(baseUri, Text(row, "torrent_url", "torrentUrl", "torrent"));
+        var magnet = Text(row, "magnet", "magnet_uri", "magnetUri");
+
+        if (torrentUrl is not null)
+        {
+            try
+            {
+                var bytes = await http.GetByteArrayAsync(torrentUrl, cancellationToken).ConfigureAwait(false);
+                if (bytes.Length > 0)
+                {
+                    Directory.CreateDirectory(AppPaths.ImportedTorrentsDirectory);
+
+                    var safeId = new string(item.Id.Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+                    var target = Path.Combine(AppPaths.ImportedTorrentsDirectory, $"en-ligne-{safeId}.torrent");
+                    await File.WriteAllBytesAsync(target, bytes, cancellationToken).ConfigureAwait(false);
+
+                    links.Set(new TorrentAssociation
+                    {
+                        CatalogItemId = item.Id,
+                        TorrentFilePath = target,
+                        DisplayName = item.Title,
+                        SizeBytes = item.SizeBytes,
+                        AssociatedUtc = DateTime.UtcNow
+                    });
+
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error($"catalogue en ligne — .torrent « {item.Title} »", ex);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(magnet))
+        {
+            links.Set(new TorrentAssociation
+            {
+                CatalogItemId = item.Id,
+                MagnetUri = magnet,
+                DisplayName = item.Title,
+                SizeBytes = item.SizeBytes,
+                AssociatedUtc = DateTime.UtcNow
+            });
+
+            return true;
+        }
+
+        return false;
+    }
+
+    // ------------------------------------------------------------------
+    // Lecture tolérante du JSON
+    // ------------------------------------------------------------------
+
+    private static List<JsonObject> Parse(string body)
+    {
+        var node = JsonNode.Parse(body);
+
+        return node switch
+        {
+            JsonArray array => array.OfType<JsonObject>().ToList(),
+            JsonObject obj when obj["items"] is JsonArray items => items.OfType<JsonObject>().ToList(),
+            JsonObject single => new List<JsonObject> { single },
+            _ => new List<JsonObject>()
+        };
+    }
+
+    private static string? Text(JsonObject row, params string[] keys)
+    {
+        foreach (var key in keys)
+        {
+            if (!row.TryGetPropertyValue(key, out var value) || value is null)
+                continue;
+
+            var text = value is JsonValue scalar && scalar.TryGetValue<string>(out var str)
+                ? str
+                : value.ToString();
+
+            if (!string.IsNullOrWhiteSpace(text))
+                return text.Trim();
+        }
+
+        return null;
+    }
+
+    private static long? Number(JsonObject row, params string[] keys)
+    {
+        var text = Text(row, keys);
+        return long.TryParse(text, out var value) && value > 0 ? value : null;
+    }
+
+    private static bool Flag(JsonObject row, params string[] keys)
+    {
+        foreach (var key in keys)
+        {
+            if (!row.TryGetPropertyValue(key, out var value) || value is null)
+                continue;
+
+            if (value is JsonValue scalar && scalar.TryGetValue<bool>(out var flag))
+                return flag;
+
+            var text = value.ToString();
+            if (bool.TryParse(text, out var parsed))
+                return parsed;
+
+            if (text is "1" or "oui" or "yes")
+                return true;
+        }
+
+        return false;
+    }
+
+    private static string? Absolute(Uri baseUri, string? candidate)
+    {
+        if (string.IsNullOrWhiteSpace(candidate))
+            return null;
+
+        if (Uri.TryCreate(candidate, UriKind.Absolute, out var absolute) &&
+            (absolute.Scheme == Uri.UriSchemeHttp || absolute.Scheme == Uri.UriSchemeHttps))
+        {
+            return absolute.ToString();
+        }
+
+        return Uri.TryCreate(baseUri, candidate, out var resolved) ? resolved.ToString() : null;
+    }
+}

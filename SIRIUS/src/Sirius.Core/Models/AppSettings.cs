@@ -30,6 +30,11 @@ public sealed class AppSettings
     public bool ReducedAnimations { get; set; }
     public bool HasSeenWelcome { get; set; }
 
+    /// <summary>Catalogue servi par Supabase (ou tout hébergement HTTPS).</summary>
+    public bool RemoteCatalogEnabled { get; set; }
+    public string RemoteCatalogUrl { get; set; } = string.Empty;
+    public string RemoteCatalogKey { get; set; } = string.Empty;
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 
     public void Normalize()
@@ -39,6 +44,8 @@ public sealed class AppSettings
         UploadLimitKbps = Math.Max(0, UploadLimitKbps);
         FreeBandwidthPercent = Math.Clamp(FreeBandwidthPercent, 10, 100);
         ReferenceBandwidthMbps = Math.Max(0, ReferenceBandwidthMbps);
+        RemoteCatalogUrl = (RemoteCatalogUrl ?? string.Empty).Trim().TrimEnd('/');
+        RemoteCatalogKey = (RemoteCatalogKey ?? string.Empty).Trim();
     }
 }
 

@@ -57,6 +57,9 @@ public sealed class MainViewModel : ObservableObject
         CloseDrawerCommand = new RelayCommand(() => IsDrawerOpen = false);
         CloseDetailCommand = new RelayCommand(() => Detail.Close());
 
+        // Une synchronisation du catalogue en ligne rafraîchit l'accueil.
+        _services.Catalog.Changed += (_, _) => Home.Refresh();
+
         _services.Coordinator.SnapshotsUpdated += (_, snapshots) =>
         {
             DownloadSpeedText = ByteFormatter.FormatSpeed(snapshots.Sum(s => s.DownloadRate));

@@ -8,11 +8,11 @@ namespace Sirius.Core.Services;
 /// </summary>
 public sealed class CatalogService
 {
-    private readonly IReadOnlyList<CatalogItem> _items;
+    private IReadOnlyList<CatalogItem> _items;
 
     /// <param name="bundled">
     /// Fiches embarquées par SIRIUS Admin. Si nulles ou vides, le catalogue
-    /// par défaut (une seule fiche de démonstration) est utilisé.
+    /// par défaut (une seule fiche) est utilisé.
     /// </param>
     public CatalogService(IEnumerable<CatalogItem>? bundled = null)
     {
@@ -38,6 +38,8 @@ public sealed class CatalogService
     };
 
     public IReadOnlyList<CatalogItem> GetAll() => _items;
+
+    public int Count => _items.Count;
 
     public IReadOnlyList<CatalogItem> GetFeatured() => _items.Where(i => i.IsFeatured).ToList();
 

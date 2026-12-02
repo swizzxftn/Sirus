@@ -31,6 +31,22 @@ L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque l
 
 Sans exécutable produit par l'atelier, le client conserve son catalogue par défaut (une fiche unique). Prérequis : SDK .NET 8 ou supérieur ; si vous avez cloné le dépôt, le champ « Sources » permet d'utiliser votre copie locale à la place des sources embarquées. `SiriusAdmin.exe` est publié avec la release.
 
+## 1 ter. Catalogue hébergé sur Supabase
+
+Le catalogue peut aussi vivre **en ligne** : l'application interroge votre projet Supabase au démarrage, télécharge les visuels et les `.torrent` à la demande, puis les associe exactement comme un catalogue embarqué. Sans réseau, le catalogue local reste actif.
+
+1. Créez un projet sur [supabase.com](https://supabase.com).
+2. **SQL Editor → New query** : collez [`supabase/schema.sql`](supabase/schema.sql) et exécutez-le. Il crée la table `public.catalogue`, le bucket public `sirius` et les politiques de lecture pour la clé `anon`.
+3. **Storage → sirius** : déposez vos visuels et vos fichiers `.torrent`. Chaque fichier obtient une URL publique de la forme `https://<projet>.supabase.co/storage/v1/object/public/sirius/<fichier>`.
+4. **Table editor → catalogue** : ajoutez une ligne par fiche — `id`, `title`, `category`, `description`, `cover_url`, `torrent_url`, `size_bytes`, `featured`.
+5. Dans SIRIUS : **Paramètres → Catalogue en ligne (Supabase)**, renseignez l'URL du projet et la **clé publique `anon`** (Project Settings → API), activez l'interrupteur puis cliquez sur **Synchroniser maintenant**.
+
+Précisions utiles :
+
+- la clé `anon` est **publique par conception** ; ce sont les politiques RLS du fichier SQL qui limitent la lecture (aucune écriture depuis l'application) ;
+- le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que celui produit par SIRIUS Admin) — dans ce cas, la clé n'est pas nécessaire ;
+- `size_bytes` est facultatif : il sert à afficher la taille avant le téléchargement.
+
 ## 2. Construire l'exécutable
 
 Depuis `SIRIUS/`, sur Windows :
