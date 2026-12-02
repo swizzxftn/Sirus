@@ -91,12 +91,24 @@ public sealed class JsonStore<T> where T : new()
             if (!string.IsNullOrEmpty(directory))
                 Directory.CreateDirectory(directory);
 
-            var temp = _path + ".tmp";
-            File.WriteAllText(temp, System.Text.Json.JsonSerializer.Serialize(value, JsonOptions));
-            if (File.Exists(_path))
-                File.Replace(temp, _path, null);
-            else
-                File.Move(temp, _path);
+            try
+            {
+                var temp = _path + ".tmp";
+                File.WriteAllText(temp, System.Text.Json.JsonSerializer.Serialize(value, JsonOptions));
+                if (File.Exists(_path))
+                    File.Replace(temp, _path, null);
+                else
+                    File.Move(temp, _path);
+            }
+            catch (IOException)
+            {
+                // Disque plein, fichier verrouillé : la persistance est best-effort
+                // et ne doit jamais interrompre une action de l'utilisateur.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Dossier en lecture seule : idem.
+            }
         }
     }
 

@@ -25,8 +25,8 @@
                         <Grid Width="88" Height="88" HorizontalAlignment="Left">
                             <Ellipse Fill="{StaticResource ChromeGradient}" />
                             <Ellipse Fill="#FF0A0A0E" Width="80" Height="80" />
-                            <TextBlock Text="{Binding Initials}" FontFamily="{StaticResource DisplayFont}" FontSize="34"
-                                       FontWeight="Light" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Initials}" FontFamily="{StaticResource DisplayFont}" FontSize="30"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
 
                         <TextBlock Text="{Binding DisplayName}" Style="{StaticResource H2}" FontSize="20" Margin="0,18,0,0" />

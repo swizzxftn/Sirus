@@ -38,7 +38,7 @@
                     </Border>
 
                     <StackPanel Grid.Row="1" Margin="15,12,15,14">
-                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplaySemiFont}" FontSize="15" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding Category}" FontSize="10.5" Foreground="{StaticResource MutedBrush}"
                                    TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                         <Grid Margin="0,12,0,0" VerticalAlignment="Bottom">
@@ -90,7 +90,7 @@
                         </Ellipse>
                         <TextBlock Text="✦" FontSize="66" Foreground="{StaticResource ChromeGradient}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="11"
+                        <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplaySemiFont}" FontSize="10"
                                    Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center"
                                    VerticalAlignment="Bottom" Margin="0,0,0,14" />
                     </Grid>

@@ -14,6 +14,16 @@ public sealed class DownloadRowViewModel : ObservableObject
     public DownloadRowViewModel(DownloadsViewModel owner, DownloadSnapshot snapshot)
     {
         _owner = owner;
+
+        // Les commandes sont créées une seule fois : les recréer à chaque
+        // lecture de propriété multipliait les abonnements au gestionnaire de
+        // commandes WPF et provoquait des re-créations inutiles de boutons.
+        PauseCommand = new AsyncRelayCommand(() => _owner.PauseAsync(this));
+        ResumeCommand = new AsyncRelayCommand(() => _owner.ResumeAsync(this));
+        CancelCommand = new AsyncRelayCommand(() => _owner.CancelAsync(this));
+        VerifyCommand = new AsyncRelayCommand(() => _owner.VerifyAsync(this));
+        OpenFolderCommand = new RelayCommand(() => _owner.OpenFolder(this));
+
         Id = snapshot.Id;
         Apply(snapshot);
     }
@@ -110,11 +120,11 @@ public sealed class DownloadRowViewModel : ObservableObject
         OnPropertyChanged(nameof(SpeedText));
     }
 
-    public ICommand PauseCommand => new AsyncRelayCommand(() => _owner.PauseAsync(this));
-    public ICommand ResumeCommand => new AsyncRelayCommand(() => _owner.ResumeAsync(this));
-    public ICommand CancelCommand => new AsyncRelayCommand(() => _owner.CancelAsync(this));
-    public ICommand VerifyCommand => new AsyncRelayCommand(() => _owner.VerifyAsync(this));
-    public ICommand OpenFolderCommand => new RelayCommand(() => _owner.OpenFolder(this));
+    public ICommand PauseCommand { get; }
+    public ICommand ResumeCommand { get; }
+    public ICommand CancelCommand { get; }
+    public ICommand VerifyCommand { get; }
+    public ICommand OpenFolderCommand { get; }
 }
 
 public sealed class DownloadsViewModel : ObservableObject
@@ -134,14 +144,29 @@ public sealed class DownloadsViewModel : ObservableObject
             if (path is null)
                 return;
 
-            var snapshot = await _services.Coordinator.StartTorrentAsync(path);
-            if (snapshot is not null)
-                _services.Notifications.Success("Téléchargement ajouté", snapshot.Name);
+            try
+            {
+                var snapshot = await _services.Coordinator.StartTorrentAsync(path);
+                if (snapshot is not null)
+                    _services.Notifications.Success("Téléchargement ajouté", snapshot.Name);
+            }
+            catch (Exception ex)
+            {
+                // Fichier illisible, corrompu ou déjà présent : on informe
+                // l'utilisateur au lieu de laisser l'exception remonter.
+                _services.Notifications.Error("Fichier .torrent inutilisable", ex.Message);
+            }
         });
 
         ClearCompletedCommand = new AsyncRelayCommand(async () =>
         {
             var completed = Items.Where(i => i.IsCompleted).Select(i => i.Id).ToList();
+            if (completed.Count == 0)
+            {
+                _services.Notifications.Info("Rien à nettoyer", "Aucun téléchargement terminé dans la liste.");
+                return;
+            }
+
             foreach (var id in completed)
                 await _services.Coordinator.CancelAsync(id, deleteData: false);
 

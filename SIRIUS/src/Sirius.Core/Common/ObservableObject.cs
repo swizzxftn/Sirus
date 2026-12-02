@@ -25,6 +25,29 @@ public abstract class ObservableObject : INotifyPropertyChanged
 }
 
 /// <summary>
+/// Point d'entrée unique pour les erreurs levées par les commandes de
+/// l'interface. Sans ce garde-fou, une exception dans un gestionnaire de
+/// commande remonte au Dispatcher et fait tomber l'application.
+/// </summary>
+public static class CommandErrors
+{
+    /// <summary>Appelé lorsqu'une commande lève une exception (jamais null check côté appelant).</summary>
+    public static Action<Exception>? Handler { get; set; }
+
+    internal static void Report(Exception exception)
+    {
+        try
+        {
+            Handler?.Invoke(exception);
+        }
+        catch
+        {
+            // Un gestionnaire d'erreur qui échoue ne doit pas masquer l'erreur d'origine.
+        }
+    }
+}
+
+/// <summary>
 /// Commande synchrone pour le pattern MVVM.
 /// </summary>
 public sealed class RelayCommand : System.Windows.Input.ICommand
@@ -45,9 +68,30 @@ public sealed class RelayCommand : System.Windows.Input.ICommand
 
     public event EventHandler? CanExecuteChanged;
 
-    public bool CanExecute(object? parameter) => _canExecute?.Invoke(parameter) ?? true;
+    public bool CanExecute(object? parameter)
+    {
+        try
+        {
+            return _canExecute?.Invoke(parameter) ?? true;
+        }
+        catch (Exception ex)
+        {
+            CommandErrors.Report(ex);
+            return false;
+        }
+    }
 
-    public void Execute(object? parameter) => _execute(parameter);
+    public void Execute(object? parameter)
+    {
+        try
+        {
+            _execute(parameter);
+        }
+        catch (Exception ex)
+        {
+            CommandErrors.Report(ex);
+        }
+    }
 
     public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
 }
@@ -74,18 +118,36 @@ public sealed class AsyncRelayCommand : System.Windows.Input.ICommand
 
     public event EventHandler? CanExecuteChanged;
 
-    public bool CanExecute(object? parameter) => !_isRunning && (_canExecute?.Invoke(parameter) ?? true);
+    public bool CanExecute(object? parameter)
+    {
+        try
+        {
+            return !_isRunning && (_canExecute?.Invoke(parameter) ?? true);
+        }
+        catch (Exception ex)
+        {
+            CommandErrors.Report(ex);
+            return false;
+        }
+    }
 
     public async void Execute(object? parameter)
     {
         if (!CanExecute(parameter))
             return;
 
+        _isRunning = true;
+        RaiseCanExecuteChanged();
+
         try
         {
-            _isRunning = true;
-            RaiseCanExecuteChanged();
             await _execute(parameter).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            // Une commande ne doit jamais faire tomber l'application : l'erreur
+            // est journalisée puis présentée à l'utilisateur en français.
+            CommandErrors.Report(ex);
         }
         finally
         {

@@ -457,21 +457,14 @@ public partial class MainWindow : Window
         }
     }
 
-    protected override async void OnClosed(EventArgs e)
+    protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
 
         _services.Notifications.Raised -= Notifications_Raised;
 
-        try
-        {
-            await _services.DisposeAsync();
-        }
-        catch
-        {
-            // La fermeture ne doit jamais échouer bruyamment.
-        }
-
+        // L'arrêt des services (moteur compris) est centralisé dans App.OnExit :
+        // le libérer deux fois pouvait bloquer la fermeture plusieurs secondes.
         Application.Current.Shutdown();
     }
 

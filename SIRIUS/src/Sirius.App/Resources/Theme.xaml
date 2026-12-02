@@ -63,9 +63,14 @@
         <GradientStop Color="#00FFFFFF" Offset="1" />
     </LinearGradientBrush>
 
-    <!-- Polices embarquées (SIL Open Font License) : Chakra Petch pour les titres,
-         Rajdhani pour le texte d'interface. -->
-    <FontFamily x:Key="DisplayFont">pack://application:,,,/Assets/Fonts/#Chakra Petch SemiBold</FontFamily>
+    <!-- Polices embarquées (SIL Open Font License) :
+         - Sirius Display (dérivé d'Archivo, graisse 900 et chasse 125) pour la marque ;
+         - Sirius Display SemiBold pour les titres ;
+         - Rajdhani pour le texte d'interface.
+         Chaque fichier expose son propre nom de famille : on ne demande donc
+         jamais une graisse à WPF (aucun gras synthétique). -->
+    <FontFamily x:Key="DisplayFont">pack://application:,,,/Assets/Fonts/#Sirius Display Black</FontFamily>
+    <FontFamily x:Key="DisplaySemiFont">pack://application:,,,/Assets/Fonts/#Sirius Display SemiBold</FontFamily>
     <FontFamily x:Key="TextFont">pack://application:,,,/Assets/Fonts/#Rajdhani</FontFamily>
     <FontFamily x:Key="TextMediumFont">pack://application:,,,/Assets/Fonts/#Rajdhani Medium</FontFamily>
     <FontFamily x:Key="TextSemiBoldFont">pack://application:,,,/Assets/Fonts/#Rajdhani SemiBold</FontFamily>
@@ -85,26 +90,23 @@
     </Style>
 
     <Style x:Key="H1" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="33" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="32" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
     </Style>
 
     <Style x:Key="H2" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="21" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="20" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style x:Key="H3" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
         <Setter Property="FontSize" Value="15" />
-        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -116,9 +118,9 @@
     </Style>
 
     <Style x:Key="Eyebrow" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="10" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
     </Style>
@@ -178,9 +180,8 @@
         <Setter Property="Background" Value="#0FFFFFFF" />
         <Setter Property="BorderBrush" Value="#D9FFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontFamily" Value="{StaticResource TextSemiBoldFont}" />
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Padding" Value="22,11" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
@@ -611,9 +612,8 @@
     </Style>
 
     <Style x:Key="SectionTitle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="18" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="17" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="Margin" Value="0,0,0,2" />
     </Style>

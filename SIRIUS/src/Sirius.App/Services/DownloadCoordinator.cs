@@ -89,7 +89,7 @@ public sealed class DownloadCoordinator : IDisposable
             }
         }
 
-        DownloadsChanged?.Invoke(this, EventArgs.Empty);
+        RaiseDownloadsChanged();
     }
 
     public async Task<DownloadSnapshot?> StartTorrentAsync(string torrentPath, string? catalogItemId = null, string? displayName = null)
@@ -138,7 +138,7 @@ public sealed class DownloadCoordinator : IDisposable
             canStart
                 ? $"{name} — {preview.FileCount} fichier(s)."
                 : $"{name} — la limite de téléchargements simultanés est atteinte.");
-        DownloadsChanged?.Invoke(this, EventArgs.Empty);
+        RaiseDownloadsChanged();
         return snapshot;
     }
 
@@ -183,7 +183,7 @@ public sealed class DownloadCoordinator : IDisposable
             _repository.Add(record);
             _notifications.Info(canStart ? "Téléchargement démarré" : "Téléchargement en file d'attente",
                 $"{displayName} — récupération des métadonnées.");
-            DownloadsChanged?.Invoke(this, EventArgs.Empty);
+            RaiseDownloadsChanged();
             return snapshot;
         }
         catch (Exception ex)
@@ -240,7 +240,7 @@ public sealed class DownloadCoordinator : IDisposable
         if (record is not null)
             _notifications.Warning("Téléchargement annulé", record.DisplayName);
 
-        DownloadsChanged?.Invoke(this, EventArgs.Empty);
+        RaiseDownloadsChanged();
     }
 
     private void OnEngineTick(object? sender, TorrentTickEventArgs e)
@@ -356,7 +356,7 @@ public sealed class DownloadCoordinator : IDisposable
             _notifications.Success("Téléchargement terminé", $"{snapshot.Name} — données vérifiées.");
             _notifications.Info("Vérification terminée", "Toutes les pièces ont été validées par le moteur.");
             DownloadCompleted?.Invoke(this, snapshot);
-            DownloadsChanged?.Invoke(this, EventArgs.Empty);
+            RaiseDownloadsChanged();
         });
     }
 
@@ -366,7 +366,7 @@ public sealed class DownloadCoordinator : IDisposable
         {
             _notifications.Error("Erreur de téléchargement",
                 $"{snapshot.Name} : {snapshot.ErrorMessage ?? "erreur inconnue du moteur"}.");
-            DownloadsChanged?.Invoke(this, EventArgs.Empty);
+            RaiseDownloadsChanged();
         });
     }
 
@@ -376,13 +376,33 @@ public sealed class DownloadCoordinator : IDisposable
             return _records.TryGetValue(id, out var record) ? record : null;
     }
 
+    /// <summary>
+    /// Les événements du moteur arrivent sur des threads de fond : toute
+    /// notification est ramenée sur le thread d'interface avant d'être émise,
+    /// sinon les collections observables et les liaisons WPF lèvent une
+    /// exception d'accès inter-thread.
+    /// </summary>
     private void Post(Action action)
     {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+
+        if (dispatcher is not null)
+        {
+            if (dispatcher.CheckAccess())
+                action();
+            else
+                dispatcher.BeginInvoke(action, System.Windows.Threading.DispatcherPriority.DataBind);
+
+            return;
+        }
+
         if (_uiContext is not null)
             _uiContext.Post(_ => action(), null);
         else
             action();
     }
+
+    private void RaiseDownloadsChanged() => Post(() => DownloadsChanged?.Invoke(this, EventArgs.Empty));
 
     private static string SanitizeFolderName(string name)
     {

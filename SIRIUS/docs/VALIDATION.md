@@ -29,6 +29,16 @@ Runs `46893644481`, `46894062638`, `46897092823` (polices + correction des libel
 
 Téléchargement : <https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0>
 
+### 2.2 Bugs constatés en exécution (capture utilisateur) et corrigés
+
+| Symptôme observé | Cause réelle | Correction |
+|---|---|---|
+| Cascade de fenêtres « Une liaison TwoWay ou OneWayToSource ne peut pas fonctionner sur la propriété en lecture seule Progress » | `ProgressBar.Value` est lié en **TwoWay par défaut** (`RangeBase.Value` porte `BindsTwoWayByDefault`) alors que `DownloadRowViewModel.Progress` n'a qu'un setter privé. Chaque ligne de téléchargement instanciait le modèle et levait l'exception, une fois par passe de rendu. | Liaison passée en `Mode=OneWay` dans `DownloadsView.xaml`. |
+| Les fenêtres d'erreur se répétaient indéfiniment | Le gestionnaire `DispatcherUnhandledException` affichait une boîte et rendait la main (`Handled = true`) sans arrêter l'application : l'exception se reproduisait à chaque rendu. | Une seule boîte, journalisation complète (pile incluse), puis `Shutdown(-1)`. |
+| Risque de plantage depuis n'importe quel bouton | `RelayCommand.Execute` et `AsyncRelayCommand.Execute` laissaient remonter les exceptions au Dispatcher (import d'un `.torrent` corrompu, cache verrouillé, dossier inaccessible…). | Les commandes capturent l'exception, la journalisent et affichent une notification en français. |
+| Risque d'exception inter-thread | Les événements du moteur (`Tick`, `DownloadCompleted`) arrivent sur des threads de fond et mettaient à jour des `ObservableCollection` liées à l'interface. | `DownloadCoordinator.Post` ramène systématiquement les notifications sur le `Dispatcher` (fallback `SynchronizationContext`). |
+| Commandes de ligne recréées à chaque lecture | `PauseCommand => new AsyncRelayCommand(...)` dans un getter : nouvel objet à chaque liaison, abonnements inutiles. | Commandes mises en cache dans le constructeur de `DownloadRowViewModel`. |
+
 ### 2.1 Erreurs réelles détectées puis corrigées
 
 1. `CS0246` — `ObservableObject` introuvable dans `AboutViewModel` : `using Sirius.Core.Common;` ajouté.
