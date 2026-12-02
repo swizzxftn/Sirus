@@ -29,6 +29,17 @@ Runs `46893644481`, `46894062638`, `46897092823` (polices + correction des libel
 
 Téléchargement : <https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0>
 
+### 2.5 Atelier SIRIUS Admin et nettoyage de l'interface
+
+| Élément | Mise en œuvre |
+|---|---|
+| Nouveau projet `Sirius.Admin` (WPF, net8.0-windows) | Atelier : liste de fiches, champs titre/catégorie/description, sélecteurs `.torrent` et visuel, choix de la sortie, journal en direct. |
+| Fichiers embarqués dans l'exécutable | L'atelier écrit `src/Sirius.App/Assets/Bundled/` (manifeste + fichiers) puis publie le client en single-file ; les ressources sont incluses via `<Resource Include="Assets\Bundled\**\*" />`. |
+| Lecture côté client | `BundledCatalog.TryLoad` lit `Assets/Bundled/catalog.json` via `Application.GetResourceStream`, extrait le `.torrent` dans `%APPDATA%\SIRIUS\torrents` et l'associe à la fiche (INSTALLER fonctionne sans manipulation). |
+| Badge `DÉMO` | Supprimé de la carte et de la fiche ; libellés « Démonstration — aucune source » remplacés par « Aucune source associée ». |
+| Indicateurs de débit | Nouveau style `FlatPill` (sans contour, même rayon et même fond que les boutons voisins), appliqué au débit des téléchargements et au statut du moteur. |
+| Vérification | `dotnet build SIRIUS.sln` compile désormais aussi `Sirius.Admin` ; un test xunit vérifie qu'un catalogue embarqué remplace bien le catalogue par défaut. |
+
 ### 2.4 Évolutions de présentation (3e retour utilisateur)
 
 - Bouton « Importer un .torrent » retiré de l'accueil, de l'en-tête des téléchargements et de l'état vide : le parcours passe désormais par la fiche du catalogue (Associer puis INSTALLER).

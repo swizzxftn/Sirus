@@ -46,6 +46,23 @@ jobs:
           $exe = Get-Item SIRIUS/publish/Sirius.exe
           if ($exe.Length -lt 10MB) { throw "Sirius.exe trop petit ($($exe.Length) octets)" }
 
+      - name: Publish admin single-file
+        run: >
+          dotnet publish SIRIUS/src/Sirius.Admin/Sirius.Admin.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None -p:DebugSymbols=false
+          -o SIRIUS/publish-admin
+
+      - name: Préparer SiriusAdmin
+        shell: pwsh
+        run: |
+          Get-ChildItem SIRIUS/publish-admin | Select-Object Name, Length
+          if (-not (Test-Path SIRIUS/publish-admin/SiriusAdmin.exe)) { throw "SiriusAdmin.exe absent" }
+          Copy-Item SIRIUS/publish-admin/SiriusAdmin.exe SIRIUS/publish/SiriusAdmin.exe -Force
+
       - name: Package release assets
         shell: pwsh
         run: |
@@ -62,6 +79,7 @@ jobs:
           name: Sirius-win-x64
           path: |
             SIRIUS/publish/Sirius.exe
+            SIRIUS/publish/SiriusAdmin.exe
             SIRIUS/publish/Sirius-win-x64.zip
             SIRIUS/publish/SHA256SUMS.txt
 
@@ -71,5 +89,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create sirius-v1.0.0 --title "SIRIUS 1.0.0 — Windows x64" --notes "Executable self-contained win-x64 construit et teste automatiquement (BUILD Release + tests xunit + publication single-file)." 2>$null
-          gh release upload sirius-v1.0.0 SIRIUS/publish/Sirius.exe `
+          gh release upload sirius-v1.0.0 SIRIUS/publish/Sirius.exe SIRIUS/publish/SiriusAdmin.exe `
             SIRIUS/publish/Sirius-win-x64.zip SIRIUS/publish/SHA256SUMS.txt --clobber

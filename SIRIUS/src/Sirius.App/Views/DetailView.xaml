@@ -30,9 +30,6 @@
                 </Border>
 
                 <StackPanel VerticalAlignment="Bottom" Margin="24">
-                    <Border Style="{StaticResource Pill}" HorizontalAlignment="Left" Padding="9,3" Margin="0,0,0,12">
-                        <TextBlock Text="DÉMONSTRATION" FontSize="8.5" FontWeight="SemiBold" Foreground="#FFD8DCE8" />
-                    </Border>
                     <TextBlock Text="{Binding Category}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
                                TextWrapping="Wrap" />
                 </StackPanel>
@@ -106,7 +103,6 @@
                             BorderBrush="#16FFFFFF" BorderThickness="1">
                         <StackPanel>
                             <TextBlock Text="Source BitTorrent" FontSize="11" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding DemoNotice}" Style="{StaticResource Caption}" FontSize="10.5" Margin="0,5,0,0" />
                             <TextBlock Text="Associez un fichier .torrent ou un lien magnet dont la distribution est autorisée. INSTALLER ne télécharge que cette source réelle."
                                        Style="{StaticResource Caption}" FontSize="10.5" Margin="0,5,0,0" />
                         </StackPanel>

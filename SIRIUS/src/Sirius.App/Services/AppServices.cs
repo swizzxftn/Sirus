@@ -32,10 +32,14 @@ public sealed class AppServices : IAsyncDisposable
         AppPaths.EnsureCreated();
 
         Settings = new SettingsService();
-        Catalog = new CatalogService();
+
+        // Le catalogue est construit après les liens : les fiches embarquées par
+        // SIRIUS Admin amènent leur propre fichier .torrent déjà associé.
+        CatalogLinks = new CatalogLinkService();
+        Catalog = new CatalogService(BundledCatalog.TryLoad(CatalogLinks));
+
         Library = new LibraryService();
         Downloads = new DownloadsRepository();
-        CatalogLinks = new CatalogLinkService();
         Recent = new RecentService();
         Storage = new StorageService();
         Account = new AccountService();

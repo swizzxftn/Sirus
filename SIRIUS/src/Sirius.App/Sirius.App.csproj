@@ -26,9 +26,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\**\*.png" />
-    <Resource Include="Assets\**\*.jpg" />
+    <Resource Include="Assets\**\*.png" Exclude="Assets\Bundled\**\*" />
+    <Resource Include="Assets\**\*.jpg" Exclude="Assets\Bundled\**\*" />
     <Resource Include="Assets\Fonts\*.ttf" />
+    <!-- Fiches produites par SIRIUS Admin : manifeste, visuels et .torrent
+         voyagent dans l'exécutable unique. -->
+    <Resource Include="Assets\Bundled\**\*" />
     <Resource Include="Assets\Sirius.ico" />
   </ItemGroup>
 

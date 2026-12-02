@@ -116,6 +116,33 @@ public sealed class DownloadSnapshot
     public bool IsVerifying => State == DownloadState.Verifying;
 }
 
+/// <summary>
+/// Manifeste produit par SIRIUS Admin : il décrit les fiches de catalogue
+/// embarquées dans l'exécutable client (visuels et fichiers .torrent inclus).
+/// </summary>
+public sealed class BundledCatalogManifest
+{
+    public string? Brand { get; set; }
+    public List<BundledCatalogEntry> Items { get; set; } = new();
+}
+
+public sealed class BundledCatalogEntry
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Chemin de ressource embarquée du visuel, ex. Assets/Bundled/item-1/cover.jpg.</summary>
+    public string? Cover { get; set; }
+
+    /// <summary>Chemin de ressource embarquée du fichier .torrent.</summary>
+    public string? Torrent { get; set; }
+
+    public long? SizeBytes { get; set; }
+    public bool Featured { get; set; }
+}
+
 public sealed class LibraryEntry
 {
     public Guid Id { get; set; } = Guid.NewGuid();

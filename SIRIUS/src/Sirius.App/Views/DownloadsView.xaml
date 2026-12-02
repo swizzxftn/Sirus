@@ -24,7 +24,7 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Border Style="{StaticResource Pill}" Padding="14,7" Margin="0,0,12,0">
+                <Border Style="{StaticResource FlatPill}" Padding="14,8" Margin="0,0,12,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="↓" Foreground="{StaticResource SuccessBrush}" FontSize="11" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TotalSpeedText}" FontSize="11" Margin="5,0,12,0" />

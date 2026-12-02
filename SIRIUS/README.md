@@ -18,6 +18,19 @@ L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque l
 
 > **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
 
+## 1 bis. SIRIUS Admin — composer sa propre version client
+
+`Sirius.Admin` est une seconde application (WPF, `src/Sirius.Admin`) qui sert d'atelier :
+
+1. indiquez le dossier du projet SIRIUS ;
+2. ajoutez une ou plusieurs fiches (titre, catégorie, description) ;
+3. choisissez pour chacune un **fichier `.torrent`** et un **visuel** ;
+4. cliquez sur **Compiler la version client**.
+
+L'atelier écrit les fichiers dans `src/Sirius.App/Assets/Bundled/` (manifeste `catalog.json`, visuels, `.torrent`), puis lance `dotnet publish` : le résultat est un **`Sirius.exe` unique** dans lequel ces fichiers sont embarqués en ressources WPF. Au démarrage, le client lit le manifeste, recopie le `.torrent` dans `%APPDATA%\SIRIUS\torrents` et associe la source : le bouton **INSTALLER** de la fiche lance directement un téléchargement réel.
+
+Sans exécutable produit par l'atelier, le client conserve son catalogue par défaut (une fiche unique). Prérequis de compilation : SDK .NET 8 ou supérieur. `SiriusAdmin.exe` est publié avec la release.
+
 ## 2. Construire l'exécutable
 
 Depuis `SIRIUS/`, sur Windows :
@@ -139,7 +152,7 @@ Rien n'est écrit dans le dossier d'installation.
 
 ## 5. Catalogue de démonstration
 
-Le catalogue ne contient plus qu'une seule fiche, **Grand Theft Auto VI**, affichée à l'identique dans « À la une » et dans « Catalogue ». Elle porte le badge `DÉMO` : SIRIUS ne fournit **aucun média ni torrent**. La fiche s'ouvre sur une synthèse (visuel, description, destination) et propose « Associer » pour lier un fichier `.torrent` ou un lien magnet dont la distribution est autorisée ; « INSTALLER » lance alors un téléchargement réel exécuté par le moteur embarqué.
+Le catalogue ne contient qu'une seule fiche, **Grand Theft Auto VI**, affichée à l'identique dans « À la une » et dans « Catalogue ». SIRIUS ne fournit **aucun média** : la fiche s'ouvre sur une synthèse (visuel, description, destination) et propose « Associer » pour lier un fichier `.torrent` ou un lien magnet dont la distribution est autorisée ; « INSTALLER » lance alors un téléchargement réel exécuté par le moteur embarqué. Une version compilée avec SIRIUS Admin peut embarquer ses propres fiches et leurs `.torrent`.
 
 Le bouton **INSTALLER** n'est actif que lorsqu'un fichier `.torrent` (ou un magnet) a été associé à la carte via **« Associer un .torrent »**. Le téléchargement lancé est alors celui de la source réelle fournie par l'utilisateur.
 

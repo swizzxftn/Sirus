@@ -3,12 +3,23 @@ using Sirius.Core.Models;
 namespace Sirius.Core.Services;
 
 /// <summary>
-/// Catalogue local de démonstration. Aucun de ces éléments ne prétend être
-/// un vrai téléchargement : un torrent légal doit être associé par l'utilisateur.
+/// Catalogue local. Par défaut il contient une fiche unique ; SIRIUS Admin peut
+/// embarquer ses propres fiches (visuels et fichiers .torrent) dans l'exécutable.
 /// </summary>
 public sealed class CatalogService
 {
-    private readonly IReadOnlyList<CatalogItem> _items = new List<CatalogItem>
+    private readonly IReadOnlyList<CatalogItem> _items;
+
+    /// <param name="bundled">
+    /// Fiches embarquées par SIRIUS Admin. Si nulles ou vides, le catalogue
+    /// par défaut (une seule fiche de démonstration) est utilisé.
+    /// </param>
+    public CatalogService(IEnumerable<CatalogItem>? bundled = null)
+    {
+        _items = bundled?.ToList() is { Count: > 0 } items ? items : DefaultItems;
+    }
+
+    private static readonly IReadOnlyList<CatalogItem> DefaultItems = new List<CatalogItem>
     {
         new()
         {
@@ -18,12 +29,10 @@ public sealed class CatalogService
             Description =
                 "Jason et Lucia, deux amoureux inséparables, tentent un braquage qui bascule et les jette sur les routes " +
                 "de l'État de Leonida : du quartier de Vice City aux plages de l'archipel, chaque planque devient une " +
-                "poursuite. Fiche de démonstration : SIRIUS ne fournit aucun média. Associez un fichier .torrent ou un " +
-                "lien magnet dont la distribution est autorisée, puis lancez INSTALLER pour un téléchargement réel " +
-                "exécuté par le moteur embarqué.",
+                "poursuite. Associez un fichier .torrent ou un lien magnet dont la distribution est autorisée, puis " +
+                "lancez INSTALLER : le téléchargement est réellement exécuté par le moteur embarqué.",
             CoverPath = "Assets/Covers/gta-vi.jpg",
             License = "Aucun média fourni — source BitTorrent à associer",
-            IsDemo = true,
             IsFeatured = true
         }
     };

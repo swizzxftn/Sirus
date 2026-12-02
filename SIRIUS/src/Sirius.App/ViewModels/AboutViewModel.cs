@@ -29,7 +29,7 @@ public sealed class AboutViewModel : ObservableObject
     public string Architecture => AppInfo.BuildLabel;
 
     public string LegalNotices =>
-        "SIRIUS ne fournit aucun contenu protégé. Les éléments du catalogue sont des démonstrations visuelles " +
+        "SIRIUS ne fournit aucun contenu protégé. Les fiches du catalogue ne contiennent aucun média " +
         "sans média ni torrent associé. Seuls les fichiers .torrent ou liens magnet que vous importez, " +
         "et dont la distribution est autorisée, peuvent être téléchargés.\n\n" +
         "MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les polices Sora et Manrope sont distribuées sous SIL Open Font License 1.1 — les textes de licence d'origine accompagnent les fichiers dans Assets/Fonts. " +

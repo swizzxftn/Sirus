@@ -1,0 +1,88 @@
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.CompilerServices;
+
+namespace Sirius.Admin;
+
+/// <summary>Une fiche de catalogue préparée dans l'atelier.</summary>
+public sealed class AdminItem : INotifyPropertyChanged
+{
+    private string _title = string.Empty;
+    private string _category = "Jeu vidéo";
+    private string _description = string.Empty;
+    private string _coverPath = string.Empty;
+    private string _torrentPath = string.Empty;
+    private bool _featured = true;
+
+    public string Title
+    {
+        get => _title;
+        set => Set(ref _title, value);
+    }
+
+    public string Category
+    {
+        get => _category;
+        set => Set(ref _category, value);
+    }
+
+    public string Description
+    {
+        get => _description;
+        set => Set(ref _description, value);
+    }
+
+    public string CoverPath
+    {
+        get => _coverPath;
+        set
+        {
+            if (Set(ref _coverPath, value))
+                OnPropertyChanged(nameof(Summary));
+        }
+    }
+
+    public string TorrentPath
+    {
+        get => _torrentPath;
+        set
+        {
+            if (Set(ref _torrentPath, value))
+                OnPropertyChanged(nameof(Summary));
+        }
+    }
+
+    public bool Featured
+    {
+        get => _featured;
+        set => Set(ref _featured, value);
+    }
+
+    public string Summary
+    {
+        get
+        {
+            var torrent = string.IsNullOrWhiteSpace(TorrentPath) ? "aucun .torrent" : Path.GetFileName(TorrentPath);
+            var cover = string.IsNullOrWhiteSpace(CoverPath) ? "aucun visuel" : Path.GetFileName(CoverPath);
+            return $"{torrent} · {cover}";
+        }
+    }
+
+    public bool IsValid => !string.IsNullOrWhiteSpace(Title);
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private bool Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+            return false;
+
+        field = value;
+        OnPropertyChanged(propertyName);
+        OnPropertyChanged(nameof(IsValid));
+        return true;
+    }
+
+    private void OnPropertyChanged(string? propertyName)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+}

@@ -309,6 +309,16 @@
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
+    <!-- Indicateurs de la barre d'outils : même famille visuelle que les
+         boutons voisins, sans contour (demande utilisateur). -->
+    <Style x:Key="FlatPill" TargetType="Border">
+        <Setter Property="Background" Value="#08FFFFFF" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="14,9" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
     <Style x:Key="Pill" TargetType="Border">
         <Setter Property="Background" Value="#0DFFFFFF" />
         <Setter Property="BorderBrush" Value="#33FFFFFF" />

@@ -30,10 +30,6 @@
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
-                            <Border Style="{StaticResource Pill}" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                    Margin="10" Padding="8,2" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="DÉMO" FontSize="8.5" FontWeight="SemiBold" Foreground="#FFD8DCE8" />
-                            </Border>
                         </Grid>
                     </Border>
 

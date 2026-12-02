@@ -1,4 +1,5 @@
 using System.Text;
+using Sirius.Core.Models;
 using Sirius.Core.Services;
 using Sirius.Torrenting;
 using Xunit;
@@ -56,14 +57,28 @@ public sealed class TorrentInspectionTests
     }
 
     [Fact]
-    public void Catalog_ContainsOnlyDemonstrationItems()
+    public void Catalog_ExposesAtLeastOneFeaturedItem()
     {
         var catalog = new CatalogService();
         var items = catalog.GetAll();
 
         Assert.NotEmpty(items);
-        Assert.All(items, item => Assert.True(item.IsDemo));
         Assert.All(items, item => Assert.StartsWith("Assets/Covers/", item.CoverPath));
         Assert.NotEmpty(catalog.GetFeatured());
+    }
+
+    [Fact]
+    public void Catalog_UsesBundledItemsWhenProvided()
+    {
+        var bundled = new List<CatalogItem>
+        {
+            new() { Id = "item-1", Title = "Fiche embarquée", CoverPath = "Assets/Bundled/item-1/cover.jpg", IsFeatured = true }
+        };
+
+        var catalog = new CatalogService(bundled);
+
+        Assert.Single(catalog.GetAll());
+        Assert.Equal("Fiche embarquée", catalog.GetAll()[0].Title);
+        Assert.Single(catalog.GetFeatured());
     }
 }
