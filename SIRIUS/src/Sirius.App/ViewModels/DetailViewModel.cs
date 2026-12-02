@@ -24,11 +24,34 @@ public sealed class DetailViewModel : ObservableObject
             if (Item is null)
                 return;
 
+            // Téléchargement direct : le fichier est récupéré en HTTPS, sans torrent.
+            if (Item.HasDirectSource)
+            {
+                await _services.Coordinator.StartDirectAsync(
+                    Item.Item.DirectUrl!, Item.Id, Item.Title, Item.Item.DirectSizeBytes);
+
+                Close();
+                _shell?.Navigate("downloads");
+                return;
+            }
+
             var association = _services.CatalogLinks.Get(Item.Id);
+
+            // Le .torrent du catalogue en ligne n'a pas pu être récupéré au
+            // démarrage : seconde tentative au moment d'installer.
+            if ((association is null || !association.IsValid) &&
+                !string.IsNullOrWhiteSpace(Item.Item.TorrentUrl))
+            {
+                await RemoteCatalog.EnsureTorrentAsync(
+                    Item.Item, _services.CatalogLinks, _services.Settings.Current);
+
+                association = _services.CatalogLinks.Get(Item.Id);
+            }
+
             if (association is null || !association.IsValid)
             {
-                _services.Notifications.Warning("Aucune source associée",
-                    "Associez un fichier .torrent ou un lien magnet dont la distribution est autorisée pour lancer un téléchargement réel.");
+                _services.Notifications.Warning("Aucune source",
+                    "Cette fiche n'a ni fichier direct ni .torrent. Ajoutez-en une dans SIRIUS Admin ou dans votre catalogue en ligne.");
                 return;
             }
 
@@ -59,38 +82,6 @@ public sealed class DetailViewModel : ObservableObject
             _shell?.Navigate("downloads");
         });
 
-        AssociateCommand = new AsyncRelayCommand(async () =>
-        {
-            if (Item is null)
-                return;
-
-            var path = ShellService.PickTorrentFile();
-            if (path is null)
-                return;
-
-            try
-            {
-                var preview = await Sirius.Torrenting.TorrentEngine.InspectAsync(path);
-                _services.CatalogLinks.Set(new TorrentAssociation
-                {
-                    CatalogItemId = Item.Id,
-                    TorrentFilePath = path,
-                    DisplayName = preview.Name,
-                    SizeBytes = preview.SizeBytes,
-                    AssociatedUtc = DateTime.UtcNow
-                });
-
-                _services.Notifications.Success("Source associée",
-                    $"{preview.Name} — {preview.FileCount} fichier(s), {ByteFormatter.Format(preview.SizeBytes)}. INSTALLER lancera le téléchargement réel.");
-
-                RefreshItem();
-            }
-            catch (Exception ex)
-            {
-                _services.Notifications.Error("Fichier .torrent invalide", ex.Message);
-            }
-        });
-
         OpenDestinationCommand = new RelayCommand(() =>
         {
             var folder = Path.Combine(_services.Settings.Current.DownloadDirectory, Sanitize(Item?.Title ?? "SIRIUS"));
@@ -116,6 +107,7 @@ public sealed class DetailViewModel : ObservableObject
                 OnPropertyChanged(nameof(HasSource));
                 OnPropertyChanged(nameof(SourceStatus));
                 OnPropertyChanged(nameof(SourceDetail));
+                OnPropertyChanged(nameof(SourceHint));
                 OnPropertyChanged(nameof(Destination));
                 OnPropertyChanged(nameof(InstallLabel));
             }
@@ -131,7 +123,7 @@ public sealed class DetailViewModel : ObservableObject
     public string SizeText => Item?.SizeLabel ?? "—";
     public string LicenseText => Item?.License ?? "—";
 
-    public bool HasSource => Item?.HasTorrentSource == true;
+    public bool HasSource => Item is { HasSource: true };
 
     public string SourceStatus => HasSource ? "Source BitTorrent associée" : "Aucune source associée";
 
@@ -143,12 +135,20 @@ public sealed class DetailViewModel : ObservableObject
 
     public string Destination => Path.Combine(_services.Settings.Current.DownloadDirectory, Sanitize(Item?.Title ?? "SIRIUS"));
 
-    public string InstallLabel => HasSource ? "INSTALLER" : "INSTALLER (source requise)";
+    public string InstallLabel => Item is { HasDirectSource: true }
+        ? "TÉLÉCHARGER"
+        : HasSource ? "INSTALLER" : "INSTALLER (source requise)";
+
+    /// <summary>Explication affichée dans la fiche : plus aucune association manuelle.</summary>
+    public string SourceHint => Item is { HasDirectSource: true }
+        ? "Fichier servi directement par votre serveur (HTTPS) : le bouton lance un téléchargement classique, sans BitTorrent."
+        : HasSource
+            ? "Source BitTorrent fournie par le catalogue : le bouton lance ce téléchargement réel."
+            : "Aucune source pour cette fiche. Ajoutez-la dans SIRIUS Admin ou dans votre catalogue en ligne (Supabase).";
 
 
     public ICommand BackCommand { get; }
     public ICommand InstallCommand { get; }
-    public ICommand AssociateCommand { get; }
     public ICommand OpenDestinationCommand { get; }
 
     public void Open(CatalogItemViewModel item)

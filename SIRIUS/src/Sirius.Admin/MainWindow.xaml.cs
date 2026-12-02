@@ -4,6 +4,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using Microsoft.Win32;
+using Sirius.Core.Models;
 
 namespace Sirius.Admin;
 
@@ -62,6 +63,21 @@ public partial class MainWindow : Window
 
         if (dialog.ShowDialog() == true)
             item.TorrentPath = dialog.FileName;
+    }
+
+    private void BrowseFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (ItemsList.SelectedItem is not AdminItem item)
+            return;
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "Fichier à distribuer (téléchargement direct)",
+            Filter = "Tous les fichiers (*.*)|*.*"
+        };
+
+        if (dialog.ShowDialog(this) == true)
+            item.FilePath = dialog.FileName;
     }
 
     private void BrowseCover_Click(object sender, RoutedEventArgs e)
@@ -185,6 +201,52 @@ public partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------------
+    // Publication sur Supabase
+    // ------------------------------------------------------------------
+
+    private async void Publish_Click(object sender, RoutedEventArgs e)
+    {
+        var items = Items.Where(i => i.IsValid).ToList();
+        if (items.Count == 0)
+        {
+            MessageBox.Show("Ajoutez au moins une fiche avec un titre.", "SIRIUS Admin",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        PublishButton.IsEnabled = false;
+        BuildButton.IsEnabled = false;
+
+        try
+        {
+            LogBox.Clear();
+            AppendLog("=== Publication sur Supabase ===");
+
+            var progress = new Progress<string>(AppendLog);
+            var count = await SupabasePublisher.PublishAsync(
+                CloudUrlBox.Text, CloudKeyBox.Text, items, progress);
+
+            SaveState();
+
+            AppendLog($"Terminé : {count} fiche(s) publiée(s).");
+            MessageBox.Show(
+                $"{count} fiche(s) publiée(s) sur le catalogue en ligne.\n\n" +
+                "Le client les affichera au prochain démarrage (ou via Paramètres → Synchroniser).",
+                "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            AppendLog("ERREUR : " + ex.Message);
+            MessageBox.Show(ex.Message, "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            PublishButton.IsEnabled = true;
+            BuildButton.IsEnabled = true;
+        }
+    }
+
+    // ------------------------------------------------------------------
     // État persistant
     // ------------------------------------------------------------------
 
@@ -245,10 +307,28 @@ public partial class MainWindow : Window
                             Category = stored.Category,
                             Description = stored.Description,
                             TorrentPath = stored.TorrentPath,
+                            FilePath = stored.FilePath ?? string.Empty,
                             CoverPath = stored.CoverPath,
                             Featured = stored.Featured
                         });
                     }
+                }
+            }
+
+            CloudUrlBox.Text = SiriusCloud.Url;
+            CloudKeyBox.Text = SiriusCloud.AnonKey;
+
+            if (File.Exists(_statePath))
+            {
+                var json = File.ReadAllText(_statePath);
+                var state = JsonSerializer.Deserialize<AdminState>(json);
+                if (state is not null)
+                {
+                    if (!string.IsNullOrWhiteSpace(state.CloudUrl))
+                        CloudUrlBox.Text = state.CloudUrl;
+
+                    if (!string.IsNullOrWhiteSpace(state.CloudKey))
+                        CloudKeyBox.Text = state.CloudKey;
                 }
             }
 
@@ -272,12 +352,15 @@ public partial class MainWindow : Window
             {
                 ProjectRoot = ProjectBox.Text,
                 OutputPath = OutputBox.Text,
+                CloudUrl = CloudUrlBox.Text,
+                CloudKey = CloudKeyBox.Text,
                 Items = Items.Select(i => new AdminItemState
                 {
                     Title = i.Title,
                     Category = i.Category,
                     Description = i.Description,
                     TorrentPath = i.TorrentPath,
+                    FilePath = i.FilePath,
                     CoverPath = i.CoverPath,
                     Featured = i.Featured
                 }).ToList()
@@ -307,6 +390,8 @@ public partial class MainWindow : Window
     {
         public string? ProjectRoot { get; set; }
         public string? OutputPath { get; set; }
+        public string? CloudUrl { get; set; }
+        public string? CloudKey { get; set; }
         public List<AdminItemState> Items { get; set; } = new();
     }
 
@@ -316,6 +401,7 @@ public partial class MainWindow : Window
         public string Category { get; set; } = "Jeu vidéo";
         public string Description { get; set; } = string.Empty;
         public string TorrentPath { get; set; } = string.Empty;
+        public string? FilePath { get; set; }
         public string CoverPath { get; set; } = string.Empty;
         public bool Featured { get; set; } = true;
     }

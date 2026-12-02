@@ -67,11 +67,19 @@ public sealed class AppServices : IAsyncDisposable
         EnsureAssetsAvailable();
         await Task.Yield();
 
+        // 2 bis. Catalogue en ligne (Supabase) : la requête part maintenant et
+        // se termine pendant l'initialisation du moteur, pour ne pas retarder
+        // l'ouverture. En cas d'échec, le catalogue local reste en place.
+        var remoteCatalog = RemoteCatalog.LoadAsync(Settings.Current, CatalogLinks, cancellationToken);
+
         // 3. Moteur BitTorrent embarqué.
         progress.Report(new StartupProgress { Step = "Moteur BitTorrent", Percent = 52 });
         await Engine.InitializeAsync().ConfigureAwait(true);
         SpeedLimit.Attach(Engine);
         await SpeedLimit.ApplyAsync().ConfigureAwait(true);
+
+        if (await remoteCatalog.ConfigureAwait(true) is { Count: > 0 } remote)
+            Catalog.Replace(remote);
 
         // 4. Restauration des téléchargements interrompus.
         progress.Report(new StartupProgress { Step = "Restauration des téléchargements", Percent = 78 });

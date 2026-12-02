@@ -25,11 +25,18 @@ public sealed class CatalogItemViewModel : ObservableObject
 
     public bool HasTorrentSource => Association is { IsValid: true };
 
-    public string SourceLabel => HasTorrentSource ? "Source BitTorrent associée" : "Aucune source associée";
+    /// <summary>Fiche servie en téléchargement direct (fichier HTTPS, sans torrent).</summary>
+    public bool HasDirectSource => !string.IsNullOrWhiteSpace(Item.DirectUrl);
 
-    public string SizeLabel => HasTorrentSource && Association?.SizeBytes is > 0
+    public bool HasSource => HasTorrentSource || HasDirectSource;
+
+    public string SourceLabel => HasDirectSource
+        ? "Téléchargement direct"
+        : HasTorrentSource ? "Source BitTorrent associée" : "Aucune source associée";
+
+    public string SizeLabel => Association?.SizeBytes is > 0
         ? ByteFormatter.Format(Association.SizeBytes.Value)
-        : "—";
+        : Item.DirectSizeBytes is > 0 ? ByteFormatter.Format(Item.DirectSizeBytes.Value) : "—";
 
     public string ShortInfoHash
     {

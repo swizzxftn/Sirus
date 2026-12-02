@@ -18,6 +18,19 @@ public sealed class AssetUriConverter : IValueConverter
 
         try
         {
+            // Visuel hébergé (catalogue Supabase) : WPF le télécharge lui-même.
+            if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                var remote = new BitmapImage();
+                remote.BeginInit();
+                remote.UriSource = new Uri(path, UriKind.Absolute);
+                remote.CacheOption = BitmapCacheOption.OnDemand;
+                remote.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+                remote.EndInit();
+                return remote;
+            }
+
             var uri = path.StartsWith("pack://", StringComparison.OrdinalIgnoreCase)
                 ? new Uri(path, UriKind.Absolute)
                 : new Uri($"pack://application:,,,/{path.TrimStart('/', '\\')}", UriKind.Absolute);

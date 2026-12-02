@@ -9,6 +9,7 @@ public sealed class SettingsViewModel : ObservableObject
 {
     private readonly AppServices _services;
     private string _cacheSizeText = "—";
+    private string? _remoteStatus;
 
     public SettingsViewModel(AppServices services)
     {
@@ -42,10 +43,108 @@ public sealed class SettingsViewModel : ObservableObject
             RefreshStorage();
         });
 
+        SyncCatalogCommand = new AsyncRelayCommand(SyncCatalogAsync);
+
         RefreshStorage();
     }
 
+    private async Task SyncCatalogAsync()
+    {
+        if (string.IsNullOrWhiteSpace(RemoteCatalogUrl))
+        {
+            _services.Notifications.Warning("Catalogue en ligne", "Renseignez l'URL du projet Supabase ou du fichier catalog.json.");
+            return;
+        }
+
+        RemoteStatusText = "Synchronisation en cours…";
+
+        var items = await RemoteCatalog.LoadAsync(_services.Settings.Current, _services.CatalogLinks).ConfigureAwait(true);
+
+        if (items is null || items.Count == 0)
+        {
+            RemoteStatusText = "Échec : serveur injoignable, URL invalide ou catalogue vide. Le catalogue local est conservé.";
+            _services.Notifications.Warning("Catalogue en ligne", "Synchronisation impossible — le catalogue local reste actif.");
+            return;
+        }
+
+        _services.Catalog.Replace(items);
+        RemoteStatusText = $"{items.Count} fiche(s) synchronisée(s) depuis le serveur.";
+        _services.Notifications.Success("Catalogue synchronisé", $"{items.Count} fiche(s) chargée(s) depuis Supabase.");
+    }
+
     public ICommand ChooseFolderCommand { get; }
+
+    public ICommand SyncCatalogCommand { get; }
+
+    public bool RemoteCatalogEnabled
+    {
+        get => _services.Settings.Current.RemoteCatalogEnabled;
+        set
+        {
+            if (value == RemoteCatalogEnabled)
+                return;
+
+            _services.Settings.Update(s => s.RemoteCatalogEnabled = value);
+            _remoteStatus = null;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(RemoteStatusText));
+        }
+    }
+
+    public string RemoteCatalogUrl
+    {
+        get => _services.Settings.Current.RemoteCatalogUrl;
+        set
+        {
+            var cleaned = (value ?? string.Empty).Trim();
+            if (cleaned == RemoteCatalogUrl)
+                return;
+
+            _services.Settings.Update(s => s.RemoteCatalogUrl = cleaned);
+            _remoteStatus = null;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(RemoteStatusText));
+        }
+    }
+
+    public string RemoteCatalogKey
+    {
+        get => _services.Settings.Current.RemoteCatalogKey;
+        set
+        {
+            var cleaned = (value ?? string.Empty).Trim();
+            if (cleaned == RemoteCatalogKey)
+                return;
+
+            _services.Settings.Update(s => s.RemoteCatalogKey = cleaned);
+            OnPropertyChanged();
+        }
+    }
+
+    public string RemoteStatusText
+    {
+        get
+        {
+            if (_remoteStatus is not null)
+                return _remoteStatus;
+
+            if (!RemoteCatalogEnabled)
+                return "Catalogue embarqué utilisé (mode hors ligne).";
+
+            if (string.IsNullOrWhiteSpace(RemoteCatalogUrl))
+                return "Aucune URL renseignée.";
+
+            return $"Actif — {RemoteCatalog.BuildEndpoint(_services.Settings.Current)}";
+        }
+
+        private set
+        {
+            _remoteStatus = value;
+            OnPropertyChanged();
+        }
+    }
+
+
     public ICommand OpenFolderCommand { get; }
     public ICommand ClearCacheCommand { get; }
 

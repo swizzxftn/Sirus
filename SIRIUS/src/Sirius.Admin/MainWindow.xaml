@@ -27,6 +27,9 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="PublishButton" Style="{StaticResource AdminButton}" Margin="0,0,8,0"
+                        Content="Publier sur Supabase" Click="Publish_Click"
+                        ToolTip="Envoie les fiches, visuels et .torrent sur le catalogue en ligne" />
                 <Button x:Name="BuildButton" Style="{StaticResource AdminPrimaryButton}"
                         Content="Compiler la version client" Click="Build_Click" />
             </StackPanel>
@@ -104,7 +107,7 @@
                                      VerticalScrollBarVisibility="Auto"
                                      Text="{Binding SelectedItem.Description, ElementName=ItemsList, UpdateSourceTrigger=PropertyChanged}" />
 
-                            <TextBlock Text="Fichier .torrent (inclus dans l'exécutable)" FontSize="11.5"
+                            <TextBlock Text="Fichier .torrent (source du téléchargement)" FontSize="11.5"
                                        Foreground="{StaticResource AdminMuted}" />
                             <Grid Margin="0,5,0,12">
                                 <Grid.ColumnDefinitions>
@@ -114,6 +117,18 @@
                                 <TextBox Grid.Column="0" Height="32" VerticalContentAlignment="Center"
                                          Text="{Binding SelectedItem.TorrentPath, ElementName=ItemsList, UpdateSourceTrigger=PropertyChanged}" />
                                 <Button Grid.Column="1" Content="Choisir…" Margin="8,0,0,0" Click="BrowseTorrent_Click" />
+                            </Grid>
+
+                            <TextBlock Text="Fichier à héberger (facultatif — téléchargement direct, sans torrent)" FontSize="11.5"
+                                       Foreground="{StaticResource AdminMuted}" />
+                            <Grid Margin="0,5,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Height="32" VerticalContentAlignment="Center"
+                                         Text="{Binding SelectedItem.FilePath, ElementName=ItemsList, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Grid.Column="1" Content="Choisir…" Margin="8,0,0,0" Click="BrowseFile_Click" />
                             </Grid>
 
                             <TextBlock Text="Visuel (inclus dans l'exécutable)" FontSize="11.5"
@@ -140,6 +155,15 @@
                                 <TextBox Grid.Column="0" x:Name="OutputBox" Height="32" VerticalContentAlignment="Center" />
                                 <Button Grid.Column="1" Content="Choisir…" Margin="8,0,0,0" Click="BrowseOutput_Click" />
                             </Grid>
+
+                            <TextBlock Text="PROJET SUPABASE (CATALOGUE EN LIGNE)" FontSize="10" Foreground="{StaticResource AdminMuted}"
+                                       Margin="0,6,0,8" />
+
+                            <TextBlock Text="URL du projet" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
+                            <TextBox x:Name="CloudUrlBox" Height="32" Margin="0,5,0,12" VerticalContentAlignment="Center" />
+
+                            <TextBlock Text="Clé (anon, ou service pour l'écriture)" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
+                            <TextBox x:Name="CloudKeyBox" Height="32" Margin="0,5,0,12" VerticalContentAlignment="Center" />
 
                             <TextBlock Text="Les sources du client sont embarquées : aucun dépôt à cloner. La compilation utilise le SDK .NET 8+ installé sur cette machine."
                                        FontSize="10.5" Foreground="{StaticResource AdminMuted}" Margin="0,12,0,0"

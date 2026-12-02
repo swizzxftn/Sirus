@@ -37,7 +37,8 @@
                                     </Grid.ColumnDefinitions>
 
                                     <Border Width="46" Height="46" CornerRadius="13" Background="#12FFFFFF" VerticalAlignment="Center">
-                                        <TextBlock Text="▤" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}"
+                                        <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource SymbolFont}" FontSize="20"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
 

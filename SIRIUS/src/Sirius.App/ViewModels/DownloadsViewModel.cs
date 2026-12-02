@@ -65,7 +65,7 @@ public sealed class DownloadRowViewModel : ObservableObject
     public string StateLabel => State switch
     {
         DownloadState.Queued => "En file d'attente",
-        DownloadState.Connecting => "Connexion aux pairs",
+        DownloadState.Connecting => "Connexion",
         DownloadState.Downloading => "Téléchargement",
         DownloadState.Paused => "En pause",
         DownloadState.Verifying => "Vérification des pièces",

@@ -31,6 +31,30 @@ L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque l
 
 Sans exécutable produit par l'atelier, le client conserve son catalogue par défaut (une fiche unique). Prérequis : SDK .NET 8 ou supérieur ; si vous avez cloné le dépôt, le champ « Sources » permet d'utiliser votre copie locale à la place des sources embarquées. `SiriusAdmin.exe` est publié avec la release.
 
+## 1 ter. Catalogue hébergé sur Supabase
+
+Le catalogue peut aussi vivre **en ligne** : l'application interroge votre projet Supabase au démarrage, télécharge les visuels et les `.torrent` à la demande, puis les associe exactement comme un catalogue embarqué. Sans réseau, le catalogue local reste actif.
+
+1. Créez un projet sur [supabase.com](https://supabase.com).
+2. **SQL Editor → New query** : collez [`supabase/schema.sql`](supabase/schema.sql) et exécutez-le. Il crée la table `public.catalogue`, le bucket public `sirius` et les politiques de lecture pour la clé `anon`.
+3. **Storage → sirius** : déposez vos visuels et vos fichiers `.torrent`. Chaque fichier obtient une URL publique de la forme `https://<projet>.supabase.co/storage/v1/object/public/sirius/<fichier>`.
+4. **Table editor → catalogue** : ajoutez une ligne par fiche — `id`, `title`, `category`, `description`, `cover_url`, `torrent_url`, `size_bytes`, `featured`.
+5. Dans SIRIUS : **Paramètres → Catalogue en ligne (Supabase)**, renseignez l'URL du projet et la **clé publique `anon`** (Project Settings → API), activez l'interrupteur puis cliquez sur **Synchroniser maintenant**.
+
+Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compilées dans `Sirius.exe` **et** dans `SiriusAdmin.exe`, et le catalogue en ligne est actif par défaut. Vous pouvez les remplacer dans Paramètres ou dans l'atelier.
+
+**Publier depuis l'atelier** : `SiriusAdmin.exe` → bouton **Publier sur Supabase**. Les visuels et les `.torrent` partent dans le bucket `sirius`, les fiches dans la table `catalogue` (upsert sur `id`). Le client affiche les changements au démarrage suivant, sans recompilation. L'écriture demande une clé autorisée : soit la clé `service_role` saisie dans l'atelier (recommandé, jamais diffusée), soit les politiques de [`supabase/policies-ecriture.sql`](supabase/policies-ecriture.sql) — à n'utiliser que si vous acceptez que la clé publique puisse écrire.
+
+**Flux par défaut (recommandé)** : une fiche n'a besoin que d'un **`.torrent`**. À la publication, il part dans le bucket `sirius`, la ligne `catalogue` reçoit `torrent_url`, et le client le récupère en HTTPS au démarrage avant de confier le téléchargement au moteur embarqué. Si la récupération échoue (réseau coupé), elle est retentée au moment où l'utilisateur clique sur INSTALLER.
+
+**Téléchargement direct (facultatif, sans torrent)** : le champ « Fichier à héberger » accepte n'importe quel fichier. À la publication, il part dans le bucket `sirius` et la fiche reçoit une URL `file_url`. Le client la voit dans le catalogue, affiche **TÉLÉCHARGER** et récupère le fichier en HTTPS — aucun pair, aucun tracker, aucun `.torrent` : c'est un téléchargement HTTP ordinaire, avec avancement, pause, reprise et reprise du fichier dans le dossier de destination.
+
+Précisions utiles :
+
+- la clé `anon` est **publique par conception** ; ce sont les politiques RLS du fichier SQL qui limitent la lecture (aucune écriture depuis l'application) ;
+- le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que celui produit par SIRIUS Admin) — dans ce cas, la clé n'est pas nécessaire ;
+- `size_bytes` est facultatif : il sert à afficher la taille avant le téléchargement.
+
 ## 2. Construire l'exécutable
 
 Depuis `SIRIUS/`, sur Windows :

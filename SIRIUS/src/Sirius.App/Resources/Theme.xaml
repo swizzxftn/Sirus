@@ -75,6 +75,13 @@
     <FontFamily x:Key="TextMediumFont">pack://application:,,,/Assets/Fonts/#Manrope Medium</FontFamily>
     <FontFamily x:Key="TextSemiBoldFont">pack://application:,,,/Assets/Fonts/#Manrope Bold</FontFamily>
 
+    <!-- Pictogrammes d'interface : glyphes système Windows (Segoe Fluent Icons
+         sur Windows 11, Segoe MDL2 Assets en repli sur Windows 10). Rien à
+         embarquer, donc paquet plus léger et installation plus rapide ;
+         les symboles sont ceux auxquels tout le monde est habitué
+         (maison pour l'accueil, flèche pour les téléchargements, etc.). -->
+    <FontFamily x:Key="SymbolFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
     <CubicEase x:Key="EaseOut" EasingMode="EaseOut" />
     <CubicEase x:Key="EaseInOut" EasingMode="EaseInOut" />
     <QuarticEase x:Key="EaseOutQuart" EasingMode="EaseOut" />

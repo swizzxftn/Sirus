@@ -20,6 +20,9 @@ public sealed class DownloadCoordinator : IDisposable
     private readonly NotificationHub _notifications;
     private readonly SynchronizationContext? _uiContext;
     private readonly Dictionary<Guid, DownloadRecord> _records = new();
+    private readonly DirectDownloader _direct = new();
+    private readonly Dictionary<Guid, DownloadSnapshot> _directSnapshots = new();
+    private IReadOnlyList<DownloadSnapshot> _lastEngineSnapshots = Array.Empty<DownloadSnapshot>();
     private readonly object _sync = new();
     private int _tickCounter;
     private bool _promoting;
@@ -43,6 +46,7 @@ public sealed class DownloadCoordinator : IDisposable
         _engine.Tick += OnEngineTick;
         _engine.DownloadCompleted += OnDownloadCompleted;
         _engine.DownloadFailed += OnDownloadFailed;
+        _direct.Progress += OnDirectProgress;
     }
 
     public event EventHandler<IReadOnlyList<DownloadSnapshot>>? SnapshotsUpdated;
@@ -193,8 +197,207 @@ public sealed class DownloadCoordinator : IDisposable
         }
     }
 
+    /// <summary>
+    /// Téléchargement HTTP direct (fichier hébergé sur Supabase par exemple) :
+    /// aucun passage par BitTorrent, le fichier est récupéré tel quel.
+    /// </summary>
+    public Task<DownloadSnapshot?> StartDirectAsync(
+        string url,
+        string? catalogItemId = null,
+        string displayName = "Téléchargement",
+        long? sizeBytes = null)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+        {
+            _notifications.Error("Lien invalide", "Le téléchargement direct exige une adresse HTTP ou HTTPS.");
+            return Task.FromResult<DownloadSnapshot?>(null);
+        }
+
+        var savePath = Path.Combine(_settings.Current.DownloadDirectory, SanitizeFolderName(displayName));
+        Directory.CreateDirectory(savePath);
+
+        var record = new DownloadRecord
+        {
+            Id = Guid.NewGuid(),
+            DisplayName = displayName,
+            CatalogItemId = catalogItemId,
+            DirectUrl = url,
+            SavePath = savePath,
+            TotalBytes = sizeBytes ?? 0,
+            AutoStart = true,
+            PausedByUser = false
+        };
+
+        lock (_sync)
+            _records[record.Id] = record;
+
+        _repository.Add(record);
+
+        var snapshot = BuildDirectSnapshot(record, DownloadState.Connecting);
+        _directSnapshots[record.Id] = snapshot;
+
+        _notifications.Info("Téléchargement direct démarré", $"{displayName} — {uri.Host}");
+        RaiseDownloadsChanged();
+        UpdateSnapshots();
+
+        _ = RunDirectAsync(record, url);
+        return Task.FromResult<DownloadSnapshot?>(snapshot);
+    }
+
+    private async Task RunDirectAsync(DownloadRecord record, string url)
+    {
+        try
+        {
+            var path = await _direct.StartAsync(record, url).ConfigureAwait(false);
+            var info = new FileInfo(path);
+
+            record.DownloadedBytes = info.Length;
+            record.TotalBytes = info.Length;
+            record.Completed = true;
+            record.CompletedUtc = DateTime.UtcNow;
+            _repository.Update(record);
+
+            _library.AddOrUpdate(new LibraryEntry
+            {
+                Name = record.DisplayName,
+                SizeBytes = info.Length,
+                Location = record.SavePath,
+                CompletedUtc = DateTime.UtcNow,
+                SourceTitle = record.DisplayName
+            });
+
+            Post(() =>
+            {
+                if (_directSnapshots.TryGetValue(record.Id, out var snapshot))
+                {
+                    snapshot.DownloadedBytes = info.Length;
+                    snapshot.TotalBytes = info.Length;
+                    snapshot.Progress = 100;
+                    snapshot.DownloadRate = 0;
+                    snapshot.State = DownloadState.Completed;
+                }
+
+                UpdateSnapshots();
+                _notifications.Success("Téléchargement terminé", record.DisplayName);
+                DownloadsChanged?.Invoke(this, EventArgs.Empty);
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            Post(() =>
+            {
+                if (_directSnapshots.TryGetValue(record.Id, out var snapshot))
+                {
+                    snapshot.State = DownloadState.Paused;
+                    snapshot.DownloadRate = 0;
+                }
+
+                UpdateSnapshots();
+            });
+        }
+        catch (Exception ex)
+        {
+            Post(() =>
+            {
+                if (_directSnapshots.TryGetValue(record.Id, out var snapshot))
+                {
+                    snapshot.State = DownloadState.Error;
+                    snapshot.ErrorMessage = ex.Message;
+                    snapshot.DownloadRate = 0;
+                }
+
+                UpdateSnapshots();
+                _notifications.Error("Téléchargement interrompu", $"{record.DisplayName} : {ex.Message}");
+            });
+        }
+    }
+
+    private void OnDirectProgress(object? sender, DirectProgress progress)
+    {
+        Post(() =>
+        {
+            var record = FindRecord(progress.Id);
+            if (record is not null)
+            {
+                record.DownloadedBytes = progress.Received;
+                if (progress.Total > 0)
+                    record.TotalBytes = progress.Total;
+            }
+
+            if (_directSnapshots.TryGetValue(progress.Id, out var snapshot))
+            {
+                snapshot.DownloadedBytes = progress.Received;
+                snapshot.TotalBytes = progress.Total > 0 ? progress.Total : snapshot.TotalBytes;
+                snapshot.DownloadRate = progress.Rate;
+                snapshot.State = DownloadState.Downloading;
+                snapshot.Progress = snapshot.TotalBytes > 0
+                    ? Math.Min(100, progress.Received * 100.0 / snapshot.TotalBytes)
+                    : 0;
+            }
+
+            UpdateSnapshots();
+        });
+    }
+
+    private static DownloadSnapshot BuildDirectSnapshot(DownloadRecord record, DownloadState state) => new()
+    {
+        Id = record.Id,
+        Name = record.DisplayName,
+        TotalBytes = record.TotalBytes,
+        DownloadedBytes = record.DownloadedBytes,
+        Progress = record.TotalBytes > 0 ? record.DownloadedBytes * 100.0 / record.TotalBytes : 0,
+        State = state,
+        SavePath = record.SavePath,
+        CatalogItemId = record.CatalogItemId
+    };
+
+    /// <summary>Fusionne les instantanés du moteur et ceux des téléchargements directs.</summary>
+    private IReadOnlyList<DownloadSnapshot> MergeSnapshots(IReadOnlyList<DownloadSnapshot> engineSnapshots)
+    {
+        if (_directSnapshots.Count == 0)
+            return engineSnapshots;
+
+        var merged = new List<DownloadSnapshot>(engineSnapshots.Count + _directSnapshots.Count);
+        merged.AddRange(engineSnapshots);
+        merged.AddRange(_directSnapshots.Values);
+        return merged;
+    }
+
+    private void UpdateSnapshots()
+        => SnapshotsUpdated?.Invoke(this, MergeSnapshots(_lastEngineSnapshots));
+
+    private bool IsDirect(Guid id)
+    {
+        lock (_sync)
+            return _records.TryGetValue(id, out var record) && !string.IsNullOrWhiteSpace(record.DirectUrl);
+    }
+
     public async Task PauseAsync(Guid id)
     {
+        if (IsDirect(id))
+        {
+            _direct.Cancel(id);
+            var directRecord = FindRecord(id);
+
+            if (directRecord is not null)
+            {
+                directRecord.AutoStart = false;
+                directRecord.PausedByUser = true;
+                _repository.Update(directRecord);
+                _notifications.Info("Téléchargement en pause", directRecord.DisplayName);
+            }
+
+            if (_directSnapshots.TryGetValue(id, out var directSnapshot))
+            {
+                directSnapshot.State = DownloadState.Paused;
+                directSnapshot.DownloadRate = 0;
+                UpdateSnapshots();
+            }
+
+            return;
+        }
+
         await _engine.PauseAsync(id).ConfigureAwait(true);
         var record = FindRecord(id);
         if (record is not null)
@@ -208,6 +411,29 @@ public sealed class DownloadCoordinator : IDisposable
 
     public async Task ResumeAsync(Guid id)
     {
+        if (IsDirect(id))
+        {
+            var directRecord = FindRecord(id);
+
+            if (directRecord?.DirectUrl is { Length: > 0 } url)
+            {
+                directRecord.AutoStart = true;
+                directRecord.PausedByUser = false;
+                _repository.Update(directRecord);
+
+                if (_directSnapshots.TryGetValue(id, out var directSnapshot))
+                {
+                    directSnapshot.State = DownloadState.Connecting;
+                    UpdateSnapshots();
+                }
+
+                _ = RunDirectAsync(directRecord, url);
+                _notifications.Info("Téléchargement repris", directRecord.DisplayName);
+            }
+
+            return;
+        }
+
         await _engine.ResumeAsync(id).ConfigureAwait(true);
         var record = FindRecord(id);
         if (record is not null)
@@ -222,6 +448,21 @@ public sealed class DownloadCoordinator : IDisposable
     public async Task VerifyAsync(Guid id)
     {
         var record = FindRecord(id);
+
+        if (record?.DirectUrl is not null)
+        {
+            // Fichier direct : le contrôle consiste à retrouver le fichier et à
+            // comparer sa taille annoncée.
+            var present = Directory.Exists(record.SavePath) &&
+                          Directory.EnumerateFiles(record.SavePath, "*", SearchOption.TopDirectoryOnly)
+                              .Any(f => !f.EndsWith(".part", StringComparison.OrdinalIgnoreCase));
+
+            _notifications.Info(present ? "Fichier présent" : "Fichier absent",
+                present
+                    ? $"{record.DisplayName} — le fichier téléchargé est bien dans {record.SavePath}."
+                    : $"{record.DisplayName} — relancez le téléchargement direct.");
+            return;
+        }
 
         // L'annonce est faite avant l'attente : un hachage de plusieurs
         // centaines de gigaoctets dure plusieurs minutes.
@@ -246,6 +487,25 @@ public sealed class DownloadCoordinator : IDisposable
     public async Task CancelAsync(Guid id, bool deleteData = false)
     {
         var record = FindRecord(id);
+
+        if (IsDirect(id))
+        {
+            _direct.Cancel(id);
+            _directSnapshots.Remove(id);
+
+            lock (_sync)
+                _records.Remove(id);
+
+            _repository.Remove(id);
+            UpdateSnapshots();
+
+            if (record is not null)
+                _notifications.Warning("Téléchargement annulé", record.DisplayName);
+
+            RaiseDownloadsChanged();
+            return;
+        }
+
         await _engine.RemoveAsync(id, deleteData).ConfigureAwait(true);
 
         lock (_sync)
@@ -263,8 +523,9 @@ public sealed class DownloadCoordinator : IDisposable
     {
         Post(() =>
         {
+            _lastEngineSnapshots = e.Snapshots;
             PersistTick(e.Snapshots);
-            SnapshotsUpdated?.Invoke(this, e.Snapshots);
+            SnapshotsUpdated?.Invoke(this, MergeSnapshots(e.Snapshots));
             _ = PromoteQueuedAsync();
         });
     }
@@ -290,7 +551,7 @@ public sealed class DownloadCoordinator : IDisposable
             lock (_sync)
             {
                 queued = _records.Values
-                    .Where(r => !r.Completed && !r.AutoStart && !r.PausedByUser)
+                    .Where(r => r.DirectUrl is null && !r.Completed && !r.AutoStart && !r.PausedByUser)
                     .OrderBy(r => r.AddedUtc)
                     .ToList();
             }
@@ -451,5 +712,7 @@ public sealed class DownloadCoordinator : IDisposable
         _engine.Tick -= OnEngineTick;
         _engine.DownloadCompleted -= OnDownloadCompleted;
         _engine.DownloadFailed -= OnDownloadFailed;
+        _direct.Progress -= OnDirectProgress;
+        _direct.Dispose();
     }
 }

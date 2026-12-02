@@ -1,5 +1,18 @@
 namespace Sirius.Core.Models;
 
+/// <summary>
+/// Point d'accès du catalogue hébergé, livré en valeurs par défaut dans le
+/// client et dans l'atelier. La clé <c>anon</c> de Supabase est publique par
+/// conception : ce sont les politiques RLS du projet qui limitent la lecture.
+/// </summary>
+public static class SiriusCloud
+{
+    public const string Url = "https://bihdcohcjnzdtfeisfwj.supabase.co";
+
+    public const string AnonKey =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpaGRjb2hjam56ZHRmZWlzZndqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTY1MTUsImV4cCI6MjExMTc5MjUxNX0.E3QoD6BDk738880VtZ-9U-2QpJqewtVJRGH8g08O1q0";
+}
+
 public enum SiriusPlan
 {
     Free = 0,
@@ -30,6 +43,14 @@ public sealed class AppSettings
     public bool ReducedAnimations { get; set; }
     public bool HasSeenWelcome { get; set; }
 
+    /// <summary>Catalogue servi par Supabase (ou tout hébergement HTTPS).</summary>
+    public bool RemoteCatalogEnabled { get; set; } = true;
+    public string RemoteCatalogUrl { get; set; } = SiriusCloud.Url;
+    public string RemoteCatalogKey { get; set; } = SiriusCloud.AnonKey;
+
+    /// <summary>Les valeurs par défaut du cloud ont déjà été appliquées (migration unique).</summary>
+    public bool CloudDefaultsApplied { get; set; }
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 
     public void Normalize()
@@ -39,6 +60,18 @@ public sealed class AppSettings
         UploadLimitKbps = Math.Max(0, UploadLimitKbps);
         FreeBandwidthPercent = Math.Clamp(FreeBandwidthPercent, 10, 100);
         ReferenceBandwidthMbps = Math.Max(0, ReferenceBandwidthMbps);
+        // Migration unique : un fichier de réglages antérieur n'avait ni URL ni
+        // clé ; on y installe le catalogue hébergé livré avec l'application.
+        if (!CloudDefaultsApplied)
+        {
+            RemoteCatalogEnabled = true;
+            RemoteCatalogUrl = SiriusCloud.Url;
+            RemoteCatalogKey = SiriusCloud.AnonKey;
+            CloudDefaultsApplied = true;
+        }
+
+        RemoteCatalogUrl = (RemoteCatalogUrl ?? string.Empty).Trim().TrimEnd('/');
+        RemoteCatalogKey = (RemoteCatalogKey ?? string.Empty).Trim();
     }
 }
 
@@ -54,6 +87,15 @@ public sealed class CatalogItem
     public string? License { get; set; }
     public bool IsDemo { get; set; }
     public bool IsFeatured { get; set; }
+
+    /// <summary>URL HTTPS d'un fichier à télécharger directement (sans BitTorrent).</summary>
+    public string? DirectUrl { get; set; }
+
+    /// <summary>Taille annoncée du fichier direct, si connue.</summary>
+    public long? DirectSizeBytes { get; set; }
+
+    /// <summary>URL HTTPS du .torrent fourni par le catalogue en ligne (rattrapage à la demande).</summary>
+    public string? TorrentUrl { get; set; }
 }
 
 public sealed class TorrentAssociation
@@ -75,6 +117,10 @@ public sealed class DownloadRecord
     public string? CatalogItemId { get; set; }
     public string? TorrentFilePath { get; set; }
     public string? MagnetUri { get; set; }
+
+    /// <summary>Téléchargement HTTP direct (catalogue en ligne) : pas de moteur BitTorrent.</summary>
+    public string? DirectUrl { get; set; }
+
     public string SavePath { get; set; } = string.Empty;
     public long TotalBytes { get; set; }
     public long DownloadedBytes { get; set; }

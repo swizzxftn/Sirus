@@ -103,8 +103,8 @@
                             BorderBrush="#16FFFFFF" BorderThickness="1">
                         <StackPanel>
                             <TextBlock Text="Source BitTorrent" FontSize="11" FontWeight="SemiBold" />
-                            <TextBlock Text="Associez un fichier .torrent ou un lien magnet dont la distribution est autorisée. INSTALLER ne télécharge que cette source réelle."
-                                       Style="{StaticResource Caption}" FontSize="10.5" Margin="0,5,0,0" />
+                            <TextBlock Text="{Binding SourceHint}"
+                                       Style="{StaticResource Caption}" FontSize="10.5" Margin="0,5,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -116,13 +116,11 @@
                             Command="{Binding InstallCommand}" IsEnabled="{Binding HasSource}"
                             ToolTip="Lance le téléchargement réel de la source associée" />
                     <Button Content="RETOUR" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Command="{Binding BackCommand}" />
-                    <Button Content="Associer un .torrent" Style="{StaticResource GhostButton}" Margin="10,0,0,0"
-                            Command="{Binding AssociateCommand}" />
                 </StackPanel>
 
                 <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
                         Command="{Binding OpenDestinationCommand}" ToolTip="Ouvrir le dossier de destination">
-                    <TextBlock Text="▤" FontSize="13" />
+                    <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource SymbolFont}" FontSize="15" />
                 </Button>
             </Grid>
         </Grid>
