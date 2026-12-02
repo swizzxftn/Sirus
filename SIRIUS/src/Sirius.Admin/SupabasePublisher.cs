@@ -100,22 +100,41 @@ public static class SupabasePublisher
         if (rows.Count == 0)
             throw new InvalidOperationException("Aucune fiche valide à publier.");
 
-        var payload = JsonSerializer.Serialize(rows);
-
-        using var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            $"{baseUrl}/rest/v1/{Table}?on_conflict=id")
+        // Une table créée avant l'ajout de certaines colonnes (file_url, …)
+        // déclenche PGRST204. On retire la colonne fautive et on réessaie :
+        // la publication passe sur un schéma plus ancien.
+        for (var attempt = 0; attempt < 6; attempt++)
         {
-            Content = new StringContent(payload, Encoding.UTF8, "application/json")
-        };
+            var payload = JsonSerializer.Serialize(rows);
 
-        request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"{baseUrl}/rest/v1/{Table}?on_conflict=id")
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            };
 
-        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
 
-        if (!response.IsSuccessStatusCode)
-        {
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+            if (response.IsSuccessStatusCode)
+            {
+                progress?.Report($"{rows.Count} fiche(s) publiée(s) dans {Table}.");
+                return rows.Count;
+            }
+
+            var missing = MissingColumn(body);
+            if (missing is not null)
+            {
+                foreach (var row in rows)
+                    row.Remove(missing);
+
+                progress?.Report($"colonne « {missing} » absente du schéma : ignorée (ajoutez-la avec supabase/schema.sql).");
+                continue;
+            }
+
             var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
                 ? "Clé publique (« anon ») : l'écriture de la table est bloquée par les RLS. Utilisez la clé « service_role »."
                 : "Vérifiez les politiques d'écriture de la table catalogue.";
@@ -124,8 +143,8 @@ public static class SupabasePublisher
                 $"Écriture refusée par Supabase ({(int)response.StatusCode}). {hint} Détail : {Shorten(body)}");
         }
 
-        progress?.Report($"{rows.Count} fiche(s) publiée(s) dans {Table}.");
-        return rows.Count;
+        throw new InvalidOperationException(
+            "Le schéma de la table catalogue ne correspond pas. Exécutez supabase/schema.sql pour la mettre à jour.");
     }
 
     /// <summary>
@@ -229,6 +248,18 @@ public static class SupabasePublisher
 
         if (key.Count(c => c == '.') == 2)
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+    }
+
+    /// <summary>Extrait le nom de colonne d'une erreur PostgREST « PGRST204 ».</summary>
+    private static string? MissingColumn(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body) || !body.Contains("PGRST204", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var match = System.Text.RegularExpressions.Regex.Match(
+            body, @"Could not find the '([^']+)' column");
+
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     private static string MimeFor(string extension) => extension.ToLowerInvariant() switch

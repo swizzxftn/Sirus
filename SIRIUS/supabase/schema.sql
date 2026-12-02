@@ -23,6 +23,9 @@ create table if not exists public.catalogue (
 alter table public.catalogue add column if not exists file_url text;
 alter table public.catalogue add column if not exists file_size_bytes bigint;
 
+-- Recharge le cache de schéma de l'API (sinon PostgREST répond PGRST204).
+notify pgrst, 'reload schema';
+
 -- 2. Lecture publique (clé anon), écriture réservée --------------------
 alter table public.catalogue enable row level security;
 
