@@ -1,5 +1,3 @@
-<img width="977" height="617" alt="image" src="https://github.com/user-attachments/assets/a28426d3-fb1f-4403-a7ca-b657a9eff279" />
-
 # SIRIUS
 
 \<p align="center">   \<strong>Your downloads. Your universe.\</strong>   \<br/>   A native Windows BitTorrent application. \</p>
@@ -202,6 +200,9 @@ Please refer to the repository for licensing information.
 [GitHub Profile](https://github.com/swizzxftn)
 
 ---
+
+<img width="977" height="617" alt="image" src="https://github.com/user-attachments/assets/dc9a45d6-3e02-4e4e-8ab9-1a1dde253663" />
+
 
 \<p align="center">
 &#x20; \<strong>SIRIUS\</strong>
