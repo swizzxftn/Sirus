@@ -36,6 +36,18 @@ public sealed class DetailViewModel : ObservableObject
             }
 
             var association = _services.CatalogLinks.Get(Item.Id);
+
+            // Le .torrent du catalogue en ligne n'a pas pu être récupéré au
+            // démarrage : seconde tentative au moment d'installer.
+            if ((association is null || !association.IsValid) &&
+                !string.IsNullOrWhiteSpace(Item.Item.TorrentUrl))
+            {
+                await RemoteCatalog.EnsureTorrentAsync(
+                    Item.Item, _services.CatalogLinks, _services.Settings.Current);
+
+                association = _services.CatalogLinks.Get(Item.Id);
+            }
+
             if (association is null || !association.IsValid)
             {
                 _services.Notifications.Warning("Aucune source",

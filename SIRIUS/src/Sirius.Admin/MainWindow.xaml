@@ -107,7 +107,7 @@
                                      VerticalScrollBarVisibility="Auto"
                                      Text="{Binding SelectedItem.Description, ElementName=ItemsList, UpdateSourceTrigger=PropertyChanged}" />
 
-                            <TextBlock Text="Fichier .torrent (inclus dans l'exécutable)" FontSize="11.5"
+                            <TextBlock Text="Fichier .torrent (source du téléchargement)" FontSize="11.5"
                                        Foreground="{StaticResource AdminMuted}" />
                             <Grid Margin="0,5,0,12">
                                 <Grid.ColumnDefinitions>
@@ -119,7 +119,7 @@
                                 <Button Grid.Column="1" Content="Choisir…" Margin="8,0,0,0" Click="BrowseTorrent_Click" />
                             </Grid>
 
-                            <TextBlock Text="Fichier à distribuer (téléchargement direct, sans torrent)" FontSize="11.5"
+                            <TextBlock Text="Fichier à héberger (facultatif — téléchargement direct, sans torrent)" FontSize="11.5"
                                        Foreground="{StaticResource AdminMuted}" />
                             <Grid Margin="0,5,0,12">
                                 <Grid.ColumnDefinitions>

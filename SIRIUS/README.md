@@ -45,7 +45,9 @@ Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compil�
 
 **Publier depuis l'atelier** : `SiriusAdmin.exe` → bouton **Publier sur Supabase**. Les visuels et les `.torrent` partent dans le bucket `sirius`, les fiches dans la table `catalogue` (upsert sur `id`). Le client affiche les changements au démarrage suivant, sans recompilation. L'écriture demande une clé autorisée : soit la clé `service_role` saisie dans l'atelier (recommandé, jamais diffusée), soit les politiques de [`supabase/policies-ecriture.sql`](supabase/policies-ecriture.sql) — à n'utiliser que si vous acceptez que la clé publique puisse écrire.
 
-**Téléchargement direct (sans torrent)** : dans l'atelier, le champ « Fichier à distribuer » accepte n'importe quel fichier. À la publication, il part dans le bucket `sirius` et la fiche reçoit une URL `file_url`. Le client la voit dans le catalogue, affiche **TÉLÉCHARGER** et récupère le fichier en HTTPS — aucun pair, aucun tracker, aucun `.torrent` : c'est un téléchargement HTTP ordinaire, avec avancement, pause, reprise et reprise du fichier dans le dossier de destination.
+**Flux par défaut (recommandé)** : une fiche n'a besoin que d'un **`.torrent`**. À la publication, il part dans le bucket `sirius`, la ligne `catalogue` reçoit `torrent_url`, et le client le récupère en HTTPS au démarrage avant de confier le téléchargement au moteur embarqué. Si la récupération échoue (réseau coupé), elle est retentée au moment où l'utilisateur clique sur INSTALLER.
+
+**Téléchargement direct (facultatif, sans torrent)** : le champ « Fichier à héberger » accepte n'importe quel fichier. À la publication, il part dans le bucket `sirius` et la fiche reçoit une URL `file_url`. Le client la voit dans le catalogue, affiche **TÉLÉCHARGER** et récupère le fichier en HTTPS — aucun pair, aucun tracker, aucun `.torrent` : c'est un téléchargement HTTP ordinaire, avec avancement, pause, reprise et reprise du fichier dans le dossier de destination.
 
 Précisions utiles :
 

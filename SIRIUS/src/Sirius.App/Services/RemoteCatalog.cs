@@ -99,6 +99,7 @@ public static class RemoteCatalog
                     CoverPath = Absolute(baseUri, Text(row, "cover_url", "coverUrl", "cover", "image", "visuel")) ?? string.Empty,
                     SizeBytes = Number(row, "size_bytes", "sizeBytes", "size", "taille"),
                     IsFeatured = Flag(row, "featured", "a_la_une"),
+                    TorrentUrl = Absolute(baseUri, Text(row, "torrent_url", "torrentUrl", "torrent")),
                     DirectUrl = Absolute(baseUri, Text(row, "file_url", "fileUrl", "fichier_url", "download_url", "lien_direct")),
                     DirectSizeBytes = Number(row, "file_size_bytes", "fileSizeBytes", "taille_fichier")
                 };
@@ -125,6 +126,56 @@ public static class RemoteCatalog
         {
             AppLog.Error("catalogue en ligne", ex);
             return null;
+        }
+    }
+
+    /// <summary>
+    /// Rattrapage : si le .torrent n'a pas pu être récupéré au démarrage (réseau
+    /// coupé, serveur lent), on le retélécharge au moment où l'utilisateur
+    /// lance le téléchargement.
+    /// </summary>
+    public static async Task<bool> EnsureTorrentAsync(
+        CatalogItem item,
+        CatalogLinkService links,
+        AppSettings settings,
+        CancellationToken cancellationToken = default)
+    {
+        if (links.Get(item.Id) is { IsValid: true })
+            return true;
+
+        if (string.IsNullOrWhiteSpace(item.TorrentUrl))
+            return false;
+
+        try
+        {
+            using var http = CreateClient(settings, TimeSpan.FromSeconds(30));
+            var bytes = await http.GetByteArrayAsync(item.TorrentUrl, cancellationToken).ConfigureAwait(false);
+
+            if (bytes.Length == 0)
+                return false;
+
+            Directory.CreateDirectory(AppPaths.ImportedTorrentsDirectory);
+
+            var safeId = new string(item.Id.Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+            var target = Path.Combine(AppPaths.ImportedTorrentsDirectory, $"en-ligne-{safeId}.torrent");
+            await File.WriteAllBytesAsync(target, bytes, cancellationToken).ConfigureAwait(false);
+
+            links.Set(new TorrentAssociation
+            {
+                CatalogItemId = item.Id,
+                TorrentFilePath = target,
+                DisplayName = item.Title,
+                SizeBytes = item.SizeBytes,
+                AssociatedUtc = DateTime.UtcNow
+            });
+
+            AppLog.Write("catalogue en ligne", $"source récupérée à la demande pour « {item.Title} »");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"catalogue en ligne — rattrapage « {item.Title} »", ex);
+            return false;
         }
     }
 

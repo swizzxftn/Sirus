@@ -93,6 +93,9 @@ public sealed class CatalogItem
 
     /// <summary>Taille annoncée du fichier direct, si connue.</summary>
     public long? DirectSizeBytes { get; set; }
+
+    /// <summary>URL HTTPS du .torrent fourni par le catalogue en ligne (rattrapage à la demande).</summary>
+    public string? TorrentUrl { get; set; }
 }
 
 public sealed class TorrentAssociation
