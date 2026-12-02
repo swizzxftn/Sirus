@@ -39,11 +39,11 @@ Le catalogue peut aussi vivre **en ligne** : l'application interroge votre proje
 2. **SQL Editor → New query** : collez [`supabase/schema.sql`](supabase/schema.sql) et exécutez-le. Il crée la table `public.catalogue`, le bucket public `sirius` et les politiques de lecture pour la clé `anon`.
 3. **Storage → sirius** : déposez vos visuels et vos fichiers `.torrent`. Chaque fichier obtient une URL publique de la forme `https://<projet>.supabase.co/storage/v1/object/public/sirius/<fichier>`.
 4. **Table editor → catalogue** : ajoutez une ligne par fiche — `id`, `title`, `category`, `description`, `cover_url`, `torrent_url`, `size_bytes`, `featured`.
-5. Dans SIRIUS : **Paramètres → Catalogue en ligne (Supabase)**, renseignez l'URL du projet et la **clé publique `anon`** (Project Settings → API), activez l'interrupteur puis cliquez sur **Synchroniser maintenant**.
+5. Dans SIRIUS, **rien à configurer** : l'URL et la clé publique `anon` sont compilées dans l'application et le catalogue se charge au démarrage. Cette configuration n'est **pas exposée dans l'interface** ; pour la changer, modifiez `remoteCatalogUrl` / `remoteCatalogKey` dans `%APPDATA%\SIRIUS\settings.json`.
 
 Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compilées dans `Sirius.exe` **et** dans `SiriusAdmin.exe`, et le catalogue en ligne est actif par défaut. Vous pouvez les remplacer dans Paramètres ou dans l'atelier.
 
-**Publier depuis l'atelier** : `SiriusAdmin.exe` → bouton **Publier sur Supabase**. Les visuels et les `.torrent` partent dans le bucket `sirius`, les fiches dans la table `catalogue` (upsert sur `id`). Le client affiche les changements au démarrage suivant, sans recompilation. L'écriture demande une clé autorisée : soit la clé `service_role` saisie dans l'atelier (recommandé, jamais diffusée), soit les politiques de [`supabase/policies-ecriture.sql`](supabase/policies-ecriture.sql) — à n'utiliser que si vous acceptez que la clé publique puisse écrire.
+**Publier depuis l'atelier** : `SiriusAdmin.exe` → bouton **Publier sur Supabase**. Les visuels et les `.torrent` partent dans le bucket `sirius`, les fiches dans la table `catalogue` (upsert sur `id`). Le client affiche les changements au démarrage suivant, sans recompilation. L'écriture demande une clé autorisée : la clé **`service_role`** saisie dans l'atelier (elle reste sur votre poste, jamais dans l'exe). Avec la clé publique `anon`, Supabase répond `new row violates row-level security policy` — c'est normal : décommentez alors le bloc « écriture » de [`supabase/schema.sql`](supabase/schema.sql) si vous acceptez que la clé publique puisse écrire. L'atelier affiche le rôle détecté dans la clé avant d'envoyer quoi que ce soit, et vérifie que le bucket `sirius` existe. Si votre table date d'avant l'ajout des colonnes `file_url` / `file_size_bytes`, l'atelier ignore ces colonnes à la publication (il le signale dans le journal) — ou exécutez `alter table public.catalogue add column if not exists file_url text, add column if not exists file_size_bytes bigint;` puis `notify pgrst, 'reload schema';`.
 
 **Flux par défaut (recommandé)** : une fiche n'a besoin que d'un **`.torrent`**. À la publication, il part dans le bucket `sirius`, la ligne `catalogue` reçoit `torrent_url`, et le client le récupère en HTTPS au démarrage avant de confier le téléchargement au moteur embarqué. Si la récupération échoue (réseau coupé), elle est retentée au moment où l'utilisateur clique sur INSTALLER.
 
@@ -54,6 +54,12 @@ Précisions utiles :
 - la clé `anon` est **publique par conception** ; ce sont les politiques RLS du fichier SQL qui limitent la lecture (aucune écriture depuis l'application) ;
 - le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que celui produit par SIRIUS Admin) — dans ce cas, la clé n'est pas nécessaire ;
 - `size_bytes` est facultatif : il sert à afficher la taille avant le téléchargement.
+
+## 1 quater. Débit maximal
+
+**Paramètres → Téléchargements → Débit maximal (sans limite)** supprime la limite Sirius Free et le plafond d'envoi, et pousse le moteur à 500 connexions (250 par torrent), 60 connexions semi-ouvertes, 16 slots d'envoi et 64 Mo de cache disque.
+
+Au-delà de ces réglages, la vitesse dépend de trois choses hors de l'application : le nombre de sources réellement connectables sur le torrent, la redirection du port d'écoute sur le routeur (UPnP activé = plus de pairs entrants, donc plus vite) et votre ligne. Le mode débit maximal ne crée pas de sources.
 
 ## 2. Construire l'exécutable
 

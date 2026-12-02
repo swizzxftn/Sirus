@@ -65,6 +65,32 @@ public partial class MainWindow : Window
             item.TorrentPath = dialog.FileName;
     }
 
+    /// <summary>Affiche en clair le droit réellement porté par la clé saisie.</summary>
+    private void CloudKeyBox_PasswordChanged(object sender, RoutedEventArgs e)
+        => RefreshCloudRole();
+
+    private void RevealCloudKey_Changed(object sender, RoutedEventArgs e)
+    {
+        // PasswordChar = 0 affiche la clé réelle ; par défaut elle reste masquée.
+        CloudKeyBox.PasswordChar = RevealCloudKey.IsChecked == true ? '\0' : '●';
+    }
+
+    private void RefreshCloudRole()
+    {
+        if (CloudRoleText is null)
+            return;
+
+        var role = SupabasePublisher.InspectRole(CloudKeyBox.Password);
+
+        CloudRoleText.Text = role switch
+        {
+            "service_role" => "Rôle détecté : service_role — écriture autorisée.",
+            "anon" => "Rôle détecté : anon (clé publique) — écriture refusée par les règles RLS. Collez la clé service_role.",
+            null => "Rôle détecté : clé absente ou illisible.",
+            _ => $"Rôle détecté : {role}."
+        };
+    }
+
     private void BrowseFile_Click(object sender, RoutedEventArgs e)
     {
         if (ItemsList.SelectedItem is not AdminItem item)
@@ -217,14 +243,38 @@ public partial class MainWindow : Window
         PublishButton.IsEnabled = false;
         BuildButton.IsEnabled = false;
 
+        var role = SupabasePublisher.InspectRole(CloudKeyBox.Password);
+        AppendLog($"Clé utilisée : {role ?? "non reconnue"}");
+
+        if (role is not "service_role")
+        {
+            var proceed = MessageBox.Show(
+                "La clé saisie n'est pas une clé « service_role » : elle n'a pas le droit d'écrire tant que " +
+                "les politiques RLS ne l'autorisent pas.\n\n" +
+                "• collez la clé service_role (Project Settings → API → service_role), ou\n" +
+                "• activez le bloc « écriture » de supabase/schema.sql dans Supabase.\n\n" +
+                "Continuer malgré tout ?",
+                "SIRIUS Admin", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+            if (proceed != MessageBoxResult.Yes)
+            {
+                PublishButton.IsEnabled = true;
+                BuildButton.IsEnabled = true;
+                return;
+            }
+        }
+
         try
         {
             LogBox.Clear();
             AppendLog("=== Publication sur Supabase ===");
 
+            await SupabasePublisher.EnsureBucketAsync(CloudUrlBox.Text, CloudKeyBox.Password);
+            AppendLog("Bucket « sirius » accessible.");
+
             var progress = new Progress<string>(AppendLog);
             var count = await SupabasePublisher.PublishAsync(
-                CloudUrlBox.Text, CloudKeyBox.Text, items, progress);
+                CloudUrlBox.Text, CloudKeyBox.Password, items, progress);
 
             SaveState();
 
@@ -316,7 +366,7 @@ public partial class MainWindow : Window
             }
 
             CloudUrlBox.Text = SiriusCloud.Url;
-            CloudKeyBox.Text = SiriusCloud.AnonKey;
+            CloudKeyBox.Password = SiriusCloud.AnonKey;
 
             if (File.Exists(_statePath))
             {
@@ -327,12 +377,12 @@ public partial class MainWindow : Window
                     if (!string.IsNullOrWhiteSpace(state.CloudUrl))
                         CloudUrlBox.Text = state.CloudUrl;
 
-                    if (!string.IsNullOrWhiteSpace(state.CloudKey))
-                        CloudKeyBox.Text = state.CloudKey;
+                    // La clé n'est volontairement pas restaurée depuis le disque.
                 }
             }
 
             UpdateOutputDefault();
+            RefreshCloudRole();
         }
         catch (Exception ex)
         {
@@ -353,7 +403,6 @@ public partial class MainWindow : Window
                 ProjectRoot = ProjectBox.Text,
                 OutputPath = OutputBox.Text,
                 CloudUrl = CloudUrlBox.Text,
-                CloudKey = CloudKeyBox.Text,
                 Items = Items.Select(i => new AdminItemState
                 {
                     Title = i.Title,
@@ -391,7 +440,6 @@ public partial class MainWindow : Window
         public string? ProjectRoot { get; set; }
         public string? OutputPath { get; set; }
         public string? CloudUrl { get; set; }
-        public string? CloudKey { get; set; }
         public List<AdminItemState> Items { get; set; } = new();
     }
 

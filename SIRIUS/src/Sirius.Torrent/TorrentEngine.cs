@@ -63,15 +63,15 @@ namespace Sirius.Torrenting
                 var settings = new EngineSettingsBuilder
                 {
                     CacheDirectory = AppPaths.TorrentCacheDirectory,
-                    MaximumConnections = 160,
-                    MaximumHalfOpenConnections = 12,
+                    MaximumConnections = 500,
+                    MaximumHalfOpenConnections = 60,
                     AllowPortForwarding = true,
                     AllowLocalPeerDiscovery = true,
                     AutoSaveLoadDhtCache = true,
                     AutoSaveLoadFastResume = true,
                     AutoSaveLoadMagnetLinkMetadata = true,
                     FastResumeMode = FastResumeMode.BestEffort,
-                    DiskCacheBytes = 8 * 1024 * 1024
+                    DiskCacheBytes = 64 * 1024 * 1024
                 }.ToSettings();
 
                 _engine = new ClientEngine(settings);
@@ -395,7 +395,9 @@ namespace Sirius.Torrenting
                 var updated = new EngineSettingsBuilder(current)
                 {
                     MaximumDownloadRate = _downloadLimitBytesPerSecond,
-                    MaximumUploadRate = _uploadLimitBytesPerSecond
+                    MaximumUploadRate = _uploadLimitBytesPerSecond,
+                    MaximumConnections = Math.Max(current.MaximumConnections, 500),
+                    MaximumHalfOpenConnections = Math.Max(current.MaximumHalfOpenConnections, 60)
                 }.ToSettings();
 
                 await _engine.UpdateSettingsAsync(updated).ConfigureAwait(false);
@@ -411,13 +413,18 @@ namespace Sirius.Torrenting
             // Les limites de débit sont appliquées globalement par le moteur.
             return new TorrentSettingsBuilder
             {
-                MaximumConnections = 80,
+                // Un torrent à beaucoup de sources (209 Go ici) profite d'un
+                // grand nombre de connexions : chaque pair supplémentaire peut
+                // fournir un morceau en parallèle.
+                MaximumConnections = 250,
                 MaximumDownloadRate = 0,
                 MaximumUploadRate = 0,
                 CreateContainingDirectory = true,
                 AllowDht = true,
                 AllowPeerExchange = true,
-                UploadSlots = 4
+                // Plus de slots d'envoi = les pairs nous « unchoke » plus
+                // volontiers en retour (réciprocité BitTorrent).
+                UploadSlots = 16
             }.ToSettings();
         }
 

@@ -193,8 +193,12 @@ public static class RemoteCatalog
         {
             // Clé « anon » de Supabase : publique par conception, elle ne donne
             // accès qu'à ce que les politiques RLS autorisent en lecture.
+            // Les clés JWT s'envoient aussi en Authorization: Bearer ; les
+            // nouvelles clés (sb_publishable_…) uniquement en apikey.
             http.DefaultRequestHeaders.TryAddWithoutValidation("apikey", key);
-            http.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "Bearer " + key);
+
+            if (key.Count(c => c == '.') == 2)
+                http.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "Bearer " + key);
         }
 
         return http;

@@ -81,6 +81,10 @@ public sealed class SpeedLimitService
     {
         get
         {
+            // Mode débit maximal : on ne bride rien, même en Sirius Free.
+            if (_settings.Current.TurboMode)
+                return 0;
+
             var manual = _settings.Current.DownloadLimitKbps;
             if (manual > 0)
                 return checked(manual * 1024);
@@ -99,6 +103,9 @@ public sealed class SpeedLimitService
     {
         get
         {
+            if (_settings.Current.TurboMode)
+                return 0;
+
             var manual = _settings.Current.UploadLimitKbps;
             return manual > 0 ? checked(manual * 1024) : 0;
         }
@@ -110,7 +117,11 @@ public sealed class SpeedLimitService
         if (limit == 0)
             return "Illimité (capacité réseau disponible)";
 
-        var suffix = _account.Current.IsPremium ? string.Empty : $" — {_settings.Current.FreeBandwidthPercent} % du débit de référence";
+        var suffix = _settings.Current.TurboMode
+            ? " — mode débit maximal"
+            : _account.Current.IsPremium
+                ? string.Empty
+                : $" — {_settings.Current.FreeBandwidthPercent} % du débit de référence";
         return $"{ByteFormatter.FormatSpeed(limit)}{suffix}";
     }
 

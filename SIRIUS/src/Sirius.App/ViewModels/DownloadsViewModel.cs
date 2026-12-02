@@ -92,7 +92,9 @@ public sealed class DownloadRowViewModel : ObservableObject
 
     public string SourcesText => $"{Peers} pair(s) • {Seeds} source(s)";
 
-    public string ProgressText => $"{Progress:0.0} %";
+    // Sur un torrent de plusieurs centaines de gigaoctets, une décimale reste
+    // à 0,0 % pendant longtemps : on affine sous 10 %.
+    public string ProgressText => Progress < 10 ? $"{Progress:0.00} %" : $"{Progress:0.0} %";
 
     public bool IsCompleted => State == DownloadState.Completed;
     public bool IsPaused => State == DownloadState.Paused;

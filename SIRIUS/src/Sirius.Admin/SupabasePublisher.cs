@@ -38,8 +38,7 @@ public static class SupabasePublisher
             throw new InvalidOperationException("Clé Supabase manquante.");
 
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        http.DefaultRequestHeaders.TryAddWithoutValidation("apikey", key);
-        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        ApplyKey(http, key);
 
         var rows = new List<Dictionary<string, object?>>();
         var position = 0;
@@ -101,29 +100,107 @@ public static class SupabasePublisher
         if (rows.Count == 0)
             throw new InvalidOperationException("Aucune fiche valide à publier.");
 
-        var payload = JsonSerializer.Serialize(rows);
-
-        using var request = new HttpRequestMessage(
-            HttpMethod.Post,
-            $"{baseUrl}/rest/v1/{Table}?on_conflict=id")
+        // Une table créée avant l'ajout de certaines colonnes (file_url, …)
+        // déclenche PGRST204. On retire la colonne fautive et on réessaie :
+        // la publication passe sur un schéma plus ancien.
+        for (var attempt = 0; attempt < 6; attempt++)
         {
-            Content = new StringContent(payload, Encoding.UTF8, "application/json")
-        };
+            var payload = JsonSerializer.Serialize(rows);
 
-        request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post,
+                $"{baseUrl}/rest/v1/{Table}?on_conflict=id")
+            {
+                Content = new StringContent(payload, Encoding.UTF8, "application/json")
+            };
 
-        using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
 
-        if (!response.IsSuccessStatusCode)
-        {
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+            if (response.IsSuccessStatusCode)
+            {
+                progress?.Report($"{rows.Count} fiche(s) publiée(s) dans {Table}.");
+                return rows.Count;
+            }
+
+            var missing = MissingColumn(body);
+            if (missing is not null)
+            {
+                foreach (var row in rows)
+                    row.Remove(missing);
+
+                progress?.Report($"colonne « {missing} » absente du schéma : ignorée (ajoutez-la avec supabase/schema.sql).");
+                continue;
+            }
+
+            var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
+                ? "Clé publique (« anon ») : l'écriture de la table est bloquée par les RLS. Utilisez la clé « service_role »."
+                : "Vérifiez les politiques d'écriture de la table catalogue.";
+
             throw new InvalidOperationException(
-                $"Écriture refusée par Supabase ({(int)response.StatusCode}). " +
-                $"Vérifiez la clé et les politiques d'écriture. Détail : {Shorten(body)}");
+                $"Écriture refusée par Supabase ({(int)response.StatusCode}). {hint} Détail : {Shorten(body)}");
         }
 
-        progress?.Report($"{rows.Count} fiche(s) publiée(s) dans {Table}.");
-        return rows.Count;
+        throw new InvalidOperationException(
+            "Le schéma de la table catalogue ne correspond pas. Exécutez supabase/schema.sql pour la mettre à jour.");
+    }
+
+    /// <summary>
+    /// Lit le rôle inscrit dans le JWT de la clé : <c>anon</c> (publique, soumise
+    /// aux RLS) ou <c>service_role</c> (écriture totale, à garder sur le poste).
+    /// </summary>
+    public static string? InspectRole(string? key)
+    {
+        var raw = (key ?? string.Empty).Trim();
+
+        // Nouvelles clés Supabase (2025) : préfixe explicite, pas de JWT.
+        if (raw.StartsWith("sb_secret_", StringComparison.Ordinal))
+            return "service_role";
+
+        if (raw.StartsWith("sb_publishable_", StringComparison.Ordinal))
+            return "anon";
+
+        try
+        {
+            var parts = raw.Split('.');
+            if (parts.Length < 2)
+                return null;
+
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+
+            using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
+            return document.RootElement.TryGetProperty("role", out var role) ? role.GetString() : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Vérifie que le bucket existe, avec un message utile s'il manque.</summary>
+    public static async Task EnsureBucketAsync(string projectUrl, string key, CancellationToken cancellationToken = default)
+    {
+        var baseUrl = (projectUrl ?? string.Empty).Trim().TrimEnd('/');
+
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        ApplyKey(http, key);
+
+        using var response = await http
+            .GetAsync($"{baseUrl}/storage/v1/bucket/{Bucket}", cancellationToken)
+            .ConfigureAwait(false);
+
+        if (response.IsSuccessStatusCode)
+            return;
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+        throw new InvalidOperationException(
+            $"Le bucket « {Bucket} » est introuvable ({(int)response.StatusCode}). " +
+            "Exécutez supabase/schema.sql dans Supabase (SQL Editor) : il crée la table, le bucket et les droits de lecture. " +
+            $"Détail : {Shorten(body)}");
     }
 
     private static async Task<string> UploadAsync(
@@ -149,12 +226,40 @@ public static class SupabasePublisher
 
         if (!response.IsSuccessStatusCode)
         {
+            var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
+                ? "La clé utilisée est publique (« anon ») : l'écriture est bloquée par les règles RLS. " +
+                  "Saisissez la clé « service_role » dans le champ Clé, ou activez le bloc « écriture » de supabase/schema.sql."
+                : $"Le bucket « {Bucket} » doit exister et accepter l'écriture.";
+
             throw new InvalidOperationException(
-                $"Envoi de « {Path.GetFileName(file)} » refusé ({(int)response.StatusCode}). " +
-                $"Le bucket « {Bucket} » doit exister et accepter l'écriture. Détail : {Shorten(body)}");
+                $"Envoi de « {Path.GetFileName(file)} » refusé ({(int)response.StatusCode}). {hint} Détail : {Shorten(body)}");
         }
 
         return $"{baseUri.GetLeftPart(UriPartial.Authority)}/storage/v1/object/public/{Bucket}/{path}";
+    }
+
+    /// <summary>
+    /// Une clé JWT s'envoie en « apikey » + « Authorization: Bearer » ; les
+    /// nouvelles clés (sb_secret_ / sb_publishable_) uniquement en « apikey ».
+    /// </summary>
+    private static void ApplyKey(HttpClient http, string key)
+    {
+        http.DefaultRequestHeaders.TryAddWithoutValidation("apikey", key);
+
+        if (key.Count(c => c == '.') == 2)
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+    }
+
+    /// <summary>Extrait le nom de colonne d'une erreur PostgREST « PGRST204 ».</summary>
+    private static string? MissingColumn(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body) || !body.Contains("PGRST204", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var match = System.Text.RegularExpressions.Regex.Match(
+            body, @"Could not find the '([^']+)' column");
+
+        return match.Success ? match.Groups[1].Value : null;
     }
 
     private static string MimeFor(string extension) => extension.ToLowerInvariant() switch
