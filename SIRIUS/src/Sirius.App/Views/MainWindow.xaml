@@ -14,7 +14,9 @@
         Background="#FF050506"
         SnapsToDevicePixels="True"
         UseLayoutRounding="True"
-        FontFamily="{StaticResource TextFont}">
+        FontFamily="{StaticResource TextFont}"
+        FontSize="15"
+        Foreground="{StaticResource TextPrimaryBrush}">
 
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="58"
@@ -66,6 +68,17 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
+            <!-- Trame technique et halo froid, purement décoratifs -->
+            <Rectangle Grid.RowSpan="2" Fill="{StaticResource GridBrush}" IsHitTestVisible="False" Opacity="0.55" />
+            <Rectangle Grid.RowSpan="2" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <RadialGradientBrush Center="0.5,0.02" GradientOrigin="0.5,0.02" RadiusX="0.85" RadiusY="0.55">
+                        <GradientStop Color="#1C6FA8FF" Offset="0" />
+                        <GradientStop Color="#00000000" Offset="1" />
+                    </RadialGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
             <!-- ================= Barre supérieure ================= -->
             <Grid x:Name="TitleBar" Grid.Row="0" Margin="10,4,10,0">
                 <Grid.ColumnDefinitions>
@@ -82,8 +95,8 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                     <controls:SiriusLogo3D x:Name="TopLogo" Width="32" Height="32" IsCompact="True" />
-                    <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="13"
-                               FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0" />
+                    <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="12"
+                               VerticalAlignment="Center" Margin="8,0,0,0" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
@@ -100,6 +113,9 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
+
+                <Border Grid.ColumnSpan="5" Height="1" VerticalAlignment="Bottom" Margin="4,0,4,0"
+                        Background="{StaticResource IceGradient}" Opacity="0.16" IsHitTestVisible="False" />
 
                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click"
@@ -146,7 +162,7 @@
                         <StackPanel Orientation="Horizontal" Margin="4,4,0,26">
                             <controls:SiriusLogo3D Width="46" Height="46" IsCompact="True" />
                             <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
-                                <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold" />
+                                <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="17" />
                                 <TextBlock Text="Your downloads. Your universe." Style="{StaticResource Caption}" FontSize="10" />
                             </StackPanel>
                         </StackPanel>

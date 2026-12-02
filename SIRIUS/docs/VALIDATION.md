@@ -1,94 +1,79 @@
 # Validation — état réel
 
 Ce document distingue strictement ce qui a été **exécuté** de ce qui **reste à exécuter**.
-Aucun résultat de compilation, de test ou de publication n'est déclaré sans exécution réelle.
+Aucun résultat n'est déclaré sans exécution réelle.
 
-## 1. Environnement de préparation
+## 1. Environnements
 
-| Élément | Valeur |
+| Environnement | Usage | SDK .NET |
+|---|---|---|
+| Conteneur de l'agent (Linux) | écriture du code, analyse statique | **absent** (pas de compilation possible) |
+| GitHub Actions `windows-latest` | compilation, tests, publication | **.NET 8.0.x** |
+
+Le code n'a donc pas été compilé dans le conteneur Linux, mais il l'a été **réellement sur Windows**
+via le workflow `.github/workflows/windows-build.yml`.
+
+## 2. Validations Windows exécutées (GitHub Actions)
+
+Runs `46893644481`, `46894062638`, `46897092823` (polices + correction des libellés) et `46897520884` (titres à retour à la ligne + filet lumineux) — job `build` en 1 min 44 s à 1 min 55 s :
+
+| Étape | Résultat |
 |---|---|
-| Système | Linux (conteneur de l'agent) |
-| SDK .NET | **absent** (`dotnet`, `csc`, `msbuild`, `mono` introuvables) |
-| Accès NuGet | **non disponible** (seuls GitHub et quelques registres sont accessibles) |
-| Conséquence | `dotnet restore/build/test/publish` et l'exécution WPF **n'ont pas pu être lancés** |
+| `dotnet restore SIRIUS.sln` | ✅ |
+| `dotnet build SIRIUS.sln -c Release` | ✅ (Core, Torrent, App WPF + XAML, Tests) |
+| `dotnet test` (xunit) | ✅ tous les tests passent |
+| `dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true` | ✅ |
+| Vérification `Sirius.exe` présent | ✅ |
+| Upload artefact `Sirius-win-x64` | ✅ |
+| Publication de l'asset de release | ✅ `Sirius.exe` — 68 294 890 octets (65,1 Mo) |
 
-`FINAL/` ne contient donc que `.gitkeep`. L'exécutable doit être produit sur Windows avec `BUILD.bat`.
+Téléchargement : <https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0>
 
-## 2. Vérifications réellement effectuées
+### 2.2 Bugs constatés en exécution (capture utilisateur) et corrigés
 
-### 2.1 Fichiers et structure
+| Symptôme observé | Cause réelle | Correction |
+|---|---|---|
+| Cascade de fenêtres « Une liaison TwoWay ou OneWayToSource ne peut pas fonctionner sur la propriété en lecture seule Progress » | `ProgressBar.Value` est lié en **TwoWay par défaut** (`RangeBase.Value` porte `BindsTwoWayByDefault`) alors que `DownloadRowViewModel.Progress` n'a qu'un setter privé. Chaque ligne de téléchargement instanciait le modèle et levait l'exception, une fois par passe de rendu. | Liaison passée en `Mode=OneWay` dans `DownloadsView.xaml`. |
+| Les fenêtres d'erreur se répétaient indéfiniment | Le gestionnaire `DispatcherUnhandledException` affichait une boîte et rendait la main (`Handled = true`) sans arrêter l'application : l'exception se reproduisait à chaque rendu. | Une seule boîte, journalisation complète (pile incluse), puis `Shutdown(-1)`. |
+| Risque de plantage depuis n'importe quel bouton | `RelayCommand.Execute` et `AsyncRelayCommand.Execute` laissaient remonter les exceptions au Dispatcher (import d'un `.torrent` corrompu, cache verrouillé, dossier inaccessible…). | Les commandes capturent l'exception, la journalisent et affichent une notification en français. |
+| Risque d'exception inter-thread | Les événements du moteur (`Tick`, `DownloadCompleted`) arrivent sur des threads de fond et mettaient à jour des `ObservableCollection` liées à l'interface. | `DownloadCoordinator.Post` ramène systématiquement les notifications sur le `Dispatcher` (fallback `SynchronizationContext`). |
+| Commandes de ligne recréées à chaque lecture | `PauseCommand => new AsyncRelayCommand(...)` dans un getter : nouvel objet à chaque liaison, abonnements inutiles. | Commandes mises en cache dans le constructeur de `DownloadRowViewModel`. |
 
-- 9 fichiers `.xaml`, les 4 `.csproj` et `app.manifest` : **bien formés** (analyse XML).
-- Solution `SIRIUS.sln` : 4 projets (`Sirius.Core`, `Sirius.Torrent`, `Sirius.App`, `Sirius.Tests`).
-- Arborescence demandée présente : `src/`, `tests/`, `FINAL/`, `BUILD.bat`, `BUILD.ps1`, `README.md`.
-- Modules présents : `Views`, `ViewModels`, `Models`, `Services`, `Torrent` (projet dédié), `Animations`, `Assets`, `Resources`, `Configuration`, `Storage`.
+### 2.1 Erreurs réelles détectées puis corrigées
 
-### 2.2 Cohérence XAML
+1. `CS0246` — `ObservableObject` introuvable dans `AboutViewModel` : `using Sirius.Core.Common;` ajouté.
+2. `CS8618` — `TorrentAssociation.DisplayName` non initialisé : initialisé à `string.Empty`.
+3. `Dispatcher.Yield(DispatcherPriority)` appelé sur une instance alors que la méthode est statique : qualifié par le type.
 
-- Toutes les clés `StaticResource` utilisées sont définies (thème, animations ou ressources locales) — 0 manquante.
-- Tous les `x:Name` référencés depuis les code-behind existent dans le XAML correspondant.
-- Aucune ressource `{StaticResource ...}` orpheline, aucun doublon de clé.
+### 2.2 Vérifications statiques complémentaires (conteneur Linux)
 
-### 2.3 API MonoTorrent (version épinglée 3.0.2)
+- 14 fichiers `.xaml`, 4 `.csproj` et `app.manifest` : XML valide.
+- Toutes les clés `StaticResource` résolues ; tous les `x:Name` utilisés existent ; `x:Class` ↔ code-behind cohérents.
+- 43 fichiers C# analysés avec `tree-sitter-c-sharp` : 0 erreur de syntaxe.
+- Liaisons `{Binding}` de premier niveau confrontées aux ViewModels : toutes résolues.
+- API MonoTorrent vérifiée contre le tag officiel `release-v3.0.2` (source GitHub).
+- Ressources graphiques : 6 visuels 520×760 (~460 Ko), icône multi-résolutions contrôlée visuellement.
 
-Source officielle récupérée depuis GitHub, **tag `release-v3.0.2`**, `version.txt` = `3.0.2`.
-Les membres utilisés ont été vérifiés dans ce code source :
+## 3. Couverture des tests exécutés
 
-| Membre | Usage |
-|---|---|
-| `new ClientEngine(EngineSettings)` | démarrage du moteur |
-| `ClientEngine.AddAsync(string, string, TorrentSettings)` / `AddAsync(MagnetLink, …)` | ajout de torrent / magnet |
-| `ClientEngine.RemoveAsync(TorrentManager, RemoveMode)` | annulation |
-| `ClientEngine.UpdateSettingsAsync(EngineSettings)` | limites de débit à chaud |
-| `ClientEngine.TotalDownloadRate` / `TotalUploadRate` | vitesses réelles |
-| `ClientEngine.StopAllAsync(TimeSpan)` | arrêt propre |
-| `Torrent.LoadAsync(string)`, `Torrent.Name/Size/Files/AnnounceUrls/InfoHashes/IsPrivate` | lecture des métadonnées |
-| `TorrentManager.StartAsync/PauseAsync/StopAsync/HashCheckAsync` | cycle de vie et vérification des pièces |
-| `TorrentManager.Progress/State/Monitor/Peers/OpenConnections/Error/InfoHashes/SavePath` | états, vitesses, pairs, erreurs |
-| `EngineSettingsBuilder(EngineSettings)`, `TorrentSettingsBuilder` | construction des réglages |
-| `RemoveMode`, `TorrentState`, `InfoHash.ToHex()` | états et empreintes |
+`tests/Sirius.Tests` (xunit) : formatage des tailles/vitesses/ETA, normalisation et persistance des préférences,
+stockage JSON corrompu, calcul et application de la limite Sirius Free (60 %), priorité des limites manuelles,
+absence de Premium/authentification, lecture réelle des métadonnées d'un `.torrent` construit pour le test,
+nature strictement démonstrative du catalogue.
 
-Correction appliquée après vérification : `ClientEngine.PeerListeners` est **internal** en 3.0.2 ; l'application n'y fait pas appel et déduit le port des réglages d'écoute.
+## 4. Vérifications NON exécutées
 
-### 2.4 Ressources graphiques
+Ces points ne peuvent pas être validés par une CI headless et **ne sont pas déclarés comme validés** :
 
-- 6 visuels de catalogue locaux (JPEG 520×760, ~460 Ko au total), générés pour le projet, sans texte ni marque.
-- `Assets/Sirius.ico` : icône multi-résolutions (16, 32, 48, 64, 128, 256 px), contrôlée visuellement.
-- Emblème : géométrie 3D procédurale (`MeshGeometry3D` — étoile biseautée, tore orbital, sphère), aucune image de logo externe.
+1. Lancement interactif de `Sirius.exe` et rendu de la fenêtre.
+2. Rendu du logo 3D et de son entrée horizontale droite → gauche, puis mouvement résiduel.
+3. Menu hamburger, tiroir, transitions de pages, surcouche de détail, notifications.
+4. Téléchargement réel d'un `.torrent` légal, vérification des pièces, création des dossiers.
+5. Limitation de débit à chaud observée sur le trafic réel (Sirius Free 60 %).
+6. Respect de la limite de téléchargements simultanés et promotion de la file d'attente.
+7. Exécution du binaire sur une machine Windows **sans runtime .NET installé**.
 
-### 2.5 Analyse syntaxique du code C#
-
-- Analyse de **43 fichiers C#** avec la grammaire `tree-sitter-c-sharp` (WASM) : **0 erreur de syntaxe, 0 nœud manquant**.
-- Équilibrage des accolades/parenthèses/crochets vérifié en complément.
-- Aucun `TODO`, `FIXME` ni `NotImplementedException`.
-- Aucun appel à qBittorrent ou à un client externe.
-
-> Cette analyse valide la **syntaxe** uniquement. Elle ne remplace pas la compilation Roslyn :
-> les erreurs de types, de surcharge ou de résolution de membres ne sont détectées qu'à la compilation.
-
-### 2.6 Cohérence des liaisons MVVM
-
-- Extraction de tous les `{Binding …}` des vues et confrontation aux propriétés publiques des ViewModels correspondants :
-  toutes les liaisons de premier niveau sont résolues (`HomeViewModel`, `CatalogItemViewModel`, `DownloadsViewModel`,
-  `DownloadRowViewModel`, `LibraryViewModel`, `LibraryRowViewModel`, `AccountViewModel`, `SettingsViewModel`,
-  `AboutViewModel`, `DetailViewModel`, `MainViewModel`, `MenuEntry`, `ActivityRow`).
-
-## 3. Vérifications NON exécutées (à faire sur Windows)
-
-Ces points **ne sont pas validés** à ce stade :
-
-1. `dotnet restore` (MonoTorrent 3.0.2, xunit).
-2. Compilation Release de la solution.
-3. Exécution des tests `Sirius.Tests`.
-4. Lancement de l'application (`StartupWindow`, `MainWindow`).
-5. Rendu du logo 3D et de son entrée horizontale droite → gauche.
-6. Menu hamburger, tiroir, transitions, surcouche de détail, notifications.
-7. Téléchargement réel d'un `.torrent` légal, vérification des pièces, création des dossiers.
-8. Limitation de débit à chaud (Sirius Free 60 %) observée sur le trafic réel.
-8 bis. Respect de la limite de téléchargements simultanés et promotion de la file d'attente.
-9. Publication self-contained et vérification de `FINAL/Sirius.exe`.
-
-## 4. Commandes de validation sur Windows
+## 5. Reproduire la validation en local
 
 ```powershell
 cd SIRIUS
@@ -100,13 +85,13 @@ powershell -ExecutionPolicy Bypass -File .\BUILD.ps1
 Get-ChildItem .\FINAL
 ```
 
-Attendu : `FINAL/Sirius.exe` seul, exécutable sans runtime .NET installé.
+Attendu : `FINAL/Sirius.exe`, environ 65,1 Mo, sans DLL annexe.
 
-## 5. Points de contrôle manuels après publication
+## 6. Points de contrôle manuels après publication
 
-- Entrée du logo : déplacement horizontal de la droite vers la gauche, rotation 3D, décélération, stabilisation, puis mouvement résiduel.
+- Entrée du logo : déplacement horizontal de la droite vers la gauche, rotation 3D, décélération, stabilisation.
 - Progression de démarrage alignée sur les étapes réelles, sans attente artificielle.
 - `INSTALLER` inactif sur une carte de démonstration, actif après association d'un `.torrent` autorisé.
 - Pause/reprise/annulation/vérification, ouverture du dossier.
 - Bibliothèque persistante après redémarrage.
-- Limite Free appliquée au moteur ; passage manuel à 0 Ko/s = limite Sirius Free.
+- Limite Free appliquée au moteur ; limite manuelle à 0 = limite Sirius Free.

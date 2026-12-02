@@ -10,7 +10,10 @@
         Background="Transparent"
         ResizeMode="NoResize"
         ShowInTaskbar="True"
-        UseLayoutRounding="True">
+        UseLayoutRounding="True"
+        FontFamily="{StaticResource TextFont}"
+        FontSize="15"
+        Foreground="{StaticResource TextPrimaryBrush}">
 
     <Border CornerRadius="26" Background="#FF050506" BorderBrush="#26FFFFFF" BorderThickness="1">
         <Border.Effect>
@@ -49,8 +52,7 @@
                     <TextBlock x:Name="TitleText"
                                Text="S I R I U S"
                                FontFamily="{StaticResource DisplayFont}"
-                               FontSize="42"
-                               FontWeight="Light"
+                               FontSize="32"
                                Foreground="{StaticResource ChromeGradient}"
                                HorizontalAlignment="Center"
                                Margin="0,4,0,0" />
@@ -58,7 +60,7 @@
                     <TextBlock x:Name="SloganText"
                                Text="Your downloads. Your universe."
                                FontFamily="{StaticResource TextFont}"
-                               FontSize="13"
+                               FontSize="14"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                HorizontalAlignment="Center"
                                Margin="0,10,0,0" />

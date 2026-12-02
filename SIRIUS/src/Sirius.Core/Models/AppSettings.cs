@@ -61,7 +61,7 @@ public sealed class TorrentAssociation
     public string CatalogItemId { get; set; } = string.Empty;
     public string? TorrentFilePath { get; set; }
     public string? MagnetUri { get; set; }
-    public string DisplayName { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
     public long? SizeBytes { get; set; }
     public DateTime AssociatedUtc { get; set; } = DateTime.UtcNow;
 

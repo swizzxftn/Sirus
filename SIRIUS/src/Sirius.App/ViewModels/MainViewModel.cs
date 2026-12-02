@@ -60,6 +60,7 @@ public sealed class MainViewModel : ObservableObject
             DownloadSpeedText = ByteFormatter.FormatSpeed(snapshots.Sum(s => s.DownloadRate));
             UploadSpeedText = ByteFormatter.FormatSpeed(snapshots.Sum(s => s.UploadRate));
             ActiveDownloads = snapshots.Count(s => s.State is DownloadState.Downloading or DownloadState.Connecting);
+            OnPropertyChanged(nameof(EngineStatusText));
         };
 
         _services.Coordinator.DownloadsChanged += (_, _) =>

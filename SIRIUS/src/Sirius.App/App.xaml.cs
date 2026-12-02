@@ -1,28 +1,33 @@
+using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using Sirius.App.Configuration;
 using Sirius.App.Services;
 using Sirius.App.Views;
+using Sirius.Core.Common;
 using Sirius.Core.Configuration;
 
 namespace Sirius.App;
 
 public partial class App : Application
 {
+    private bool _crashHandled;
+    private string? _lastCommandError;
+    private DateTime _lastCommandErrorUtc;
+
     public static AppServices Services { get; internal set; } = null!;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        DispatcherUnhandledException += (_, args) =>
-        {
-            MessageBox.Show(
-                $"Une erreur inattendue s'est produite :\n\n{args.Exception.Message}",
-                "SIRIUS",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-            args.Handled = true;
-        };
+        AppLog.Write("démarrage", $"SIRIUS {AppInfo.Version} — {Environment.OSVersion} — {Environment.Version}");
+        AttachCrashHandling();
+        AttachBindingLog();
+
+        CommandErrors.Handler = OnCommandError;
 
         AppPaths.EnsureCreated();
 
@@ -31,6 +36,117 @@ public partial class App : Application
         startup.Show();
 
         startup.BeginStartup();
+    }
+
+    // ------------------------------------------------------------------
+    // Diagnostic
+    // ------------------------------------------------------------------
+
+    private void AttachCrashHandling()
+    {
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception exception)
+                AppLog.Error("exception fatale", exception);
+            else
+                AppLog.Write("exception fatale", args.ExceptionObject?.ToString() ?? "inconnue");
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            AppLog.Error("tâche non observée", args.Exception);
+            args.SetObserved();
+        };
+    }
+
+    /// <summary>
+    /// Une seule boîte de dialogue, puis fermeture propre : sans ce garde-fou,
+    /// une exception qui se reproduit à chaque passe de rendu ouvrait une
+    /// cascade de fenêtres d'erreur (constaté sur une liaison TwoWay invalide).
+    /// </summary>
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs args)
+    {
+        args.Handled = true;
+
+        if (_crashHandled)
+            return;
+
+        _crashHandled = true;
+        AppLog.Error("exception non gérée", args.Exception);
+
+        try
+        {
+            MessageBox.Show(
+                "SIRIUS a rencontré une erreur inattendue et doit se fermer.\n\n" +
+                $"Détail : {args.Exception.Message}\n\n" +
+                $"Un rapport détaillé a été enregistré dans :\n{AppLog.FilePath}",
+                "SIRIUS",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        catch
+        {
+            // Une boîte de dialogue impossible à afficher ne doit pas bloquer l'arrêt.
+        }
+
+        Shutdown(-1);
+    }
+
+    private static void AttachBindingLog()
+    {
+        try
+        {
+            PresentationTraceSources.Refresh();
+            PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+
+            var listener = new TextWriterTraceListener(Path.Combine(AppLog.LogDirectory, "binding-errors.log"));
+            Trace.AutoFlush = true;
+            PresentationTraceSources.DataBindingSource.Listeners.Add(listener);
+        }
+        catch
+        {
+            // Le diagnostic des liaisons est best-effort.
+        }
+    }
+
+    /// <summary>
+    /// Toute commande qui échoue est journalisée et signalée par une
+    /// notification, jamais par un arrêt de l'application.
+    /// </summary>
+    private void OnCommandError(Exception exception)
+    {
+        AppLog.Error("commande", exception);
+
+        // Anti-doublon : une commande peut échouer plusieurs fois d'affilée.
+        var message = exception.Message;
+        var now = DateTime.UtcNow;
+        if (message == _lastCommandError && now - _lastCommandErrorUtc < TimeSpan.FromSeconds(3))
+            return;
+
+        _lastCommandError = message;
+        _lastCommandErrorUtc = now;
+
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(() => NotifyCommandError(exception)));
+            return;
+        }
+
+        NotifyCommandError(exception);
+    }
+
+    private static void NotifyCommandError(Exception exception)
+    {
+        try
+        {
+            Services?.Notifications.Error("Opération impossible", exception.Message);
+        }
+        catch
+        {
+            // Le service de notifications peut ne pas encore exister (démarrage).
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -45,6 +161,7 @@ public partial class App : Application
             // L'arrêt du moteur ne doit jamais bloquer la fermeture.
         }
 
+        AppLog.Write("arrêt", "Fermeture de SIRIUS.");
         base.OnExit(e);
     }
 }

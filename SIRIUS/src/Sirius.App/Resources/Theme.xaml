@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ================= Palette ================= -->
-    <Color x:Key="BackgroundColor">#FF050506</Color>
+    <Color x:Key="BackgroundColor">#FF040507</Color>
     <Color x:Key="SurfaceColor">#FF0B0B0F</Color>
     <Color x:Key="ElevatedColor">#FF121218</Color>
     <Color x:Key="BorderColor">#FF24242E</Color>
@@ -14,10 +14,32 @@
     <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
     <SolidColorBrush x:Key="ElevatedBrush" Color="{StaticResource ElevatedColor}" />
     <SolidColorBrush x:Key="BorderBrush" Color="{StaticResource BorderColor}" />
+    <SolidColorBrush x:Key="HairlineBrush" Color="#26FFFFFF" />
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
     <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
     <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-    <SolidColorBrush x:Key="MutedBrush" Color="#FF6E6E7A" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#FF7C8494" />
+    <SolidColorBrush x:Key="IceBrush" Color="#FFCFE6FF" />
+    <LinearGradientBrush x:Key="IceGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FFFFFFFF" Offset="0" />
+        <GradientStop Color="#FF9CC8FF" Offset="1" />
+    </LinearGradientBrush>
+    <DrawingBrush x:Key="GridBrush" TileMode="Tile" Viewport="0,0,52,52" ViewportUnits="Absolute" Stretch="Fill">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M0,0 L52,0">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#18FFFFFF" Thickness="1" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M0,0 L0,52">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#18FFFFFF" Thickness="1" />
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
     <SolidColorBrush x:Key="SuccessBrush" Color="#FF7CE0B0" />
     <SolidColorBrush x:Key="WarningBrush" Color="#FFE0C77C" />
     <SolidColorBrush x:Key="DangerBrush" Color="#FFE08C8C" />
@@ -31,9 +53,9 @@
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="CardGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FF17171E" Offset="0" />
-        <GradientStop Color="#FF0C0C11" Offset="0.6" />
-        <GradientStop Color="#FF09090D" Offset="1" />
+        <GradientStop Color="#FF161A22" Offset="0" />
+        <GradientStop Color="#FF0C0E14" Offset="0.6" />
+        <GradientStop Color="#FF090A0E" Offset="1" />
     </LinearGradientBrush>
 
     <LinearGradientBrush x:Key="GlowGradient" StartPoint="0,0" EndPoint="0,1">
@@ -41,8 +63,17 @@
         <GradientStop Color="#00FFFFFF" Offset="1" />
     </LinearGradientBrush>
 
-    <FontFamily x:Key="DisplayFont">Segoe UI Variable Display, Segoe UI, Arial</FontFamily>
-    <FontFamily x:Key="TextFont">Segoe UI Variable Text, Segoe UI, Arial</FontFamily>
+    <!-- Polices embarquées (SIL Open Font License) :
+         - Sirius Display (dérivé d'Archivo, graisse 900 et chasse 125) pour la marque ;
+         - Sirius Display SemiBold pour les titres ;
+         - Rajdhani pour le texte d'interface.
+         Chaque fichier expose son propre nom de famille : on ne demande donc
+         jamais une graisse à WPF (aucun gras synthétique). -->
+    <FontFamily x:Key="DisplayFont">pack://application:,,,/Assets/Fonts/#Sirius Display Black</FontFamily>
+    <FontFamily x:Key="DisplaySemiFont">pack://application:,,,/Assets/Fonts/#Sirius Display SemiBold</FontFamily>
+    <FontFamily x:Key="TextFont">pack://application:,,,/Assets/Fonts/#Rajdhani</FontFamily>
+    <FontFamily x:Key="TextMediumFont">pack://application:,,,/Assets/Fonts/#Rajdhani Medium</FontFamily>
+    <FontFamily x:Key="TextSemiBoldFont">pack://application:,,,/Assets/Fonts/#Rajdhani SemiBold</FontFamily>
 
     <CubicEase x:Key="EaseOut" EasingMode="EaseOut" />
     <CubicEase x:Key="EaseInOut" EasingMode="EaseInOut" />
@@ -50,46 +81,48 @@
     <QuinticEase x:Key="EaseOutQuint" EasingMode="EaseOut" />
 
     <!-- ================= Texte ================= -->
+    <!-- Aucune couleur/police ici : les valeurs héritées du parent doivent
+         pouvoir s'appliquer, notamment dans le contenu des boutons. -->
     <Style TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource TextFont}" />
-        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        <Setter Property="FontSize" Value="14" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
         <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+        <Setter Property="TextOptions.TextHintingMode" Value="Fixed" />
     </Style>
 
     <Style x:Key="H1" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="34" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="32" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
     </Style>
 
     <Style x:Key="H2" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="22" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="20" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style x:Key="H3" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="16" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="15" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style x:Key="Caption" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <Style x:Key="Eyebrow" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-        <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
     </Style>
 
     <!-- ================= Fenêtre ================= -->
@@ -143,48 +176,60 @@
 
     <!-- ================= Boutons ================= -->
     <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Foreground" Value="#FF08080B" />
-        <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-        <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="Padding" Value="22,12" />
+        <Setter Property="Foreground" Value="#FFF6FAFF" />
+        <Setter Property="Background" Value="#0FFFFFFF" />
+        <Setter Property="BorderBrush" Value="#D9FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="{StaticResource TextSemiBoldFont}" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Padding" Value="22,11" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Root" Background="{TemplateBinding Background}" CornerRadius="12"
+                    <Border x:Name="Root" CornerRadius="10" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                             Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
                         <Border.RenderTransform>
                             <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" />
                         </Border.RenderTransform>
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="0" Opacity="0.18" Color="#FF8FC4FF" />
+                        </Border.Effect>
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="#FFE9E9F1" />
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="#1FFFFFFF" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="#FFFFFFFF" />
+                            <Setter TargetName="Root" Property="Effect">
+                                <Setter.Value>
+                                    <DropShadowEffect BlurRadius="22" ShadowDepth="0" Opacity="0.45" Color="#FF8FC4FF" />
+                                </Setter.Value>
+                            </Setter>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.08" />
-                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.08" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.02" Duration="0:0:0.18" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.02" Duration="0:0:0.18" />
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.EnterActions>
                             <Trigger.ExitActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16" />
-                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.22" />
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="#2BFFFFFF" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Root" Property="Background" Value="#FF2A2A33" />
-                            <Setter Property="Foreground" Value="#FF6E6E7A" />
+                            <Setter Property="Opacity" Value="0.35" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -194,30 +239,33 @@
     </Style>
 
     <Style x:Key="GhostButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        <Setter Property="Background" Value="#12FFFFFF" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="Foreground" Value="#FFDCE3F0" />
+        <Setter Property="Background" Value="#05FFFFFF" />
+        <Setter Property="BorderBrush" Value="#4DFFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontFamily" Value="{StaticResource TextMediumFont}" />
         <Setter Property="FontSize" Value="13" />
         <Setter Property="Padding" Value="18,10" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="10" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="#22FFFFFF" />
-                            <Setter TargetName="Root" Property="BorderBrush" Value="#44FFFFFF" />
+                            <Setter TargetName="Root" Property="Background" Value="#16FFFFFF" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="#B3FFFFFF" />
+                            <Setter Property="Foreground" Value="#FFFFFFFF" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="#0DFFFFFF" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.4" />
+                            <Setter Property="Opacity" Value="0.35" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -255,15 +303,15 @@
     <!-- ================= Cartes ================= -->
     <Style x:Key="Card" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource CardGradient}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+        <Setter Property="BorderBrush" Value="#26FFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="CornerRadius" Value="16" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
 
     <Style x:Key="Pill" TargetType="Border">
-        <Setter Property="Background" Value="#12FFFFFF" />
-        <Setter Property="BorderBrush" Value="#22FFFFFF" />
+        <Setter Property="Background" Value="#0DFFFFFF" />
+        <Setter Property="BorderBrush" Value="#33FFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="999" />
         <Setter Property="Padding" Value="10,4" />
@@ -360,7 +408,7 @@
     <Style x:Key="SiriusProgress" TargetType="ProgressBar">
         <Setter Property="Height" Value="6" />
         <Setter Property="Background" Value="#FF1E1E26" />
-        <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource IceGradient}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
@@ -564,9 +612,8 @@
     </Style>
 
     <Style x:Key="SectionTitle" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-        <Setter Property="FontSize" Value="18" />
-        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="17" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="Margin" Value="0,0,0,2" />
     </Style>

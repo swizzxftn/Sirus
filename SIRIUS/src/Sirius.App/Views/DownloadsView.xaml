@@ -78,7 +78,7 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <ProgressBar Grid.Row="1" Style="{StaticResource SiriusProgress}" Value="{Binding Progress}"
+                                    <ProgressBar Grid.Row="1" Style="{StaticResource SiriusProgress}" Value="{Binding Progress, Mode=OneWay}"
                                                  Maximum="100" Margin="0,14,0,0" />
 
                                     <Grid Grid.Row="2" Margin="0,14,0,0">
@@ -122,7 +122,8 @@
                 <Border Style="{StaticResource Card}" Padding="40" Margin="0,4,0,0"
                         Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
                     <StackPanel HorizontalAlignment="Center">
-                        <TextBlock Text="⇣" FontSize="34" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" />
+                        <Image Source="{StaticResource DownloadsEmptyArt}" Width="260" Height="130"
+                               HorizontalAlignment="Center" Margin="0,4,0,0" />
                         <TextBlock Text="Aucun téléchargement actif" FontSize="16" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" Margin="0,12,0,0" />
                         <TextBlock Text="Importez un fichier .torrent dont la distribution est autorisée pour démarrer un téléchargement réel et vérifié."

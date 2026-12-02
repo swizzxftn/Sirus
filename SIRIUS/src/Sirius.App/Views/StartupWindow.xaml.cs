@@ -91,7 +91,7 @@ public partial class StartupWindow : Window
         App.Services = services;
 
         // Laisse la première passe de rendu s'exécuter (largeur réelle de la barre).
-        await Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Loaded);
 
         var progress = new Progress<StartupProgress>(UpdateProgress);
 

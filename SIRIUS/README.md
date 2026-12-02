@@ -16,7 +16,7 @@ Application de bureau **native Windows 10/11 x64** : WPF, XAML, MVVM, .NET 8 et 
 
 L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque le runtime .NET, WPF, MonoTorrent et les ressources graphiques. Aucun client BitTorrent externe (qBittorrent, Transmission…) n'est nécessaire.
 
-> `FINAL/` ne contient actuellement que `.gitkeep` : ce dépôt a été préparé dans un environnement Linux sans SDK .NET, donc la compilation et la publication Windows n'ont pas pu y être exécutées. Lancez `BUILD.bat` sous Windows pour produire `FINAL/Sirius.exe`.
+> **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
 
 ## 2. Construire l'exécutable
 
@@ -88,7 +88,9 @@ SIRIUS/
 ### Interface
 
 - Fenêtre **1150 × 760**, minimum **950 × 650**, centrée, redimensionnable, barre de titre personnalisée, coins arrondis, ombre.
-- Thème noir profond, accents blancs chromés, typographie Segoe UI Variable.
+- Thème noir profond avec halo froid, grille technique discrète et filet lumineux sous la barre titre.
+- **Boutons transparents à contour blanc**, halo bleu froid au survol, libellés toujours lisibles (aucun aplat blanc).
+- Typographie **futuriste embarquée** : *Sirius Display* (famille d'affichage large et grasse dérivée d'Archivo, graisses 700 et 900) pour la marque et les titres, *Rajdhani* pour le texte d'interface — licence SIL OFL 1.1, aucune installation requise sur la machine cible.
 - **Logo 3D réel** : étoile à huit branches biseautée, anneau orbital et cœur stellaire générés en `MeshGeometry3D`, matière chromée (diffuse + spéculaire + émissive), éclairage directionnel animé.
 - Entrée du logo **horizontale de droite à gauche** avec rotation 3D (`Rotation3DY` 82° → 0°), décélération (Quartic/Quintic ease-out) et stabilisation (micro-oscillation puis repos), puis mouvement résiduel et reflets évolutifs.
 - Séquence de démarrage réelle : fond noir, entrée du logo, titre, slogan, progression et libellés d'étapes correspondant à l'initialisation effective (configuration, interface, moteur, restauration, accueil). Aucun délai artificiel : l'attente correspond à la fin réelle de l'animation d'entrée.
@@ -96,6 +98,8 @@ SIRIUS/
 - Pages : **Accueil, Téléchargements, Bibliothèque, Compte, Paramètres, À propos**. Aucune navigation inférieure.
 - Cartes verticales arrondies avec animation de profondeur au survol ; surcouche de détail occupant ~85 % de la zone principale, avec expansion animée.
 - Notifications animées : démarrage, fin, pause, erreur, espace disque insuffisant, vérification terminée.
+- Illustrations vectorielles réelles (orbites, flèche de téléchargement, cartes vérifiées) dans les états vides : aucune image externe, aucun espace réservé.
+- **Journal local** : chaque anomalie est écrite dans `%APPDATA%\SIRIUS\logs\sirius-AAAAAMMJJ.log` (et les erreurs de liaison WPF dans `binding-errors.log`). Une seule boîte de dialogue en cas d'erreur fatale, puis fermeture propre — plus de cascade de fenêtres.
 
 ### Moteur BitTorrent (MonoTorrent 3.0.2, embarqué)
 

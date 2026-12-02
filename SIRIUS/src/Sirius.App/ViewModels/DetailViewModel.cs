@@ -32,19 +32,27 @@ public sealed class DetailViewModel : ObservableObject
                 return;
             }
 
-            if (!string.IsNullOrWhiteSpace(association.TorrentFilePath))
+            try
             {
-                var snapshot = await _services.Coordinator.StartTorrentAsync(
-                    association.TorrentFilePath!, Item.Id, Item.Title);
-                if (snapshot is null)
-                    return;
+                if (!string.IsNullOrWhiteSpace(association.TorrentFilePath))
+                {
+                    var snapshot = await _services.Coordinator.StartTorrentAsync(
+                        association.TorrentFilePath!, Item.Id, Item.Title);
+                    if (snapshot is null)
+                        return;
+                }
+                else
+                {
+                    var snapshot = await _services.Coordinator.StartMagnetAsync(
+                        association.MagnetUri!, Item.Id, Item.Title);
+                    if (snapshot is null)
+                        return;
+                }
             }
-            else
+            catch (Exception ex)
             {
-                var snapshot = await _services.Coordinator.StartMagnetAsync(
-                    association.MagnetUri!, Item.Id, Item.Title);
-                if (snapshot is null)
-                    return;
+                _services.Notifications.Error("Téléchargement impossible", ex.Message);
+                return;
             }
 
             Close();

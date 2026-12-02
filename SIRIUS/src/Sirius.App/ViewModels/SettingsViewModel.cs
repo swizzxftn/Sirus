@@ -28,9 +28,18 @@ public sealed class SettingsViewModel : ObservableObject
 
         ClearCacheCommand = new RelayCommand(() =>
         {
-            _services.Storage.ClearCache();
+            try
+            {
+                _services.Storage.ClearCache();
+                _services.Notifications.Success("Cache nettoyé", "Les caches du moteur et les métadonnées temporaires ont été supprimés.");
+            }
+            catch (Exception ex)
+            {
+                // Un fichier verrouillé par le moteur ne doit pas faire tomber l'application.
+                _services.Notifications.Warning("Cache partiellement nettoyé", ex.Message);
+            }
+
             RefreshStorage();
-            _services.Notifications.Success("Cache nettoyé", "Les caches du moteur et les métadonnées temporaires ont été supprimés.");
         });
 
         RefreshStorage();
