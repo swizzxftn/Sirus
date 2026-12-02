@@ -66,15 +66,21 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Affiche en clair le droit réellement porté par la clé saisie.</summary>
-    private void CloudKeyBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    private void CloudKeyBox_PasswordChanged(object sender, RoutedEventArgs e)
         => RefreshCloudRole();
+
+    private void RevealCloudKey_Changed(object sender, RoutedEventArgs e)
+    {
+        // PasswordChar = 0 affiche la clé réelle ; par défaut elle reste masquée.
+        CloudKeyBox.PasswordChar = RevealCloudKey.IsChecked == true ? '\0' : '●';
+    }
 
     private void RefreshCloudRole()
     {
         if (CloudRoleText is null)
             return;
 
-        var role = SupabasePublisher.InspectRole(CloudKeyBox.Text);
+        var role = SupabasePublisher.InspectRole(CloudKeyBox.Password);
 
         CloudRoleText.Text = role switch
         {
@@ -237,7 +243,7 @@ public partial class MainWindow : Window
         PublishButton.IsEnabled = false;
         BuildButton.IsEnabled = false;
 
-        var role = SupabasePublisher.InspectRole(CloudKeyBox.Text);
+        var role = SupabasePublisher.InspectRole(CloudKeyBox.Password);
         AppendLog($"Clé utilisée : {role ?? "non reconnue"}");
 
         if (role is not "service_role")
@@ -263,12 +269,12 @@ public partial class MainWindow : Window
             LogBox.Clear();
             AppendLog("=== Publication sur Supabase ===");
 
-            await SupabasePublisher.EnsureBucketAsync(CloudUrlBox.Text, CloudKeyBox.Text);
+            await SupabasePublisher.EnsureBucketAsync(CloudUrlBox.Text, CloudKeyBox.Password);
             AppendLog("Bucket « sirius » accessible.");
 
             var progress = new Progress<string>(AppendLog);
             var count = await SupabasePublisher.PublishAsync(
-                CloudUrlBox.Text, CloudKeyBox.Text, items, progress);
+                CloudUrlBox.Text, CloudKeyBox.Password, items, progress);
 
             SaveState();
 
@@ -360,7 +366,7 @@ public partial class MainWindow : Window
             }
 
             CloudUrlBox.Text = SiriusCloud.Url;
-            CloudKeyBox.Text = SiriusCloud.AnonKey;
+            CloudKeyBox.Password = SiriusCloud.AnonKey;
 
             if (File.Exists(_statePath))
             {
@@ -371,8 +377,7 @@ public partial class MainWindow : Window
                     if (!string.IsNullOrWhiteSpace(state.CloudUrl))
                         CloudUrlBox.Text = state.CloudUrl;
 
-                    if (!string.IsNullOrWhiteSpace(state.CloudKey))
-                        CloudKeyBox.Text = state.CloudKey;
+                    // La clé n'est volontairement pas restaurée depuis le disque.
                 }
             }
 
@@ -398,7 +403,6 @@ public partial class MainWindow : Window
                 ProjectRoot = ProjectBox.Text,
                 OutputPath = OutputBox.Text,
                 CloudUrl = CloudUrlBox.Text,
-                CloudKey = CloudKeyBox.Text,
                 Items = Items.Select(i => new AdminItemState
                 {
                     Title = i.Title,
@@ -436,7 +440,6 @@ public partial class MainWindow : Window
         public string? ProjectRoot { get; set; }
         public string? OutputPath { get; set; }
         public string? CloudUrl { get; set; }
-        public string? CloudKey { get; set; }
         public List<AdminItemState> Items { get; set; } = new();
     }
 

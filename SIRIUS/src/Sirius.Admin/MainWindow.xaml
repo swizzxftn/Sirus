@@ -165,8 +165,19 @@
                             <TextBox x:Name="CloudUrlBox" Height="32" Margin="0,5,0,12" VerticalContentAlignment="Center" />
 
                             <TextBlock Text="Clé service_role (nécessaire pour publier)" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
-                            <TextBox x:Name="CloudKeyBox" Height="32" Margin="0,5,0,4" VerticalContentAlignment="Center"
-                                     TextChanged="CloudKeyBox_TextChanged" />
+                            <Grid Margin="0,5,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <PasswordBox x:Name="CloudKeyBox" Grid.Column="0" Height="32"
+                                             VerticalContentAlignment="Center" PasswordChar="●"
+                                             PasswordChanged="CloudKeyBox_PasswordChanged" />
+                                <CheckBox x:Name="RevealCloudKey" Grid.Column="1" Content="Afficher" FontSize="11"
+                                          Margin="10,0,0,0" VerticalAlignment="Center"
+                                          Foreground="{StaticResource AdminMuted}"
+                                          Checked="RevealCloudKey_Changed" Unchecked="RevealCloudKey_Changed" />
+                            </Grid>
                             <TextBlock x:Name="CloudRoleText" Text="Rôle détecté : —" FontSize="10.5"
                                        Foreground="{StaticResource AdminMuted}" Margin="0,0,0,12" TextWrapping="Wrap" />
 

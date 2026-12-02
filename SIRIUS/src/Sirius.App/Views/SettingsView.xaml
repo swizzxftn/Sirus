@@ -136,7 +136,21 @@
                              FontSize="12" ToolTip="https://votre-projet.supabase.co ou https://…/catalog.json" />
 
                     <TextBlock Text="Clé publique (anon) — inutile pour un fichier JSON public" Style="{StaticResource FieldLabel}" Margin="0,12,0,0" />
-                    <TextBox Text="{Binding RemoteCatalogKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" FontSize="12" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <PasswordBox x:Name="KeyBox" Grid.Column="0" FontSize="12" Height="32"
+                                     VerticalContentAlignment="Center" PasswordChar="●" />
+
+                        <CheckBox x:Name="RevealKey" Grid.Column="1" Content="Afficher" FontSize="11"
+                                  Margin="10,0,0,0" VerticalAlignment="Center"
+                                  Foreground="{StaticResource TextSecondaryBrush}"
+                                  Checked="RevealKey_Changed" Unchecked="RevealKey_Changed" />
+                    </Grid>
 
                     <Button Content="Synchroniser maintenant" Style="{StaticResource GhostButton}" FontSize="11"
                             HorizontalAlignment="Left" Padding="16,9" Margin="0,16,0,0"
