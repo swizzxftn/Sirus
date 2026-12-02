@@ -114,6 +114,9 @@
                     </Border>
                 </StackPanel>
 
+                <Border Grid.ColumnSpan="5" Height="1" VerticalAlignment="Bottom" Margin="4,0,4,0"
+                        Background="{StaticResource IceGradient}" Opacity="0.16" IsHitTestVisible="False" />
+
                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Réduire">
