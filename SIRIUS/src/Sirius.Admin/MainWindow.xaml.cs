@@ -156,8 +156,9 @@ public partial class MainWindow : Window
 
         try
         {
-            AppendLog(string.Empty);
+            LogBox.Clear();
             AppendLog($"SDK .NET détecté : {sdk}");
+            AppendLog(string.Empty);
 
             var progress = new Progress<string>(AppendLog);
             var exe = await ClientBuilder.BuildAsync(ProjectBox.Text?.Trim(), items, output, progress);

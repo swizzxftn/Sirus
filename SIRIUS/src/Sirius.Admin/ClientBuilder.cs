@@ -24,8 +24,27 @@ public static class ClientBuilder
     public static string BundledDirectory(string projectRoot)
         => Path.Combine(projectRoot, "src", "Sirius.App", "Assets", "Bundled");
 
+    /// <summary>
+    /// Accepte le dossier du dépôt, ou son sous-dossier SIRIUS (archive ZIP de
+    /// GitHub qui contient un dossier racine supplémentaire).
+    /// </summary>
     public static bool LooksLikeSolution(string? folder)
-        => !string.IsNullOrWhiteSpace(folder) && File.Exists(ClientProjectPath(folder));
+        => ResolveRoot(folder) is not null;
+
+    public static string? ResolveRoot(string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+            return null;
+
+        if (File.Exists(ClientProjectPath(folder)))
+            return folder;
+
+        var nested = Path.Combine(folder, "SIRIUS");
+        if (File.Exists(ClientProjectPath(nested)))
+            return nested;
+
+        return null;
+    }
 
     // ------------------------------------------------------------------
     // Sources
@@ -44,8 +63,12 @@ public static class ClientBuilder
             if (!name.StartsWith(EmbeddedPrefix, StringComparison.Ordinal))
                 continue;
 
+            // Les ressources sont nommées sirius-src/Sirius.App/... : on restitue
+            // l'arborescence du dépôt (<racine>/src/Sirius.App/...) pour que les
+            // références de projet entre Sirius.App, Sirius.Core et Sirius.Torrent
+            // restent valides.
             var relative = name[EmbeddedPrefix.Length..].Replace('/', Path.DirectorySeparatorChar);
-            var target = Path.Combine(destination, relative);
+            var target = Path.Combine(destination, "src", relative);
 
             var directory = Path.GetDirectoryName(target);
             if (!string.IsNullOrWhiteSpace(directory))
@@ -167,9 +190,9 @@ public static class ClientBuilder
         CancellationToken cancellationToken = default)
     {
         var embedded = false;
-        var root = projectRoot;
+        var root = ResolveRoot(projectRoot);
 
-        if (!LooksLikeSolution(root))
+        if (root is null)
         {
             progress?.Report("Sources locales absentes : utilisation des sources embarquées dans SiriusAdmin.exe.");
             root = ExtractEmbeddedSources(progress);
@@ -182,6 +205,10 @@ public static class ClientBuilder
 
         try
         {
+            if (!File.Exists(ClientProjectPath(root!)))
+                throw new InvalidOperationException(
+                    $"Extraction incomplète des sources embarquées : {ClientProjectPath(root!)} est absent.");
+
             progress?.Report(string.Empty);
             progress?.Report("=== Préparation des ressources embarquées ===");
 
@@ -218,7 +245,8 @@ public static class ClientBuilder
     {
         var project = ClientProjectPath(projectRoot);
         if (!File.Exists(project))
-            throw new FileNotFoundException("Projet client introuvable.", project);
+            throw new FileNotFoundException(
+                $"Projet client introuvable ({project}). L'extraction des sources embarquées est incomplète.", project);
 
         var publishDir = Path.Combine(Path.GetTempPath(), $"sirius-publish-{Guid.NewGuid():N}");
         Directory.CreateDirectory(publishDir);
