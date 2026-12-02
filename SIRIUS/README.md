@@ -16,7 +16,7 @@ Application de bureau **native Windows 10/11 x64** : WPF, XAML, MVVM, .NET 8 et 
 
 L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque le runtime .NET, WPF, MonoTorrent et les ressources graphiques. Aucun client BitTorrent externe (qBittorrent, Transmission…) n'est nécessaire.
 
-> **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (64,6 Mo) est téléchargeable depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
+> **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (65,1 Mo) est téléchargeable depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
 
 ## 2. Construire l'exécutable
 
@@ -88,7 +88,9 @@ SIRIUS/
 ### Interface
 
 - Fenêtre **1150 × 760**, minimum **950 × 650**, centrée, redimensionnable, barre de titre personnalisée, coins arrondis, ombre.
-- Thème noir profond, accents blancs chromés, typographie Segoe UI Variable.
+- Thème noir profond avec halo froid, grille technique discrète et filet lumineux sous la barre titre.
+- **Boutons transparents à contour blanc**, halo bleu froid au survol, libellés toujours lisibles (aucun aplat blanc).
+- Typographie **futuriste embarquée** : *Chakra Petch* (titres, marque) et *Rajdhani* (texte d'interface), sous licence SIL OFL 1.1 — aucune installation requise sur la machine cible.
 - **Logo 3D réel** : étoile à huit branches biseautée, anneau orbital et cœur stellaire générés en `MeshGeometry3D`, matière chromée (diffuse + spéculaire + émissive), éclairage directionnel animé.
 - Entrée du logo **horizontale de droite à gauche** avec rotation 3D (`Rotation3DY` 82° → 0°), décélération (Quartic/Quintic ease-out) et stabilisation (micro-oscillation puis repos), puis mouvement résiduel et reflets évolutifs.
 - Séquence de démarrage réelle : fond noir, entrée du logo, titre, slogan, progression et libellés d'étapes correspondant à l'initialisation effective (configuration, interface, moteur, restauration, accueil). Aucun délai artificiel : l'attente correspond à la fin réelle de l'animation d'entrée.

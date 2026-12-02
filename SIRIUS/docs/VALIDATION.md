@@ -15,7 +15,7 @@ via le workflow `.github/workflows/windows-build.yml`.
 
 ## 2. Validations Windows exécutées (GitHub Actions)
 
-Runs `46893644481` et `46894062638` — job `build` en 1 min 44 s / 1 min 55 s :
+Runs `46893644481`, `46894062638`, `46897092823` (polices + correction des libellés) et `46897520884` (titres à retour à la ligne + filet lumineux) — job `build` en 1 min 44 s à 1 min 55 s :
 
 | Étape | Résultat |
 |---|---|
@@ -25,7 +25,7 @@ Runs `46893644481` et `46894062638` — job `build` en 1 min 44 s / 1 min 55 s :
 | `dotnet publish -r win-x64 --self-contained -p:PublishSingleFile=true` | ✅ |
 | Vérification `Sirius.exe` présent | ✅ |
 | Upload artefact `Sirius-win-x64` | ✅ |
-| Publication de l'asset de release | ✅ `Sirius.exe` — 67 696 204 octets (64,6 Mo) |
+| Publication de l'asset de release | ✅ `Sirius.exe` — 68 294 890 octets (65,1 Mo) |
 
 Téléchargement : <https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0>
 
@@ -75,7 +75,7 @@ powershell -ExecutionPolicy Bypass -File .\BUILD.ps1
 Get-ChildItem .\FINAL
 ```
 
-Attendu : `FINAL/Sirius.exe`, environ 64,6 Mo, sans DLL annexe.
+Attendu : `FINAL/Sirius.exe`, environ 65,1 Mo, sans DLL annexe.
 
 ## 6. Points de contrôle manuels après publication
 
