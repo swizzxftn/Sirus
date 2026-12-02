@@ -56,11 +56,22 @@ Correction appliquée après vérification : `ClientEngine.PeerListeners` est **
 - `Assets/Sirius.ico` : icône multi-résolutions (16, 32, 48, 64, 128, 256 px), contrôlée visuellement.
 - Emblème : géométrie 3D procédurale (`MeshGeometry3D` — étoile biseautée, tore orbital, sphère), aucune image de logo externe.
 
-### 2.5 Analyse statique du code C#
+### 2.5 Analyse syntaxique du code C#
 
-- Équilibrage des accolades/parenthèses/crochets : 43 fichiers, aucune anomalie réelle.
+- Analyse de **43 fichiers C#** avec la grammaire `tree-sitter-c-sharp` (WASM) : **0 erreur de syntaxe, 0 nœud manquant**.
+- Équilibrage des accolades/parenthèses/crochets vérifié en complément.
 - Aucun `TODO`, `FIXME` ni `NotImplementedException`.
 - Aucun appel à qBittorrent ou à un client externe.
+
+> Cette analyse valide la **syntaxe** uniquement. Elle ne remplace pas la compilation Roslyn :
+> les erreurs de types, de surcharge ou de résolution de membres ne sont détectées qu'à la compilation.
+
+### 2.6 Cohérence des liaisons MVVM
+
+- Extraction de tous les `{Binding …}` des vues et confrontation aux propriétés publiques des ViewModels correspondants :
+  toutes les liaisons de premier niveau sont résolues (`HomeViewModel`, `CatalogItemViewModel`, `DownloadsViewModel`,
+  `DownloadRowViewModel`, `LibraryViewModel`, `LibraryRowViewModel`, `AccountViewModel`, `SettingsViewModel`,
+  `AboutViewModel`, `DetailViewModel`, `MainViewModel`, `MenuEntry`, `ActivityRow`).
 
 ## 3. Vérifications NON exécutées (à faire sur Windows)
 
