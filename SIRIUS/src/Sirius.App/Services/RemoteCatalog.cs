@@ -98,14 +98,16 @@ public static class RemoteCatalog
                     Description = Text(row, "description", "resume", "summary") ?? string.Empty,
                     CoverPath = Absolute(baseUri, Text(row, "cover_url", "coverUrl", "cover", "image", "visuel")) ?? string.Empty,
                     SizeBytes = Number(row, "size_bytes", "sizeBytes", "size", "taille"),
-                    IsFeatured = Flag(row, "featured", "a_la_une")
+                    IsFeatured = Flag(row, "featured", "a_la_une"),
+                    DirectUrl = Absolute(baseUri, Text(row, "file_url", "fileUrl", "fichier_url", "download_url", "lien_direct")),
+                    DirectSizeBytes = Number(row, "file_size_bytes", "fileSizeBytes", "taille_fichier")
                 };
 
                 var torrent = await AssociateTorrentAsync(http, baseUri, row, item, links, cancellationToken)
                     .ConfigureAwait(false);
 
-                if (!torrent)
-                    AppLog.Write("catalogue en ligne", $"fiche « {item.Title} » sans source BitTorrent associée");
+                if (!torrent && string.IsNullOrWhiteSpace(item.DirectUrl))
+                    AppLog.Write("catalogue en ligne", $"fiche « {item.Title} » sans source (ni .torrent, ni fichier direct)");
 
                 items.Add(item);
             }

@@ -66,6 +66,21 @@ public static class SupabasePublisher
                 progress?.Report($"torrent envoyé : {slug}/source.torrent");
             }
 
+            string? fileUrl = null;
+            long? fileSize = null;
+
+            if (!string.IsNullOrWhiteSpace(item.FilePath) && File.Exists(item.FilePath))
+            {
+                var extension = Path.GetExtension(item.FilePath);
+                var name = string.IsNullOrWhiteSpace(extension) ? "fichier" : "fichier" + extension.ToLowerInvariant();
+
+                fileUrl = await UploadAsync(http, baseUri, $"{slug}/{name}", item.FilePath, cancellationToken)
+                    .ConfigureAwait(false);
+                fileSize = new FileInfo(item.FilePath).Length;
+
+                progress?.Report($"fichier envoyé : {slug}/{name} ({fileSize / 1024 / 1024} Mo)");
+            }
+
             rows.Add(new Dictionary<string, object?>
             {
                 ["id"] = slug,
@@ -74,6 +89,8 @@ public static class SupabasePublisher
                 ["description"] = item.Description?.Trim() ?? string.Empty,
                 ["cover_url"] = coverUrl,
                 ["torrent_url"] = torrentUrl,
+                ["file_url"] = fileUrl,
+                ["file_size_bytes"] = fileSize,
                 ["featured"] = item.Featured,
                 ["position"] = position
             });

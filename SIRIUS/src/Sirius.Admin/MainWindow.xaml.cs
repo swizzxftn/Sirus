@@ -65,6 +65,21 @@ public partial class MainWindow : Window
             item.TorrentPath = dialog.FileName;
     }
 
+    private void BrowseFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (ItemsList.SelectedItem is not AdminItem item)
+            return;
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "Fichier à distribuer (téléchargement direct)",
+            Filter = "Tous les fichiers (*.*)|*.*"
+        };
+
+        if (dialog.ShowDialog(this) == true)
+            item.FilePath = dialog.FileName;
+    }
+
     private void BrowseCover_Click(object sender, RoutedEventArgs e)
     {
         if (ItemsList.SelectedItem is not AdminItem item)
@@ -292,6 +307,7 @@ public partial class MainWindow : Window
                             Category = stored.Category,
                             Description = stored.Description,
                             TorrentPath = stored.TorrentPath,
+                            FilePath = stored.FilePath ?? string.Empty,
                             CoverPath = stored.CoverPath,
                             Featured = stored.Featured
                         });
@@ -344,6 +360,7 @@ public partial class MainWindow : Window
                     Category = i.Category,
                     Description = i.Description,
                     TorrentPath = i.TorrentPath,
+                    FilePath = i.FilePath,
                     CoverPath = i.CoverPath,
                     Featured = i.Featured
                 }).ToList()
@@ -384,6 +401,7 @@ public partial class MainWindow : Window
         public string Category { get; set; } = "Jeu vidéo";
         public string Description { get; set; } = string.Empty;
         public string TorrentPath { get; set; } = string.Empty;
+        public string? FilePath { get; set; }
         public string CoverPath { get; set; } = string.Empty;
         public bool Featured { get; set; } = true;
     }

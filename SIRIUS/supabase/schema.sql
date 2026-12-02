@@ -11,11 +11,17 @@ create table if not exists public.catalogue (
   description text,
   cover_url   text,          -- URL publique du visuel
   torrent_url text,          -- URL publique du fichier .torrent
+  file_url    text,          -- URL publique du fichier en téléchargement direct
+  file_size_bytes bigint,
   size_bytes  bigint,
   featured    boolean default false,
   position    int default 0,
   created_at  timestamptz default now()
 );
+
+-- Colonnes ajoutées après coup (table déjà existante) -----------------
+alter table public.catalogue add column if not exists file_url text;
+alter table public.catalogue add column if not exists file_size_bytes bigint;
 
 -- 2. Lecture publique (clé anon), écriture réservée --------------------
 alter table public.catalogue enable row level security;

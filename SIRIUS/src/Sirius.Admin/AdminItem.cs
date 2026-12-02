@@ -12,6 +12,7 @@ public sealed class AdminItem : INotifyPropertyChanged
     private string _description = string.Empty;
     private string _coverPath = string.Empty;
     private string _torrentPath = string.Empty;
+    private string _filePath = string.Empty;
     private bool _featured = true;
 
     public string Title
@@ -52,6 +53,17 @@ public sealed class AdminItem : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Fichier distribué en téléchargement direct (sans torrent).</summary>
+    public string FilePath
+    {
+        get => _filePath;
+        set
+        {
+            if (Set(ref _filePath, value))
+                OnPropertyChanged(nameof(Summary));
+        }
+    }
+
     public bool Featured
     {
         get => _featured;
@@ -62,7 +74,9 @@ public sealed class AdminItem : INotifyPropertyChanged
     {
         get
         {
-            var torrent = string.IsNullOrWhiteSpace(TorrentPath) ? "aucun .torrent" : Path.GetFileName(TorrentPath);
+            var torrent = string.IsNullOrWhiteSpace(TorrentPath)
+                ? (string.IsNullOrWhiteSpace(FilePath) ? "aucune source" : Path.GetFileName(FilePath))
+                : Path.GetFileName(TorrentPath);
             var cover = string.IsNullOrWhiteSpace(CoverPath) ? "aucun visuel" : Path.GetFileName(CoverPath);
             return $"{torrent} · {cover}";
         }

@@ -87,6 +87,12 @@ public sealed class CatalogItem
     public string? License { get; set; }
     public bool IsDemo { get; set; }
     public bool IsFeatured { get; set; }
+
+    /// <summary>URL HTTPS d'un fichier à télécharger directement (sans BitTorrent).</summary>
+    public string? DirectUrl { get; set; }
+
+    /// <summary>Taille annoncée du fichier direct, si connue.</summary>
+    public long? DirectSizeBytes { get; set; }
 }
 
 public sealed class TorrentAssociation
@@ -108,6 +114,10 @@ public sealed class DownloadRecord
     public string? CatalogItemId { get; set; }
     public string? TorrentFilePath { get; set; }
     public string? MagnetUri { get; set; }
+
+    /// <summary>Téléchargement HTTP direct (catalogue en ligne) : pas de moteur BitTorrent.</summary>
+    public string? DirectUrl { get; set; }
+
     public string SavePath { get; set; } = string.Empty;
     public long TotalBytes { get; set; }
     public long DownloadedBytes { get; set; }

@@ -119,6 +119,18 @@
                                 <Button Grid.Column="1" Content="Choisir…" Margin="8,0,0,0" Click="BrowseTorrent_Click" />
                             </Grid>
 
+                            <TextBlock Text="Fichier à distribuer (téléchargement direct, sans torrent)" FontSize="11.5"
+                                       Foreground="{StaticResource AdminMuted}" />
+                            <Grid Margin="0,5,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Height="32" VerticalContentAlignment="Center"
+                                         Text="{Binding SelectedItem.FilePath, ElementName=ItemsList, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Grid.Column="1" Content="Choisir…" Margin="8,0,0,0" Click="BrowseFile_Click" />
+                            </Grid>
+
                             <TextBlock Text="Visuel (inclus dans l'exécutable)" FontSize="11.5"
                                        Foreground="{StaticResource AdminMuted}" />
                             <Grid Margin="0,5,0,12">
