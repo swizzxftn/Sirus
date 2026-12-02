@@ -1,0 +1,158 @@
+# SIRIUS
+
+> **Your downloads. Your universe.**
+
+Application de bureau **native Windows 10/11 x64** : WPF, XAML, MVVM, .NET 8 et moteur BitTorrent **MonoTorrent** embarqué dans le processus. Ce n'est ni une maquette, ni une page web encapsulée : l'interface est du XAML WPF compilé, l'emblème est une géométrie 3D réelle et les téléchargements sont exécutés par un vrai moteur BitTorrent.
+
+---
+
+## 1. Exigences
+
+| Élément | Version |
+|---|---|
+| Windows | 10 (1809+) ou 11, x64 |
+| SDK .NET | 8.0 (ou supérieur, pour compiler) |
+| Runtime .NET | **aucun** pour l'exécutable publié (self-contained) |
+
+L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque le runtime .NET, WPF, MonoTorrent et les ressources graphiques. Aucun client BitTorrent externe (qBittorrent, Transmission…) n'est nécessaire.
+
+> `FINAL/` ne contient actuellement que `.gitkeep` : ce dépôt a été préparé dans un environnement Linux sans SDK .NET, donc la compilation et la publication Windows n'ont pas pu y être exécutées. Lancez `BUILD.bat` sous Windows pour produire `FINAL/Sirius.exe`.
+
+## 2. Construire l'exécutable
+
+Depuis `SIRIUS/`, sur Windows :
+
+```bat
+BUILD.bat
+```
+
+ou
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\BUILD.ps1
+```
+
+Le script :
+
+1. vérifie la présence du SDK .NET 8 ;
+2. restaure les dépendances NuGet (MonoTorrent 3.0.2, xunit) ;
+3. compile la solution en **Release** ;
+4. exécute les tests (`-NoTests` pour les ignorer) ;
+5. publie en `win-x64`, `SelfContained=true`, `PublishSingleFile=true` ;
+6. vérifie que `Sirius.exe` existe, pèse plus de 1 Mo et qu'aucune DLL externe ne subsiste ;
+7. crée `FINAL/` et y copie **uniquement** `Sirius.exe`.
+
+Résultat attendu :
+
+```
+SIRIUS/FINAL/Sirius.exe
+```
+
+Options : `BUILD.bat -NoTests`, `BUILD.ps1 -NoTests -NoPause`.
+
+> La publication n'est valide qu'après exécution réelle du script sur Windows. Aucun résultat de compilation n'est simulé dans ce dépôt.
+
+## 3. Structure
+
+```
+SIRIUS/
+├── SIRIUS.sln
+├── BUILD.bat
+├── BUILD.ps1
+├── README.md
+├── FINAL/                       # Sirius.exe (après BUILD)
+├── src/
+│   ├── Sirius.Core/             # modèles, configuration, stockage, services
+│   │   ├── Common/              # MVVM de base, formatage des tailles
+│   │   ├── Models/              # préférences, téléchargements, bibliothèque
+│   │   ├── Configuration/       # %APPDATA%\SIRIUS, JsonStore, préférences
+│   │   ├── Storage/             # bibliothèque, dépôt des téléchargements, cache
+│   │   └── Services/            # catalogue, compte, SpeedLimitService
+│   ├── Sirius.Torrent/          # moteur MonoTorrent embarqué
+│   └── Sirius.App/              # application WPF
+│       ├── App/                 # démarrage, composition
+│       ├── Views/               # fenêtres et pages XAML
+│       ├── ViewModels/          # MVVM
+│       ├── Controls/            # logo 3D, bouton hamburger
+│       ├── Animations/          # storyboards et easings partagés
+│       ├── Converters/          # convertisseurs de liaison
+│       ├── Assets/              # visuels locaux, icône, covers
+│       ├── Resources/           # thème noir/blanc, styles
+│       └── Configuration/       # métadonnées de l'application
+└── tests/
+    └── Sirius.Tests/            # xunit : formatage, préférences, limites, torrent
+```
+
+## 4. Fonctionnalités
+
+### Interface
+
+- Fenêtre **1150 × 760**, minimum **950 × 650**, centrée, redimensionnable, barre de titre personnalisée, coins arrondis, ombre.
+- Thème noir profond, accents blancs chromés, typographie Segoe UI Variable.
+- **Logo 3D réel** : étoile à huit branches biseautée, anneau orbital et cœur stellaire générés en `MeshGeometry3D`, matière chromée (diffuse + spéculaire + émissive), éclairage directionnel animé.
+- Entrée du logo **horizontale de droite à gauche** avec rotation 3D (`Rotation3DY` 82° → 0°), décélération (Quartic/Quintic ease-out) et stabilisation (micro-oscillation puis repos), puis mouvement résiduel et reflets évolutifs.
+- Séquence de démarrage réelle : fond noir, entrée du logo, titre, slogan, progression et libellés d'étapes correspondant à l'initialisation effective (configuration, interface, moteur, restauration, accueil). Aucun délai artificiel : l'attente correspond à la fin réelle de l'animation d'entrée.
+- Menu hamburger animé (transformation en croix), tiroir latéral, zone extérieure assombrie, apparition échelonnée des entrées, fermeture au clic extérieur ou par `Échap`, transitions de pages animées.
+- Pages : **Accueil, Téléchargements, Bibliothèque, Compte, Paramètres, À propos**. Aucune navigation inférieure.
+- Cartes verticales arrondies avec animation de profondeur au survol ; surcouche de détail occupant ~85 % de la zone principale, avec expansion animée.
+- Notifications animées : démarrage, fin, pause, erreur, espace disque insuffisant, vérification terminée.
+
+### Moteur BitTorrent (MonoTorrent 3.0.2, embarqué)
+
+- Import de fichiers `.torrent` et de liens magnet.
+- Lecture des métadonnées (nom, taille, fichiers, trackers, infohash) avant tout téléchargement.
+- Téléchargement réel des pièces, vérification SHA-1, reconstruction des fichiers, création des dossiers.
+- Pause, reprise, annulation, vérification forcée des pièces, plusieurs téléchargements simultanés.
+- Vitesses réelles (téléchargement/envoi), pairs connectés, sources, ETA et états : en file, connexion, téléchargement, pause, vérification, terminé, erreur.
+- Reprise après redémarrage : les téléchargements incomplets sont réajoutés au moteur, l'état des pièces est vérifié.
+- Tableau de bord lié à l'état réel du moteur (aucune simulation de progression).
+
+### Sirius Free / Premium
+
+- `SpeedLimitService` : Sirius Free applique par défaut **60 %** du débit de référence utilisable (pourcentage configurable), réparti entre les téléchargements actifs.
+- Sirius Premium supprimerait cette limitation artificielle ; les limites manuelles restent respectées.
+- Application **à chaud** des limites (`TorrentManager.UpdateSettingsAsync`), sans interrompre les transferts.
+- Les limites sont persistées dans `%APPDATA%\SIRIUS\settings.json`.
+- **Aucun paiement, abonnement, compte en ligne ni statut Premium simulé** : le bouton Premium est une présentation, le plan reste Sirius Free.
+
+### Données
+
+Tout est stocké sous `%APPDATA%\SIRIUS` :
+
+```
+settings.json        préférences
+downloads.json       téléchargements et reprise
+library.json         contenus réellement terminés
+catalog-links.json   associations catalogue ↔ torrent
+recent.json          activité récente
+cache/               cache MonoTorrent, fast-resume, DHT
+torrents/            .torrent importés
+```
+
+Rien n'est écrit dans le dossier d'installation.
+
+## 5. Catalogue de démonstration
+
+Les six cartes du catalogue sont des **démonstrations visuelles** : elles ne contiennent ni média ni torrent. Elles portent le badge `DÉMO` et ne sont jamais présentées comme des téléchargements.
+
+Le bouton **INSTALLER** n'est actif que lorsqu'un fichier `.torrent` (ou un magnet) a été associé à la carte via **« Associer un .torrent »**. Le téléchargement lancé est alors celui de la source réelle fournie par l'utilisateur.
+
+## 6. Légal
+
+SIRIUS ne fournit aucun contenu. Utilisez uniquement des fichiers `.torrent` et des liens magnet dont la distribution est autorisée (logiciels libres, médias sous licence libre, données publiques). Un fichier `.torrent` ne contient que des métadonnées : les données sont récupérées auprès des pairs du réseau BitTorrent.
+
+MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les visuels du catalogue et l'icône sont des créations locales générées pour ce projet.
+
+## 7. Tests
+
+`tests/Sirius.Tests` couvre :
+
+- formatage des tailles, vitesses et ETA ;
+- normalisation et persistance des préférences ;
+- robustesse du stockage JSON (fichier corrompu) ;
+- calcul et application de la limite Sirius Free (60 %), priorité des limites manuelles ;
+- absence de statut Premium / d'authentification ;
+- lecture réelle des métadonnées d'un `.torrent` construit pour le test ;
+- nature strictement démonstrative du catalogue.
+
+Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'interface, le téléchargement d'un torrent légal et la vérification des pièces nécessitent une exécution manuelle sur Windows.

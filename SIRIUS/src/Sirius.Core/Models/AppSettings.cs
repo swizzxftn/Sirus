@@ -1,0 +1,138 @@
+namespace Sirius.Core.Models;
+
+public enum SiriusPlan
+{
+    Free = 0,
+    Premium = 1
+}
+
+public enum DownloadState
+{
+    Queued,
+    Connecting,
+    Downloading,
+    Paused,
+    Verifying,
+    Completed,
+    Error
+}
+
+public sealed class AppSettings
+{
+    public string DownloadDirectory { get; set; } = string.Empty;
+    public int MaxConcurrentDownloads { get; set; } = 3;
+    public int DownloadLimitKbps { get; set; }
+    public int UploadLimitKbps { get; set; } = 512;
+    public int FreeBandwidthPercent { get; set; } = 60;
+    public double ReferenceBandwidthMbps { get; set; }
+    public bool StartWithWindows { get; set; }
+    public bool AnimationsEnabled { get; set; } = true;
+    public bool ReducedAnimations { get; set; }
+    public bool HasSeenWelcome { get; set; }
+
+    public AppSettings Clone() => (AppSettings)MemberwiseClone();
+
+    public void Normalize()
+    {
+        MaxConcurrentDownloads = Math.Clamp(MaxConcurrentDownloads, 1, 10);
+        DownloadLimitKbps = Math.Max(0, DownloadLimitKbps);
+        UploadLimitKbps = Math.Max(0, UploadLimitKbps);
+        FreeBandwidthPercent = Math.Clamp(FreeBandwidthPercent, 10, 100);
+        ReferenceBandwidthMbps = Math.Max(0, ReferenceBandwidthMbps);
+    }
+}
+
+public sealed class CatalogItem
+{
+    public string Id { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string CoverPath { get; set; } = string.Empty;
+    public long? SizeBytes { get; set; }
+    public string? Version { get; set; }
+    public string? License { get; set; }
+    public bool IsDemo { get; set; }
+    public bool IsFeatured { get; set; }
+}
+
+public sealed class TorrentAssociation
+{
+    public string CatalogItemId { get; set; } = string.Empty;
+    public string? TorrentFilePath { get; set; }
+    public string? MagnetUri { get; set; }
+    public string DisplayName { get; set; }
+    public long? SizeBytes { get; set; }
+    public DateTime AssociatedUtc { get; set; } = DateTime.UtcNow;
+
+    public bool IsValid => !string.IsNullOrWhiteSpace(TorrentFilePath) || !string.IsNullOrWhiteSpace(MagnetUri);
+}
+
+public sealed class DownloadRecord
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string DisplayName { get; set; } = string.Empty;
+    public string? CatalogItemId { get; set; }
+    public string? TorrentFilePath { get; set; }
+    public string? MagnetUri { get; set; }
+    public string SavePath { get; set; } = string.Empty;
+    public long TotalBytes { get; set; }
+    public long DownloadedBytes { get; set; }
+    public DateTime AddedUtc { get; set; } = DateTime.UtcNow;
+    public DateTime? CompletedUtc { get; set; }
+    public bool Completed { get; set; }
+    public bool AutoStart { get; set; } = true;
+}
+
+public sealed class DownloadSnapshot
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public long TotalBytes { get; set; }
+    public long DownloadedBytes { get; set; }
+    public double Progress { get; set; }
+    public long DownloadRate { get; set; }
+    public long UploadRate { get; set; }
+    public int ConnectedPeers { get; set; }
+    public int KnownPeers { get; set; }
+    public int Seeds { get; set; }
+    public TimeSpan? Eta { get; set; }
+    public DownloadState State { get; set; }
+    public string? ErrorMessage { get; set; }
+    public string SavePath { get; set; } = string.Empty;
+    public string? CatalogItemId { get; set; }
+    public string? InfoHash { get; set; }
+    public bool IsVerifying => State == DownloadState.Verifying;
+}
+
+public sealed class LibraryEntry
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public DateTime CompletedUtc { get; set; } = DateTime.UtcNow;
+    public string Location { get; set; } = string.Empty;
+    public string? InfoHash { get; set; }
+    public string? SourceTitle { get; set; }
+    public string? TorrentPath { get; set; }
+}
+
+public sealed class StartupProgress
+{
+    public required string Step { get; init; }
+    public required int Percent { get; init; }
+}
+
+public sealed class AccountStatus
+{
+    public string DisplayName { get; init; } = "Explorateur Sirius";
+    public SiriusPlan Plan { get; init; } = SiriusPlan.Free;
+    public bool IsPremium => Plan == SiriusPlan.Premium;
+    public string PlanLabel => IsPremium ? "SIRIUS PREMIUM" : "SIRIUS FREE";
+}
+
+public sealed class RecentItem
+{
+    public string CatalogItemId { get; set; } = string.Empty;
+    public DateTime ViewedUtc { get; set; } = DateTime.UtcNow;
+}

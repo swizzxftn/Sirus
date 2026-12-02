@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+src/Sirius.App/bin/
+src/Sirius.App/obj/
+FINAL/*.exe
+FINAL/*.pdb

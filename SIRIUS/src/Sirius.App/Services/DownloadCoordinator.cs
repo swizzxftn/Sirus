@@ -1,0 +1,351 @@
+using System.IO;
+using Sirius.Core.Configuration;
+using Sirius.Core.Models;
+using Sirius.Core.Storage;
+using Sirius.Torrenting;
+
+namespace Sirius.App.Services;
+
+/// <summary>
+/// Fait le lien entre le moteur BitTorrent, les préférences et la persistance.
+/// Toutes les notifications d'interface sont renvoyées sur le thread UI.
+/// </summary>
+public sealed class DownloadCoordinator : IDisposable
+{
+    private readonly TorrentEngine _engine;
+    private readonly DownloadsRepository _repository;
+    private readonly LibraryService _library;
+    private readonly SettingsService _settings;
+    private readonly StorageService _storage;
+    private readonly NotificationHub _notifications;
+    private readonly SynchronizationContext? _uiContext;
+    private readonly Dictionary<Guid, DownloadRecord> _records = new();
+    private readonly object _sync = new();
+    private int _tickCounter;
+
+    public DownloadCoordinator(
+        TorrentEngine engine,
+        DownloadsRepository repository,
+        LibraryService library,
+        SettingsService settings,
+        StorageService storage,
+        NotificationHub notifications)
+    {
+        _engine = engine;
+        _repository = repository;
+        _library = library;
+        _settings = settings;
+        _storage = storage;
+        _notifications = notifications;
+        _uiContext = SynchronizationContext.Current;
+
+        _engine.Tick += OnEngineTick;
+        _engine.DownloadCompleted += OnDownloadCompleted;
+        _engine.DownloadFailed += OnDownloadFailed;
+    }
+
+    public event EventHandler<IReadOnlyList<DownloadSnapshot>>? SnapshotsUpdated;
+    public event EventHandler<DownloadSnapshot>? DownloadCompleted;
+    public event EventHandler? DownloadsChanged;
+
+    public IReadOnlyList<DownloadRecord> Records
+    {
+        get
+        {
+            lock (_sync)
+                return _records.Values.Select(Clone).ToList();
+        }
+    }
+
+    /// <summary>Recharge les téléchargements persistés dans le moteur au démarrage.</summary>
+    public async Task RestoreAsync()
+    {
+        foreach (var record in _repository.GetAll())
+        {
+            lock (_sync)
+                _records[record.Id] = record;
+
+            if (record.Completed)
+                continue;
+
+            try
+            {
+                await _engine.AddAsync(new DownloadRequest
+                {
+                    Id = record.Id,
+                    TorrentPath = record.TorrentFilePath,
+                    MagnetUri = record.MagnetUri,
+                    SavePath = record.SavePath,
+                    DisplayName = record.DisplayName,
+                    CatalogItemId = record.CatalogItemId,
+                    AutoStart = record.AutoStart
+                }).ConfigureAwait(true);
+            }
+            catch (Exception ex)
+            {
+                _notifications.Error("Restauration impossible", $"{record.DisplayName} : {ex.Message}");
+            }
+        }
+
+        DownloadsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public async Task<DownloadSnapshot?> StartTorrentAsync(string torrentPath, string? catalogItemId = null, string? displayName = null)
+    {
+        var preview = await TorrentEngine.InspectAsync(torrentPath).ConfigureAwait(true);
+        var name = string.IsNullOrWhiteSpace(displayName) ? preview.Name : displayName!;
+        var savePath = Path.Combine(_settings.Current.DownloadDirectory, SanitizeFolderName(preview.Name));
+
+        if (!_storage.HasEnoughSpace(savePath, preview.SizeBytes))
+        {
+            _notifications.Error("Espace disque insuffisant",
+                $"Il faut environ {Core.Common.ByteFormatter.Format(preview.SizeBytes)} pour « {name} ».");
+            return null;
+        }
+
+        Directory.CreateDirectory(savePath);
+
+        var record = new DownloadRecord
+        {
+            Id = Guid.NewGuid(),
+            DisplayName = name,
+            CatalogItemId = catalogItemId,
+            TorrentFilePath = torrentPath,
+            SavePath = savePath,
+            TotalBytes = preview.SizeBytes,
+            AutoStart = true
+        };
+
+        var snapshot = await _engine.AddAsync(new DownloadRequest
+        {
+            Id = record.Id,
+            TorrentPath = torrentPath,
+            SavePath = savePath,
+            DisplayName = name,
+            CatalogItemId = catalogItemId,
+            AutoStart = true
+        }).ConfigureAwait(true);
+
+        lock (_sync)
+            _records[record.Id] = record;
+
+        _repository.Add(record);
+        _notifications.Info("Téléchargement démarré", $"{name} — {preview.FileCount} fichier(s).");
+        DownloadsChanged?.Invoke(this, EventArgs.Empty);
+        return snapshot;
+    }
+
+    public async Task<DownloadSnapshot?> StartMagnetAsync(string magnetUri, string? catalogItemId = null, string displayName = "Téléchargement magnet")
+    {
+        if (!magnetUri.StartsWith("magnet:", StringComparison.OrdinalIgnoreCase))
+        {
+            _notifications.Error("Lien invalide", "Le lien magnet doit commencer par « magnet:? ».");
+            return null;
+        }
+
+        var savePath = Path.Combine(_settings.Current.DownloadDirectory, SanitizeFolderName(displayName));
+        Directory.CreateDirectory(savePath);
+
+        var record = new DownloadRecord
+        {
+            Id = Guid.NewGuid(),
+            DisplayName = displayName,
+            CatalogItemId = catalogItemId,
+            MagnetUri = magnetUri,
+            SavePath = savePath,
+            AutoStart = true
+        };
+
+        try
+        {
+            var snapshot = await _engine.AddAsync(new DownloadRequest
+            {
+                Id = record.Id,
+                MagnetUri = magnetUri,
+                SavePath = savePath,
+                DisplayName = displayName,
+                CatalogItemId = catalogItemId,
+                AutoStart = true
+            }).ConfigureAwait(true);
+
+            lock (_sync)
+                _records[record.Id] = record;
+
+            _repository.Add(record);
+            _notifications.Info("Téléchargement démarré", $"{displayName} — récupération des métadonnées.");
+            DownloadsChanged?.Invoke(this, EventArgs.Empty);
+            return snapshot;
+        }
+        catch (Exception ex)
+        {
+            _notifications.Error("Échec du téléchargement", ex.Message);
+            return null;
+        }
+    }
+
+    public async Task PauseAsync(Guid id)
+    {
+        await _engine.PauseAsync(id).ConfigureAwait(true);
+        var record = FindRecord(id);
+        if (record is not null)
+        {
+            record.AutoStart = false;
+            _repository.Update(record);
+            _notifications.Info("Téléchargement en pause", record.DisplayName);
+        }
+    }
+
+    public async Task ResumeAsync(Guid id)
+    {
+        await _engine.ResumeAsync(id).ConfigureAwait(true);
+        var record = FindRecord(id);
+        if (record is not null)
+        {
+            record.AutoStart = true;
+            _repository.Update(record);
+            _notifications.Info("Téléchargement repris", record.DisplayName);
+        }
+    }
+
+    public async Task VerifyAsync(Guid id)
+    {
+        var record = FindRecord(id);
+        await _engine.VerifyAsync(id).ConfigureAwait(true);
+        if (record is not null)
+            _notifications.Info("Vérification des pièces", $"{record.DisplayName} — contrôle des données présentes.");
+    }
+
+    public async Task CancelAsync(Guid id, bool deleteData = false)
+    {
+        var record = FindRecord(id);
+        await _engine.RemoveAsync(id, deleteData).ConfigureAwait(true);
+
+        lock (_sync)
+            _records.Remove(id);
+
+        _repository.Remove(id);
+
+        if (record is not null)
+            _notifications.Warning("Téléchargement annulé", record.DisplayName);
+
+        DownloadsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnEngineTick(object? sender, TorrentTickEventArgs e)
+    {
+        Post(() =>
+        {
+            PersistTick(e.Snapshots);
+            SnapshotsUpdated?.Invoke(this, e.Snapshots);
+        });
+    }
+
+    private void PersistTick(IReadOnlyList<DownloadSnapshot> snapshots)
+    {
+        var dirty = ++_tickCounter % 5 == 0;
+
+        foreach (var snapshot in snapshots)
+        {
+            var record = FindRecord(snapshot.Id);
+            if (record is null)
+                continue;
+
+            if (snapshot.TotalBytes > 0)
+                record.TotalBytes = snapshot.TotalBytes;
+
+            record.DownloadedBytes = snapshot.DownloadedBytes;
+
+            if (dirty)
+                _repository.Update(record);
+        }
+    }
+
+    private void OnDownloadCompleted(object? sender, DownloadSnapshot snapshot)
+    {
+        Post(() =>
+        {
+            var record = FindRecord(snapshot.Id);
+            if (record is not null)
+            {
+                record.Completed = true;
+                record.CompletedUtc = DateTime.UtcNow;
+                record.DownloadedBytes = snapshot.TotalBytes;
+                record.TotalBytes = snapshot.TotalBytes;
+                record.AutoStart = false;
+                _repository.Update(record);
+            }
+
+            _library.AddOrUpdate(new LibraryEntry
+            {
+                Name = string.IsNullOrWhiteSpace(snapshot.Name) ? record?.DisplayName ?? "Téléchargement" : snapshot.Name,
+                SizeBytes = snapshot.TotalBytes,
+                CompletedUtc = DateTime.UtcNow,
+                Location = snapshot.SavePath,
+                InfoHash = snapshot.InfoHash,
+                SourceTitle = snapshot.Name,
+                TorrentPath = record?.TorrentFilePath
+            });
+
+            _notifications.Success("Téléchargement terminé", $"{snapshot.Name} — données vérifiées.");
+            _notifications.Info("Vérification terminée", "Toutes les pièces ont été validées par le moteur.");
+            DownloadCompleted?.Invoke(this, snapshot);
+            DownloadsChanged?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
+    private void OnDownloadFailed(object? sender, DownloadSnapshot snapshot)
+    {
+        Post(() =>
+        {
+            _notifications.Error("Erreur de téléchargement",
+                $"{snapshot.Name} : {snapshot.ErrorMessage ?? "erreur inconnue du moteur"}.");
+            DownloadsChanged?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
+    private DownloadRecord? FindRecord(Guid id)
+    {
+        lock (_sync)
+            return _records.TryGetValue(id, out var record) ? record : null;
+    }
+
+    private void Post(Action action)
+    {
+        if (_uiContext is not null)
+            _uiContext.Post(_ => action(), null);
+        else
+            action();
+    }
+
+    private static string SanitizeFolderName(string name)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(name.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
+        if (string.IsNullOrWhiteSpace(cleaned))
+            cleaned = "SIRIUS";
+        return cleaned.Length > 80 ? cleaned[..80] : cleaned;
+    }
+
+    private static DownloadRecord Clone(DownloadRecord r) => new()
+    {
+        Id = r.Id,
+        DisplayName = r.DisplayName,
+        CatalogItemId = r.CatalogItemId,
+        TorrentFilePath = r.TorrentFilePath,
+        MagnetUri = r.MagnetUri,
+        SavePath = r.SavePath,
+        TotalBytes = r.TotalBytes,
+        DownloadedBytes = r.DownloadedBytes,
+        AddedUtc = r.AddedUtc,
+        CompletedUtc = r.CompletedUtc,
+        Completed = r.Completed,
+        AutoStart = r.AutoStart
+    };
+
+    public void Dispose()
+    {
+        _engine.Tick -= OnEngineTick;
+        _engine.DownloadCompleted -= OnDownloadCompleted;
+        _engine.DownloadFailed -= OnDownloadFailed;
+    }
+}
