@@ -38,8 +38,7 @@ public static class SupabasePublisher
             throw new InvalidOperationException("Clé Supabase manquante.");
 
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        http.DefaultRequestHeaders.TryAddWithoutValidation("apikey", key);
-        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        ApplyKey(http, key);
 
         var rows = new List<Dictionary<string, object?>>();
         var position = 0;
@@ -135,9 +134,18 @@ public static class SupabasePublisher
     /// </summary>
     public static string? InspectRole(string? key)
     {
+        var raw = (key ?? string.Empty).Trim();
+
+        // Nouvelles clés Supabase (2025) : préfixe explicite, pas de JWT.
+        if (raw.StartsWith("sb_secret_", StringComparison.Ordinal))
+            return "service_role";
+
+        if (raw.StartsWith("sb_publishable_", StringComparison.Ordinal))
+            return "anon";
+
         try
         {
-            var parts = (key ?? string.Empty).Split('.');
+            var parts = raw.Split('.');
             if (parts.Length < 2)
                 return null;
 
@@ -159,8 +167,7 @@ public static class SupabasePublisher
         var baseUrl = (projectUrl ?? string.Empty).Trim().TrimEnd('/');
 
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        http.DefaultRequestHeaders.TryAddWithoutValidation("apikey", key);
-        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        ApplyKey(http, key);
 
         using var response = await http
             .GetAsync($"{baseUrl}/storage/v1/bucket/{Bucket}", cancellationToken)
@@ -210,6 +217,18 @@ public static class SupabasePublisher
         }
 
         return $"{baseUri.GetLeftPart(UriPartial.Authority)}/storage/v1/object/public/{Bucket}/{path}";
+    }
+
+    /// <summary>
+    /// Une clé JWT s'envoie en « apikey » + « Authorization: Bearer » ; les
+    /// nouvelles clés (sb_secret_ / sb_publishable_) uniquement en « apikey ».
+    /// </summary>
+    private static void ApplyKey(HttpClient http, string key)
+    {
+        http.DefaultRequestHeaders.TryAddWithoutValidation("apikey", key);
+
+        if (key.Count(c => c == '.') == 2)
+            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
     }
 
     private static string MimeFor(string extension) => extension.ToLowerInvariant() switch

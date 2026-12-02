@@ -165,7 +165,10 @@
                             <TextBox x:Name="CloudUrlBox" Height="32" Margin="0,5,0,12" VerticalContentAlignment="Center" />
 
                             <TextBlock Text="Clé service_role (nécessaire pour publier)" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
-                            <TextBox x:Name="CloudKeyBox" Height="32" Margin="0,5,0,12" VerticalContentAlignment="Center" />
+                            <TextBox x:Name="CloudKeyBox" Height="32" Margin="0,5,0,4" VerticalContentAlignment="Center"
+                                     TextChanged="CloudKeyBox_TextChanged" />
+                            <TextBlock x:Name="CloudRoleText" Text="Rôle détecté : —" FontSize="10.5"
+                                       Foreground="{StaticResource AdminMuted}" Margin="0,0,0,12" TextWrapping="Wrap" />
 
                             <TextBlock Text="Les sources du client sont embarquées : aucun dépôt à cloner. La compilation utilise le SDK .NET 8+ installé sur cette machine."
                                        FontSize="10.5" Foreground="{StaticResource AdminMuted}" Margin="0,12,0,0"

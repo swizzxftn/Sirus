@@ -65,6 +65,26 @@ public partial class MainWindow : Window
             item.TorrentPath = dialog.FileName;
     }
 
+    /// <summary>Affiche en clair le droit réellement porté par la clé saisie.</summary>
+    private void CloudKeyBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        => RefreshCloudRole();
+
+    private void RefreshCloudRole()
+    {
+        if (CloudRoleText is null)
+            return;
+
+        var role = SupabasePublisher.InspectRole(CloudKeyBox.Text);
+
+        CloudRoleText.Text = role switch
+        {
+            "service_role" => "Rôle détecté : service_role — écriture autorisée.",
+            "anon" => "Rôle détecté : anon (clé publique) — écriture refusée par les règles RLS. Collez la clé service_role.",
+            null => "Rôle détecté : clé absente ou illisible.",
+            _ => $"Rôle détecté : {role}."
+        };
+    }
+
     private void BrowseFile_Click(object sender, RoutedEventArgs e)
     {
         if (ItemsList.SelectedItem is not AdminItem item)
@@ -357,6 +377,7 @@ public partial class MainWindow : Window
             }
 
             UpdateOutputDefault();
+            RefreshCloudRole();
         }
         catch (Exception ex)
         {
