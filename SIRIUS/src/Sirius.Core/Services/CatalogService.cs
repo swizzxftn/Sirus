@@ -37,6 +37,20 @@ public sealed class CatalogService
         }
     };
 
+    /// <summary>Émis quand le catalogue change (synchronisation en ligne).</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>Remplace les fiches par celles d'un catalogue distant.</summary>
+    public void Replace(IEnumerable<CatalogItem> items)
+    {
+        var list = items.ToList();
+        if (list.Count == 0)
+            return;
+
+        _items = list;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
     public IReadOnlyList<CatalogItem> GetAll() => _items;
 
     public int Count => _items.Count;
