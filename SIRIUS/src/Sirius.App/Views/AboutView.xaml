@@ -15,7 +15,7 @@
                 <StackPanel>
                     <controls:SiriusLogo3D Height="290" HorizontalAlignment="Stretch" />
                     <TextBlock Text="S I R I U S" FontFamily="{StaticResource DisplayFont}" FontSize="28"
-                               FontWeight="Light" Foreground="{StaticResource ChromeGradient}"
+                               FontWeight="SemiBold" Foreground="{StaticResource ChromeGradient}"
                                HorizontalAlignment="Center" Margin="0,4,0,0" />
                     <TextBlock Text="{Binding Slogan}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
                                HorizontalAlignment="Center" Margin="0,8,0,0" />

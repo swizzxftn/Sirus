@@ -14,7 +14,9 @@
         Background="#FF050506"
         SnapsToDevicePixels="True"
         UseLayoutRounding="True"
-        FontFamily="{StaticResource TextFont}">
+        FontFamily="{StaticResource TextFont}"
+        FontSize="15"
+        Foreground="{StaticResource TextPrimaryBrush}">
 
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="58"
@@ -65,6 +67,17 @@
                 <RowDefinition Height="58" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
+
+            <!-- Trame technique et halo froid, purement décoratifs -->
+            <Rectangle Grid.RowSpan="2" Fill="{StaticResource GridBrush}" IsHitTestVisible="False" Opacity="0.55" />
+            <Rectangle Grid.RowSpan="2" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <RadialGradientBrush Center="0.5,0.02" GradientOrigin="0.5,0.02" RadiusX="0.85" RadiusY="0.55">
+                        <GradientStop Color="#1C6FA8FF" Offset="0" />
+                        <GradientStop Color="#00000000" Offset="1" />
+                    </RadialGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
 
             <!-- ================= Barre supérieure ================= -->
             <Grid x:Name="TitleBar" Grid.Row="0" Margin="10,4,10,0">
