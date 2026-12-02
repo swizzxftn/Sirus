@@ -5,6 +5,9 @@ on:
     branches: [ "arena/e25eda65-viop" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -46,3 +49,11 @@ jobs:
         with:
           name: Sirius-win-x64
           path: SIRIUS/publish/Sirius.exe
+
+      - name: Publish GitHub release asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create sirius-v1.0.0 --title "SIRIUS 1.0.0 — Windows x64" --notes "Executable self-contained win-x64 construit et teste automatiquement (BUILD Release + tests xunit + publication single-file)." 2>$null
+          gh release upload sirius-v1.0.0 SIRIUS/publish/Sirius.exe --clobber
