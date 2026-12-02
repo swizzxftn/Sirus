@@ -16,7 +16,7 @@ Application de bureau **native Windows 10/11 x64** : WPF, XAML, MVVM, .NET 8 et 
 
 L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque le runtime .NET, WPF, MonoTorrent et les ressources graphiques. Aucun client BitTorrent externe (qBittorrent, Transmission…) n'est nécessaire.
 
-> **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
+> **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/SiriuS/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
 
 ## 1 bis. SIRIUS Admin — composer sa propre version client
 

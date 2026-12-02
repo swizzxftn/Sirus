@@ -23,7 +23,7 @@ SIRIUS n'est pas une maquette : chaque téléchargement est exécuté par un mot
 
 ## 2. Récupérer et lancer
 
-1. Ouvrez la page [Releases](https://github.com/swizzxftn/VIop/releases) du dépôt.
+1. Ouvrez la page [Releases](https://github.com/swizzxftn/SiriuS/releases) du dépôt.
 2. Téléchargez **`Sirius.exe`** (~64 Mo) — ou `Sirius-win-x64.zip` si vous préférez l'archive avec la notice.
 3. Placez le fichier où vous voulez, puis **double-cliquez dessus**. Aucune installation : c'est un exécutable portable.
 
