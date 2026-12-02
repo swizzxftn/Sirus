@@ -228,7 +228,7 @@ public static class SupabasePublisher
         {
             var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
                 ? "La clé utilisée est publique (« anon ») : l'écriture est bloquée par les règles RLS. " +
-                  "Saisissez la clé « service_role » dans le champ Clé, ou exécutez supabase/policies-ecriture.sql."
+                  "Saisissez la clé « service_role » dans le champ Clé, ou activez le bloc « écriture » de supabase/schema.sql."
                 : $"Le bucket « {Bucket} » doit exister et accepter l'écriture.";
 
             throw new InvalidOperationException(
