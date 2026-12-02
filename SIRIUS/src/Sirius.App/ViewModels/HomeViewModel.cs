@@ -67,7 +67,7 @@ public sealed class HomeViewModel : ObservableObject
     public string WelcomeEyebrow => "VOTRE UNIVERS NUMÉRIQUE";
     public string WelcomeTitle => "Bienvenue dans SIRIUS";
     public string WelcomeSubtitle =>
-        "Un catalogue de démonstration, un moteur BitTorrent embarqué et vos téléchargements réels, réunis dans une interface sans compromis.";
+        "Grand Theft Auto VI à la une, un moteur BitTorrent embarqué et vos téléchargements réels, réunis dans une interface sans compromis.";
 
     public bool HasActivity => Activity.Count > 0;
     public bool HasFeatured => Featured.Count > 0;

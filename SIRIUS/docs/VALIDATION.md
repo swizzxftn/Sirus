@@ -29,6 +29,13 @@ Runs `46893644481`, `46894062638`, `46897092823` (polices + correction des libel
 
 Téléchargement : <https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0>
 
+### 2.4 Évolutions de présentation (3e retour utilisateur)
+
+- Bouton « Importer un .torrent » retiré de l'accueil, de l'en-tête des téléchargements et de l'état vide : le parcours passe désormais par la fiche du catalogue (Associer puis INSTALLER).
+- Catalogue réduit à une seule fiche, « Grand Theft Auto VI », réutilisée telle quelle dans « À la une » et « Catalogue ».
+- Visuel de la fiche : **key art officiel fourni par l'utilisateur** (`Assets/Covers/gta-vi.jpg`, 520 × 924, redimensionné depuis l'original 1080 × 1920, aucune image générée). Ce visuel est la propriété de Rockstar Games : il n'est pas couvert par la licence du projet et doit être remplacé avant toute diffusion publique.
+- Typographie remplacée : **Sora** (titres, marque) et **Manrope** (interface) remplacent les polices précédentes ; fichiers statiques instanciés depuis les sources variables Google Fonts, licences OFL conservées.
+
 ### 2.3 Bugs constatés en exécution (2e capture) et corrigés
 
 | Symptôme observé | Cause réelle | Correction |

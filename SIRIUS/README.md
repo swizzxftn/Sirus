@@ -90,7 +90,7 @@ SIRIUS/
 - Fenêtre **1150 × 760**, minimum **950 × 650**, centrée, redimensionnable, barre de titre personnalisée, coins arrondis, ombre.
 - Thème noir profond avec halo froid, grille technique discrète et filet lumineux sous la barre titre.
 - **Boutons transparents à contour blanc**, halo bleu froid au survol, libellés toujours lisibles (aucun aplat blanc).
-- Typographie **futuriste embarquée** : *Sirius Display* (famille d'affichage large et grasse dérivée d'Archivo, graisses 700 et 900) pour la marque et les titres, *Rajdhani* pour le texte d'interface — licence SIL OFL 1.1, aucune installation requise sur la machine cible.
+- Typographie **premium embarquée** : *Sora* (Bold / SemiBold) pour la marque et les titres, *Manrope* (Regular / Medium / Bold) pour le texte d'interface — licence SIL OFL 1.1, aucune installation requise sur la machine cible.
 - **Logo 3D réel** : étoile à huit branches biseautée, anneau orbital et cœur stellaire générés en `MeshGeometry3D`, matière chromée (diffuse + spéculaire + émissive), éclairage directionnel animé.
 - Entrée du logo **horizontale de droite à gauche** avec rotation 3D (`Rotation3DY` 82° → 0°), décélération (Quartic/Quintic ease-out) et stabilisation (micro-oscillation puis repos), puis mouvement résiduel et reflets évolutifs.
 - Séquence de démarrage réelle : fond noir, entrée du logo, titre, slogan, progression et libellés d'étapes correspondant à l'initialisation effective (configuration, interface, moteur, restauration, accueil). Aucun délai artificiel : l'attente correspond à la fin réelle de l'animation d'entrée.
@@ -139,7 +139,7 @@ Rien n'est écrit dans le dossier d'installation.
 
 ## 5. Catalogue de démonstration
 
-Les six cartes du catalogue sont des **démonstrations visuelles** : elles ne contiennent ni média ni torrent. Elles portent le badge `DÉMO` et ne sont jamais présentées comme des téléchargements.
+Le catalogue ne contient plus qu'une seule fiche, **Grand Theft Auto VI**, affichée à l'identique dans « À la une » et dans « Catalogue ». Elle porte le badge `DÉMO` : SIRIUS ne fournit **aucun média ni torrent**. La fiche s'ouvre sur une synthèse (visuel, description, destination) et propose « Associer » pour lier un fichier `.torrent` ou un lien magnet dont la distribution est autorisée ; « INSTALLER » lance alors un téléchargement réel exécuté par le moteur embarqué.
 
 Le bouton **INSTALLER** n'est actif que lorsqu'un fichier `.torrent` (ou un magnet) a été associé à la carte via **« Associer un .torrent »**. Le téléchargement lancé est alors celui de la source réelle fournie par l'utilisateur.
 

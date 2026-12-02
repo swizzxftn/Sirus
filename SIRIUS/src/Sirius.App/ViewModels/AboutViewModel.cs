@@ -32,7 +32,7 @@ public sealed class AboutViewModel : ObservableObject
         "SIRIUS ne fournit aucun contenu protégé. Les éléments du catalogue sont des démonstrations visuelles " +
         "sans média ni torrent associé. Seuls les fichiers .torrent ou liens magnet que vous importez, " +
         "et dont la distribution est autorisée, peuvent être téléchargés.\n\n" +
-        "MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les polices Sirius Display (instance statique dérivée d'Archivo, chasse étendue, graisse 900) et Rajdhani sont distribuées sous SIL Open Font License 1.1 — les textes de licence d'origine accompagnent les fichiers dans Assets/Fonts. " +
+        "MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les polices Sora et Manrope sont distribuées sous SIL Open Font License 1.1 — les textes de licence d'origine accompagnent les fichiers dans Assets/Fonts. " +
         "Les visuels du catalogue sont des créations locales générées pour SIRIUS. " +
         "Les données utilisateur sont stockées dans %APPDATA%\\SIRIUS et jamais dans le dossier d'installation.\n\n" +
         "Aucune donnée n'est transmise à un serveur tiers en dehors des protocoles BitTorrent " +

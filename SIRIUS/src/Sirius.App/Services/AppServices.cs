@@ -84,12 +84,7 @@ public sealed class AppServices : IAsyncDisposable
     {
         var assets = new[]
         {
-            "pack://application:,,,/Assets/Covers/nebula.jpg",
-            "pack://application:,,,/Assets/Covers/atlas.jpg",
-            "pack://application:,,,/Assets/Covers/lyra.jpg",
-            "pack://application:,,,/Assets/Covers/vega.jpg",
-            "pack://application:,,,/Assets/Covers/nova.jpg",
-            "pack://application:,,,/Assets/Covers/pulsar.jpg"
+            "pack://application:,,,/Assets/Covers/gta-vi.jpg"
         };
 
         foreach (var uri in assets)
