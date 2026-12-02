@@ -102,17 +102,17 @@ public partial class SiriusLogo3D : UserControl
         // stabilisation millimétrique autour de la position finale.
         var slide = new DoubleAnimationUsingKeyFrames
         {
-            Duration = TimeSpan.FromSeconds(1.9),
+            Duration = TimeSpan.FromSeconds(1.05),
             FillBehavior = FillBehavior.HoldEnd
         };
         slide.KeyFrames.Add(new EasingDoubleKeyFrame(6.4, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-        slide.KeyFrames.Add(new EasingDoubleKeyFrame(1.15, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.75)),
+        slide.KeyFrames.Add(new EasingDoubleKeyFrame(1.15, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.42)),
             new QuarticEase { EasingMode = EasingMode.EaseOut }));
-        slide.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.5)),
+        slide.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.84)),
             new QuinticEase { EasingMode = EasingMode.EaseOut }));
-        slide.KeyFrames.Add(new EasingDoubleKeyFrame(-0.06, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.72)),
+        slide.KeyFrames.Add(new EasingDoubleKeyFrame(-0.06, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.95)),
             new SineEase { EasingMode = EasingMode.EaseInOut }));
-        slide.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.9)),
+        slide.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.05)),
             new SineEase { EasingMode = EasingMode.EaseOut }));
         slide.Completed += (_, _) =>
         {

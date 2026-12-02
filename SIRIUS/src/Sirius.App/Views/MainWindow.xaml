@@ -179,7 +179,8 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <Border Width="32" Height="32" CornerRadius="10" Background="#12FFFFFF" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Glyph}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource SymbolFont}"
+                                                           FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Label}" FontSize="13" />

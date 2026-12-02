@@ -56,7 +56,7 @@ public partial class StartupWindow : Window
 
         // Le bloc logo traverse la fenêtre de la droite vers la gauche.
         LogoEntrance.X = 470;
-        var travel = new DoubleAnimation(470, 0, TimeSpan.FromSeconds(1.7))
+        var travel = new DoubleAnimation(470, 0, TimeSpan.FromSeconds(0.95))
         {
             EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut },
             FillBehavior = FillBehavior.HoldEnd
@@ -66,18 +66,18 @@ public partial class StartupWindow : Window
         Logo.PlayEntrance();
 
         TitleText.Opacity = 0;
-        var titleFade = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.7))
+        var titleFade = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.5))
         {
-            BeginTime = TimeSpan.FromSeconds(0.55),
+            BeginTime = TimeSpan.FromSeconds(0.3),
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
             FillBehavior = FillBehavior.HoldEnd
         };
         TitleText.BeginAnimation(OpacityProperty, titleFade);
 
         SloganText.Opacity = 0;
-        var sloganFade = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.8))
+        var sloganFade = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.55))
         {
-            BeginTime = TimeSpan.FromSeconds(0.85),
+            BeginTime = TimeSpan.FromSeconds(0.5),
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
             FillBehavior = FillBehavior.HoldEnd
         };
@@ -108,9 +108,9 @@ public partial class StartupWindow : Window
             UpdateProgress(new StartupProgress { Step = "Mode dégradé", Percent = 100 });
         }
 
-        // On attend la fin réelle de l'animation d'entrée. Le délai de 4 s n'est
-        // qu'un filet de sécurité si le rendu 3D est indisponible sur la machine.
-        await Task.WhenAny(_entrance.Task, Task.Delay(TimeSpan.FromSeconds(4)));
+        // On attend la fin réelle de l'animation d'entrée (0,95 s), avec un
+        // filet de sécurité si le rendu échoue ou si l'animation est coupée.
+        await Task.WhenAny(_entrance.Task, Task.Delay(TimeSpan.FromSeconds(2.5)));
 
         var main = new MainWindow(services)
         {

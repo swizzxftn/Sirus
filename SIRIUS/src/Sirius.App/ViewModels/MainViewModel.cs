@@ -35,12 +35,14 @@ public sealed class MainViewModel : ObservableObject
 
         Menu = new ObservableCollection<MenuEntry>
         {
-            new("home", "Accueil", "◎", "Découvrir"),
-            new("downloads", "Téléchargements", "⇣", "Moteur en direct"),
-            new("library", "Bibliothèque", "▤", "Contenus vérifiés"),
-            new("account", "Compte", "◉", "Sirius Free"),
-            new("settings", "Paramètres", "⚙", "Préférences"),
-            new("about", "À propos", "ⓘ", "SIRIUS 1.0")
+            // Glyphes système (Segoe Fluent Icons) : maison de l'accueil,
+            // flèche de téléchargement, bibliothèque, contact, engrenage, info.
+            new("home", "Accueil", "\uE80F", "Découvrir"),
+            new("downloads", "Téléchargements", "\uE896", "Moteur en direct"),
+            new("library", "Bibliothèque", "\uE8F1", "Contenus vérifiés"),
+            new("account", "Compte", "\uE77B", "Sirius Free"),
+            new("settings", "Paramètres", "\uE713", "Préférences"),
+            new("about", "À propos", "\uE946", "SIRIUS 1.0")
         };
 
         _currentPage = Home;

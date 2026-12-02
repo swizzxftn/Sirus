@@ -122,7 +122,7 @@
 
                 <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
                         Command="{Binding OpenDestinationCommand}" ToolTip="Ouvrir le dossier de destination">
-                    <TextBlock Text="▤" FontSize="13" />
+                    <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource SymbolFont}" FontSize="15" />
                 </Button>
             </Grid>
         </Grid>
