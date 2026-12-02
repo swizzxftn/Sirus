@@ -41,6 +41,10 @@ Le catalogue peut aussi vivre **en ligne** : l'application interroge votre proje
 4. **Table editor → catalogue** : ajoutez une ligne par fiche — `id`, `title`, `category`, `description`, `cover_url`, `torrent_url`, `size_bytes`, `featured`.
 5. Dans SIRIUS : **Paramètres → Catalogue en ligne (Supabase)**, renseignez l'URL du projet et la **clé publique `anon`** (Project Settings → API), activez l'interrupteur puis cliquez sur **Synchroniser maintenant**.
 
+Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compilées dans `Sirius.exe` **et** dans `SiriusAdmin.exe`, et le catalogue en ligne est actif par défaut. Vous pouvez les remplacer dans Paramètres ou dans l'atelier.
+
+**Publier depuis l'atelier** : `SiriusAdmin.exe` → bouton **Publier sur Supabase**. Les visuels et les `.torrent` partent dans le bucket `sirius`, les fiches dans la table `catalogue` (upsert sur `id`). Le client affiche les changements au démarrage suivant, sans recompilation. L'écriture demande une clé autorisée : soit la clé `service_role` saisie dans l'atelier (recommandé, jamais diffusée), soit les politiques de [`supabase/policies-ecriture.sql`](supabase/policies-ecriture.sql) — à n'utiliser que si vous acceptez que la clé publique puisse écrire.
+
 Précisions utiles :
 
 - la clé `anon` est **publique par conception** ; ce sont les politiques RLS du fichier SQL qui limitent la lecture (aucune écriture depuis l'application) ;

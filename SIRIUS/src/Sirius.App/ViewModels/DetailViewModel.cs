@@ -59,38 +59,6 @@ public sealed class DetailViewModel : ObservableObject
             _shell?.Navigate("downloads");
         });
 
-        AssociateCommand = new AsyncRelayCommand(async () =>
-        {
-            if (Item is null)
-                return;
-
-            var path = ShellService.PickTorrentFile();
-            if (path is null)
-                return;
-
-            try
-            {
-                var preview = await Sirius.Torrenting.TorrentEngine.InspectAsync(path);
-                _services.CatalogLinks.Set(new TorrentAssociation
-                {
-                    CatalogItemId = Item.Id,
-                    TorrentFilePath = path,
-                    DisplayName = preview.Name,
-                    SizeBytes = preview.SizeBytes,
-                    AssociatedUtc = DateTime.UtcNow
-                });
-
-                _services.Notifications.Success("Source associée",
-                    $"{preview.Name} — {preview.FileCount} fichier(s), {ByteFormatter.Format(preview.SizeBytes)}. INSTALLER lancera le téléchargement réel.");
-
-                RefreshItem();
-            }
-            catch (Exception ex)
-            {
-                _services.Notifications.Error("Fichier .torrent invalide", ex.Message);
-            }
-        });
-
         OpenDestinationCommand = new RelayCommand(() =>
         {
             var folder = Path.Combine(_services.Settings.Current.DownloadDirectory, Sanitize(Item?.Title ?? "SIRIUS"));
@@ -116,6 +84,7 @@ public sealed class DetailViewModel : ObservableObject
                 OnPropertyChanged(nameof(HasSource));
                 OnPropertyChanged(nameof(SourceStatus));
                 OnPropertyChanged(nameof(SourceDetail));
+                OnPropertyChanged(nameof(SourceHint));
                 OnPropertyChanged(nameof(Destination));
                 OnPropertyChanged(nameof(InstallLabel));
             }
@@ -145,10 +114,14 @@ public sealed class DetailViewModel : ObservableObject
 
     public string InstallLabel => HasSource ? "INSTALLER" : "INSTALLER (source requise)";
 
+    /// <summary>Explication affichée dans la fiche : plus aucune association manuelle.</summary>
+    public string SourceHint => HasSource
+        ? "Source BitTorrent fournie par le catalogue : INSTALLER lance ce téléchargement réel."
+        : "Aucune source pour cette fiche. Ajoutez-la dans SIRIUS Admin ou dans votre catalogue en ligne (Supabase).";
+
 
     public ICommand BackCommand { get; }
     public ICommand InstallCommand { get; }
-    public ICommand AssociateCommand { get; }
     public ICommand OpenDestinationCommand { get; }
 
     public void Open(CatalogItemViewModel item)
