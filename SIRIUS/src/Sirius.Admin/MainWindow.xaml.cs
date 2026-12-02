@@ -217,10 +217,34 @@ public partial class MainWindow : Window
         PublishButton.IsEnabled = false;
         BuildButton.IsEnabled = false;
 
+        var role = SupabasePublisher.InspectRole(CloudKeyBox.Text);
+        AppendLog($"Clé utilisée : {role ?? "non reconnue"}");
+
+        if (role is not "service_role")
+        {
+            var proceed = MessageBox.Show(
+                "La clé saisie n'est pas une clé « service_role » : elle n'a pas le droit d'écrire tant que " +
+                "les politiques RLS ne l'autorisent pas.\n\n" +
+                "• collez la clé service_role (Project Settings → API → service_role), ou\n" +
+                "• exécutez supabase/policies-ecriture.sql dans Supabase.\n\n" +
+                "Continuer malgré tout ?",
+                "SIRIUS Admin", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+            if (proceed != MessageBoxResult.Yes)
+            {
+                PublishButton.IsEnabled = true;
+                BuildButton.IsEnabled = true;
+                return;
+            }
+        }
+
         try
         {
             LogBox.Clear();
             AppendLog("=== Publication sur Supabase ===");
+
+            await SupabasePublisher.EnsureBucketAsync(CloudUrlBox.Text, CloudKeyBox.Text);
+            AppendLog("Bucket « sirius » accessible.");
 
             var progress = new Progress<string>(AppendLog);
             var count = await SupabasePublisher.PublishAsync(

@@ -117,13 +117,64 @@ public static class SupabasePublisher
 
         if (!response.IsSuccessStatusCode)
         {
+            var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
+                ? "Clé publique (« anon ») : l'écriture de la table est bloquée par les RLS. Utilisez la clé « service_role »."
+                : "Vérifiez les politiques d'écriture de la table catalogue.";
+
             throw new InvalidOperationException(
-                $"Écriture refusée par Supabase ({(int)response.StatusCode}). " +
-                $"Vérifiez la clé et les politiques d'écriture. Détail : {Shorten(body)}");
+                $"Écriture refusée par Supabase ({(int)response.StatusCode}). {hint} Détail : {Shorten(body)}");
         }
 
         progress?.Report($"{rows.Count} fiche(s) publiée(s) dans {Table}.");
         return rows.Count;
+    }
+
+    /// <summary>
+    /// Lit le rôle inscrit dans le JWT de la clé : <c>anon</c> (publique, soumise
+    /// aux RLS) ou <c>service_role</c> (écriture totale, à garder sur le poste).
+    /// </summary>
+    public static string? InspectRole(string? key)
+    {
+        try
+        {
+            var parts = (key ?? string.Empty).Split('.');
+            if (parts.Length < 2)
+                return null;
+
+            var payload = parts[1].Replace('-', '+').Replace('_', '/');
+            payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+
+            using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
+            return document.RootElement.TryGetProperty("role", out var role) ? role.GetString() : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Vérifie que le bucket existe, avec un message utile s'il manque.</summary>
+    public static async Task EnsureBucketAsync(string projectUrl, string key, CancellationToken cancellationToken = default)
+    {
+        var baseUrl = (projectUrl ?? string.Empty).Trim().TrimEnd('/');
+
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+        http.DefaultRequestHeaders.TryAddWithoutValidation("apikey", key);
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+
+        using var response = await http
+            .GetAsync($"{baseUrl}/storage/v1/bucket/{Bucket}", cancellationToken)
+            .ConfigureAwait(false);
+
+        if (response.IsSuccessStatusCode)
+            return;
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+        throw new InvalidOperationException(
+            $"Le bucket « {Bucket} » est introuvable ({(int)response.StatusCode}). " +
+            "Exécutez supabase/schema.sql dans Supabase (SQL Editor) : il crée la table, le bucket et les droits de lecture. " +
+            $"Détail : {Shorten(body)}");
     }
 
     private static async Task<string> UploadAsync(
@@ -149,9 +200,13 @@ public static class SupabasePublisher
 
         if (!response.IsSuccessStatusCode)
         {
+            var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
+                ? "La clé utilisée est publique (« anon ») : l'écriture est bloquée par les règles RLS. " +
+                  "Saisissez la clé « service_role » dans le champ Clé, ou exécutez supabase/policies-ecriture.sql."
+                : $"Le bucket « {Bucket} » doit exister et accepter l'écriture.";
+
             throw new InvalidOperationException(
-                $"Envoi de « {Path.GetFileName(file)} » refusé ({(int)response.StatusCode}). " +
-                $"Le bucket « {Bucket} » doit exister et accepter l'écriture. Détail : {Shorten(body)}");
+                $"Envoi de « {Path.GetFileName(file)} » refusé ({(int)response.StatusCode}). {hint} Détail : {Shorten(body)}");
         }
 
         return $"{baseUri.GetLeftPart(UriPartial.Authority)}/storage/v1/object/public/{Bucket}/{path}";
