@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>12.0</LangVersion>
+    <AssemblyName>Sirius.Torrent</AssemblyName>
+    <RootNamespace>Sirius.Torrent</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- MonoTorrent 3.0.2 : dernière version stable vérifiée (tag release-v3.0.2). -->
+    <PackageReference Include="MonoTorrent" Version="3.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Sirius.Core\Sirius.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,36 @@
+<UserControl x:Class="Sirius.App.Controls.HamburgerButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+             Background="Transparent">
+    <Button x:Name="Host" Width="42" Height="42" Style="{StaticResource IconButton}"
+            shell:WindowChrome.IsHitTestVisibleInChrome="True"
+            Click="Host_Click" ToolTip="Menu" Background="#0BFFFFFF">
+        <Grid Width="20" Height="14">
+            <Border x:Name="Line1" Height="1.8" CornerRadius="1" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                    VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <TransformGroup>
+                        <RotateTransform x:Name="Line1Rotate" Angle="0" />
+                        <TranslateTransform x:Name="Line1Shift" Y="0" />
+                    </TransformGroup>
+                </Border.RenderTransform>
+            </Border>
+            <Border x:Name="Line2" Height="1.8" CornerRadius="1" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                    VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="Line2Scale" ScaleX="1" />
+                </Border.RenderTransform>
+            </Border>
+            <Border x:Name="Line3" Height="1.8" CornerRadius="1" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                    VerticalAlignment="Bottom" RenderTransformOrigin="0.5,0.5">
+                <Border.RenderTransform>
+                    <TransformGroup>
+                        <RotateTransform x:Name="Line3Rotate" Angle="0" />
+                        <TranslateTransform x:Name="Line3Shift" Y="0" />
+                    </TransformGroup>
+                </Border.RenderTransform>
+            </Border>
+        </Grid>
+    </Button>
+</UserControl>

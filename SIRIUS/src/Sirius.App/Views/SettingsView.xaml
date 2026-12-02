@@ -1,0 +1,143 @@
+<UserControl x:Class="Sirius.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Sirius.App.Converters"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <conv:BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="30,10,30,30" MaxWidth="980" HorizontalAlignment="Left">
+            <TextBlock Text="Paramètres" Style="{StaticResource H2}" />
+            <TextBlock Text="Les préférences sont appliquées immédiatement et conservées dans %APPDATA%\SIRIUS"
+                       Style="{StaticResource Caption}" Margin="0,6,0,20" />
+
+            <!-- Téléchargements -->
+            <Border Style="{StaticResource Card}" Padding="26" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="TÉLÉCHARGEMENTS" Style="{StaticResource Eyebrow}" />
+                    <TextBlock Text="Dossier de destination" Style="{StaticResource H3}" Margin="0,12,0,6" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding DownloadDirectory, Mode=TwoWay}" FontSize="12" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                            <Button Content="Choisir…" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,9"
+                                    Command="{Binding ChooseFolderCommand}" />
+                            <Button Content="Ouvrir" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,9"
+                                    Margin="8,0,0,0" Command="{Binding OpenFolderCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,20,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="Téléchargements simultanés" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding MaxConcurrentDownloads, Mode=TwoWay}" />
+                            <TextBlock Text="Entre 1 et 10" Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Limite de téléchargement (Ko/s)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding DownloadLimitKbps, Mode=TwoWay}" />
+                            <TextBlock Text="0 = utiliser la limite Sirius Free" Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Limite d'envoi (Ko/s)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding UploadLimitKbps, Mode=TwoWay}" />
+                            <TextBlock Text="0 = illimité" Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,22,0,0">
+                        <TextBlock Text="Part du débit de référence allouée à Sirius Free" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="{Binding FreeBandwidthPercent, StringFormat={}{0} %}" FontSize="11"
+                                   HorizontalAlignment="Right" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Grid>
+                    <Slider Minimum="10" Maximum="100" Value="{Binding FreeBandwidthPercent, Mode=TwoWay, Delay=250}" TickFrequency="5" IsSnapToTickEnabled="True" />
+                    <TextBlock Text="{Binding FreeAllowanceHelp}" Style="{StaticResource Caption}" FontSize="10" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding DownloadLimitHelp}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Comportement -->
+            <Border Style="{StaticResource Card}" Padding="26" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="INTERFACE ET COMPORTEMENT" Style="{StaticResource Eyebrow}" Margin="0,0,0,16" />
+
+                    <Grid Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Démarrer avec Windows" FontSize="13" />
+                            <TextBlock Text="Ajoute SIRIUS à la clé Run de l'utilisateur courant" Style="{StaticResource Caption}" FontSize="10" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Animations premium" FontSize="13" />
+                            <TextBlock Text="Logo 3D, transitions de pages, profondeur des cartes et notifications" Style="{StaticResource Caption}" FontSize="10" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AnimationsEnabled, Mode=TwoWay}"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Mode animations réduites" FontSize="13" />
+                            <TextBlock Text="Conserve les fonctions en supprimant les mouvements longs. Les transferts ne sont jamais bloqués."
+                                       Style="{StaticResource Caption}" FontSize="10" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ReducedAnimations, Mode=TwoWay}"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Stockage -->
+            <Border Style="{StaticResource Card}" Padding="26">
+                <StackPanel>
+                    <TextBlock Text="STOCKAGE ET MOTEUR" Style="{StaticResource Eyebrow}" Margin="0,0,0,14" />
+
+                    <Grid Margin="0,0,0,10">
+                        <TextBlock Text="Données utilisateur" Style="{StaticResource Caption}" FontSize="11" />
+                        <TextBlock Text="{Binding StorageRoot}" FontSize="11" HorizontalAlignment="Right"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Grid>
+                    <Grid Margin="0,0,0,10">
+                        <TextBlock Text="Cache du moteur" Style="{StaticResource Caption}" FontSize="11" />
+                        <TextBlock Text="{Binding CacheSizeText}" FontSize="11" HorizontalAlignment="Right"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Grid>
+                    <Grid Margin="0,0,0,10">
+                        <TextBlock Text="Moteur BitTorrent" Style="{StaticResource Caption}" FontSize="11" />
+                        <TextBlock Text="{Binding EngineDescription}" FontSize="11" HorizontalAlignment="Right"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Grid>
+                    <Grid Margin="0,0,0,16">
+                        <TextBlock Text="Écoute réseau" Style="{StaticResource Caption}" FontSize="11" />
+                        <TextBlock Text="{Binding ListenPortDescription}" FontSize="11" HorizontalAlignment="Right"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Grid>
+
+                    <Button Content="Vider le cache du moteur" Style="{StaticResource GhostButton}" FontSize="11"
+                            HorizontalAlignment="Left" Padding="16,9" Command="{Binding ClearCacheCommand}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

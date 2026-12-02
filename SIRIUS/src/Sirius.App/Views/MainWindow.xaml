@@ -1,0 +1,213 @@
+<Window x:Class="Sirius.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:controls="clr-namespace:Sirius.App.Controls"
+        xmlns:views="clr-namespace:Sirius.App.Views"
+        xmlns:vm="clr-namespace:Sirius.App.ViewModels"
+        xmlns:conv="clr-namespace:Sirius.App.Converters"
+        Title="SIRIUS — Your downloads. Your universe."
+        Width="1150" Height="760" MinWidth="950" MinHeight="650"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        Background="#FF050506"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        FontFamily="{StaticResource TextFont}">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="58"
+                            ResizeBorderThickness="6"
+                            CornerRadius="14"
+                            GlassFrameThickness="0"
+                            UseAeroCaptionButtons="False" />
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <conv:AssetUriConverter x:Key="Asset" />
+        <conv:BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <conv:InverseBooleanToVisibilityConverter x:Key="InvBoolToVis" />
+        <conv:DownloadStateBrushConverter x:Key="StateBrush" />
+        <conv:MultiplyConverter x:Key="Multiply" />
+        <conv:NullToVisibilityConverter x:Key="NullToVis" />
+
+        <DataTemplate DataType="{x:Type vm:HomeViewModel}">
+            <views:HomeView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DownloadsViewModel}">
+            <views:DownloadsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LibraryViewModel}">
+            <views:LibraryView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AccountViewModel}">
+            <views:AccountView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+            <views:SettingsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AboutViewModel}">
+            <views:AboutView />
+        </DataTemplate>
+
+        <Style x:Key="CaptionText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder" Background="{StaticResource BackgroundBrush}"
+            BorderBrush="#1CFFFFFF" BorderThickness="1" CornerRadius="14" ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="58" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- ================= Barre supérieure ================= -->
+            <Grid x:Name="TitleBar" Grid.Row="0" Margin="10,4,10,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <controls:HamburgerButton x:Name="MenuButton"
+                                          shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                                          VerticalAlignment="Center" />
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <controls:SiriusLogo3D x:Name="TopLogo" Width="32" Height="32" IsCompact="True" />
+                    <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="13"
+                               FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,0,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="↓" Foreground="{StaticResource SuccessBrush}" FontSize="12" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding DownloadSpeedText}" Style="{StaticResource CaptionText}" Width="66" Margin="4,0,0,0" />
+                    <TextBlock Text="↑" Foreground="#FF9FB4FF" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <TextBlock Text="{Binding UploadSpeedText}" Style="{StaticResource CaptionText}" Width="66" Margin="4,0,0,0" />
+
+                    <Border Style="{StaticResource Pill}" Padding="9,3" Margin="10,0,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding EngineStatusText}" FontSize="9" Margin="6,0,0,0"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Réduire">
+                        <TextBlock Text="—" FontSize="12" FontFamily="Segoe UI" />
+                    </Button>
+                    <Button Style="{StaticResource ChromeButton}" Click="Maximize_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Agrandir">
+                        <TextBlock x:Name="MaxGlyph" Text="☐" FontSize="12" FontFamily="Segoe UI" />
+                    </Button>
+                    <Button Style="{StaticResource CloseChromeButton}" Click="Close_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Fermer">
+                        <TextBlock Text="✕" FontSize="12" FontFamily="Segoe UI" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- ================= Pages ================= -->
+            <Grid Grid.Row="1" Margin="0,4,0,0">
+                <ContentControl x:Name="PageHost" Content="{Binding CurrentPage}" Focusable="False">
+                    <ContentControl.RenderTransform>
+                        <TranslateTransform x:Name="PageShift" X="0" Y="0" />
+                    </ContentControl.RenderTransform>
+                </ContentControl>
+            </Grid>
+
+            <!-- ================= Tiroir latéral ================= -->
+            <Grid x:Name="DrawerLayer" Grid.RowSpan="2" Visibility="Collapsed" Panel.ZIndex="20">
+                <Border x:Name="DrawerDim" Background="#C9000000" MouseLeftButtonDown="DrawerDim_MouseLeftButtonDown" />
+
+                <Border x:Name="DrawerPanel" Width="332" HorizontalAlignment="Left"
+                        Background="#FA07070B" BorderBrush="#18FFFFFF" BorderThickness="0,0,1,0"
+                        CornerRadius="14,0,0,14">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="DrawerShift" X="-340" />
+                    </Border.RenderTransform>
+                    <Grid Margin="22,22,18,18">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Orientation="Horizontal" Margin="4,4,0,26">
+                            <controls:SiriusLogo3D Width="46" Height="46" IsCompact="True" />
+                            <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
+                                <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="18" FontWeight="SemiBold" />
+                                <TextBlock Text="Your downloads. Your universe." Style="{StaticResource Caption}" FontSize="10" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <ItemsControl x:Name="DrawerItems" Grid.Row="1" ItemsSource="{Binding Menu}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource DrawerItem}" Margin="0,2"
+                                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Key}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="40" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="32" Height="32" CornerRadius="10" Background="#12FFFFFF" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Glyph}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Label}" FontSize="13" />
+                                                <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <StackPanel Grid.Row="2">
+                            <Border Height="1" Background="#14FFFFFF" Margin="4,14,4,14" />
+                            <TextBlock Text="SIRIUS 1.0.0 • Moteur embarqué" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,2" />
+                            <TextBlock Text="Toutes vos données restent dans %APPDATA%\SIRIUS" FontSize="10"
+                                       Foreground="#FF4A4A56" Margin="4,0,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ================= Détail de carte ================= -->
+            <Grid x:Name="DetailLayer" Grid.RowSpan="2" Visibility="Collapsed" Panel.ZIndex="30">
+                <Border x:Name="DetailDim" Background="#E3000000" MouseLeftButtonDown="DetailDim_MouseLeftButtonDown" />
+
+                <Border x:Name="DetailPanel" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Multiply}, ConverterParameter=0.86}"
+                        Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Multiply}, ConverterParameter=0.82}"
+                        MaxWidth="1080" MaxHeight="680" MinWidth="720" MinHeight="480"
+                        Background="{StaticResource CardGradient}" BorderBrush="#2AFFFFFF" BorderThickness="1"
+                        CornerRadius="24" RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="DetailScale" ScaleX="0.94" ScaleY="0.94" />
+                    </Border.RenderTransform>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="46" ShadowDepth="0" Opacity="0.7" Color="#FF000000" />
+                    </Border.Effect>
+                    <views:DetailView DataContext="{Binding Detail}" />
+                </Border>
+            </Grid>
+
+            <!-- ================= Notifications ================= -->
+            <StackPanel x:Name="ToastStack" Grid.RowSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                        Margin="0,0,26,24" Panel.ZIndex="40" />
+        </Grid>
+    </Border>
+</Window>
