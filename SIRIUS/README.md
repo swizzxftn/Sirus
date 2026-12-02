@@ -39,7 +39,7 @@ Le catalogue peut aussi vivre **en ligne** : l'application interroge votre proje
 2. **SQL Editor → New query** : collez [`supabase/schema.sql`](supabase/schema.sql) et exécutez-le. Il crée la table `public.catalogue`, le bucket public `sirius` et les politiques de lecture pour la clé `anon`.
 3. **Storage → sirius** : déposez vos visuels et vos fichiers `.torrent`. Chaque fichier obtient une URL publique de la forme `https://<projet>.supabase.co/storage/v1/object/public/sirius/<fichier>`.
 4. **Table editor → catalogue** : ajoutez une ligne par fiche — `id`, `title`, `category`, `description`, `cover_url`, `torrent_url`, `size_bytes`, `featured`.
-5. Dans SIRIUS : **Paramètres → Catalogue en ligne (Supabase)**, renseignez l'URL du projet et la **clé publique `anon`** (Project Settings → API), activez l'interrupteur puis cliquez sur **Synchroniser maintenant**.
+5. Dans SIRIUS, **rien à configurer** : l'URL et la clé publique `anon` sont compilées dans l'application et le catalogue se charge au démarrage. Cette configuration n'est **pas exposée dans l'interface** ; pour la changer, modifiez `remoteCatalogUrl` / `remoteCatalogKey` dans `%APPDATA%\SIRIUS\settings.json`.
 
 Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compilées dans `Sirius.exe` **et** dans `SiriusAdmin.exe`, et le catalogue en ligne est actif par défaut. Vous pouvez les remplacer dans Paramètres ou dans l'atelier.
 

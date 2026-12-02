@@ -118,48 +118,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Catalogue en ligne (Supabase) -->
-            <Border Style="{StaticResource Card}" Padding="26" Margin="0,0,0,16">
-                <StackPanel>
-                    <TextBlock Text="CATALOGUE EN LIGNE (SUPABASE)" Style="{StaticResource Eyebrow}" />
-                    <TextBlock Text="Les fiches sont lues sur votre serveur : visuels et fichiers .torrent sont téléchargés à la demande. Hors ligne, le catalogue embarqué reste utilisé."
-                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,16" FontSize="11" />
-
-                    <Grid Margin="0,0,0,14">
-                        <TextBlock Text="Charger le catalogue depuis le serveur" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" />
-                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding RemoteCatalogEnabled, Mode=TwoWay}"
-                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
-                    </Grid>
-
-                    <TextBlock Text="URL du projet Supabase ou du fichier catalog.json" Style="{StaticResource FieldLabel}" />
-                    <TextBox Text="{Binding RemoteCatalogUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                             FontSize="12" ToolTip="https://votre-projet.supabase.co ou https://…/catalog.json" />
-
-                    <TextBlock Text="Clé publique (anon) — inutile pour un fichier JSON public" Style="{StaticResource FieldLabel}" Margin="0,12,0,0" />
-
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <PasswordBox x:Name="KeyBox" Grid.Column="0" FontSize="12" Height="32"
-                                     VerticalContentAlignment="Center" PasswordChar="●" />
-
-                        <CheckBox x:Name="RevealKey" Grid.Column="1" Content="Afficher" FontSize="11"
-                                  Margin="10,0,0,0" VerticalAlignment="Center"
-                                  Foreground="{StaticResource TextSecondaryBrush}"
-                                  Checked="RevealKey_Changed" Unchecked="RevealKey_Changed" />
-                    </Grid>
-
-                    <Button Content="Synchroniser maintenant" Style="{StaticResource GhostButton}" FontSize="11"
-                            HorizontalAlignment="Left" Padding="16,9" Margin="0,16,0,0"
-                            Command="{Binding SyncCatalogCommand}" />
-                    <TextBlock Text="{Binding RemoteStatusText}" Style="{StaticResource Caption}" FontSize="10.5"
-                               Margin="0,10,0,0" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
-
             <!-- Stockage -->
             <Border Style="{StaticResource Card}" Padding="26">
                 <StackPanel>
