@@ -46,9 +46,10 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Column="0" Text="Dossier du projet" VerticalAlignment="Center"
+                <TextBlock Grid.Column="0" Text="Sources (facultatif)" VerticalAlignment="Center"
                            Foreground="{StaticResource AdminMuted}" Margin="0,0,10,0" FontSize="11.5" />
-                <TextBox Grid.Column="1" x:Name="ProjectBox" Height="32" VerticalContentAlignment="Center" />
+                <TextBox Grid.Column="1" x:Name="ProjectBox" Height="32" VerticalContentAlignment="Center"
+                         ToolTip="Laissez vide : l'atelier utilise les sources embarquées dans SiriusAdmin.exe" />
                 <Button Grid.Column="2" Content="Parcourir…" Margin="8,0,0,0" Click="BrowseProject_Click" />
             </Grid>
 
@@ -140,7 +141,7 @@
                                 <Button Grid.Column="1" Content="Choisir…" Margin="8,0,0,0" Click="BrowseOutput_Click" />
                             </Grid>
 
-                            <TextBlock Text="Le client est compilé par le SDK .NET 8 ou supérieur installé sur cette machine."
+                            <TextBlock Text="Les sources du client sont embarquées : aucun dépôt à cloner. La compilation utilise le SDK .NET 8+ installé sur cette machine."
                                        FontSize="10.5" Foreground="{StaticResource AdminMuted}" Margin="0,12,0,0"
                                        TextWrapping="Wrap" />
                         </StackPanel>

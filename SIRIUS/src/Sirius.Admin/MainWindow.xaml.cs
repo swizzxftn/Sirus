@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -112,15 +113,6 @@ public partial class MainWindow : Window
         if (_building)
             return;
 
-        var root = ProjectBox.Text?.Trim();
-        if (string.IsNullOrWhiteSpace(root) || !ClientBuilder.LooksLikeSolution(root))
-        {
-            MessageBox.Show(
-                "Choisissez le dossier du projet SIRIUS (celui qui contient src\\Sirius.App\\Sirius.App.csproj).",
-                "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
         var items = Items.Where(i => i.IsValid).ToList();
         if (items.Count == 0)
         {
@@ -129,9 +121,33 @@ public partial class MainWindow : Window
             return;
         }
 
+        var sdk = ClientBuilder.DotnetVersion();
+        if (sdk is null)
+        {
+            var open = MessageBox.Show(
+                "Le SDK .NET est introuvable sur cette machine.\n\n" +
+                "SIRIUS Admin compile la version client avec « dotnet publish » : installez le SDK .NET 8 " +
+                "(ou supérieur), puis relancez l'atelier.\n\nOuvrir la page de téléchargement ?",
+                "SIRIUS Admin", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+            if (open == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo("https://dotnet.microsoft.com/download") { UseShellExecute = true });
+                }
+                catch
+                {
+                    // Ouverture du navigateur best-effort.
+                }
+            }
+
+            return;
+        }
+
         var output = OutputBox.Text?.Trim();
         if (string.IsNullOrWhiteSpace(output))
-            output = Path.Combine(root, "FINAL", "Sirius-Personnalise.exe");
+            output = DefaultOutputPath();
 
         _building = true;
         BuildButton.IsEnabled = false;
@@ -141,17 +157,10 @@ public partial class MainWindow : Window
         try
         {
             AppendLog(string.Empty);
-            AppendLog("=== Préparation des ressources embarquées ===");
-
-            var manifest = ClientBuilder.WriteAssets(root, items);
-            AppendLog($"{manifest.Items.Count} fiche(s) écrite(s) dans {ClientBuilder.BundledDirectory(root)}");
-            AppendLog($"Manifeste : {Path.Combine(ClientBuilder.BundledDirectory(root), "catalog.json")}");
-
-            AppendLog(string.Empty);
-            AppendLog("=== Compilation du client ===");
+            AppendLog($"SDK .NET détecté : {sdk}");
 
             var progress = new Progress<string>(AppendLog);
-            var exe = await ClientBuilder.PublishAsync(root, output, progress);
+            var exe = await ClientBuilder.BuildAsync(ProjectBox.Text?.Trim(), items, output, progress);
 
             AppendLog(string.Empty);
             AppendLog($"Terminé. Client autonome : {exe}");
@@ -192,10 +201,19 @@ public partial class MainWindow : Window
         return null;
     }
 
+    private static string DefaultOutputPath()
+        => Path.Combine(Path.GetDirectoryName(Environment.ProcessPath) ?? AppContext.BaseDirectory,
+            "Sirius-Personnalise.exe");
+
     private void UpdateOutputDefault()
     {
-        if (string.IsNullOrWhiteSpace(OutputBox.Text) && ClientBuilder.LooksLikeSolution(ProjectBox.Text?.Trim() ?? string.Empty))
-            OutputBox.Text = Path.Combine(ProjectBox.Text!.Trim(), "FINAL", "Sirius-Personnalise.exe");
+        if (!string.IsNullOrWhiteSpace(OutputBox.Text))
+            return;
+
+        var root = ProjectBox.Text?.Trim();
+        OutputBox.Text = ClientBuilder.LooksLikeSolution(root)
+            ? Path.Combine(root!, "FINAL", "Sirius-Personnalise.exe")
+            : DefaultOutputPath();
     }
 
     private void LoadState()
@@ -212,7 +230,7 @@ public partial class MainWindow : Window
                 var state = JsonSerializer.Deserialize<AdminState>(json);
                 if (state is not null)
                 {
-                    if (!string.IsNullOrWhiteSpace(state.ProjectRoot))
+                    if (!string.IsNullOrWhiteSpace(state.ProjectRoot) && ClientBuilder.LooksLikeSolution(state.ProjectRoot))
                         ProjectBox.Text = state.ProjectRoot;
 
                     if (!string.IsNullOrWhiteSpace(state.OutputPath))

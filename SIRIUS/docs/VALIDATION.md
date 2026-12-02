@@ -35,6 +35,7 @@ Téléchargement : <https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0
 |---|---|
 | Nouveau projet `Sirius.Admin` (WPF, net8.0-windows) | Atelier : liste de fiches, champs titre/catégorie/description, sélecteurs `.torrent` et visuel, choix de la sortie, journal en direct. |
 | Fichiers embarqués dans l'exécutable | L'atelier écrit `src/Sirius.App/Assets/Bundled/` (manifeste + fichiers) puis publie le client en single-file ; les ressources sont incluses via `<Resource Include="Assets\Bundled\**\*" />`. |
+| Atelier autonome | Les sources des projets `Sirius.App`, `Sirius.Core` et `Sirius.Torrent` sont embarquées dans `SiriusAdmin.exe` (`EmbeddedResource` avec `LogicalName` `sirius-src/…`) ; sans dépôt local, l'atelier les extrait, compile, puis nettoie le dossier temporaire. |
 | Lecture côté client | `BundledCatalog.TryLoad` lit `Assets/Bundled/catalog.json` via `Application.GetResourceStream`, extrait le `.torrent` dans `%APPDATA%\SIRIUS\torrents` et l'associe à la fiche (INSTALLER fonctionne sans manipulation). |
 | Badge `DÉMO` | Supprimé de la carte et de la fiche ; libellés « Démonstration — aucune source » remplacés par « Aucune source associée ». |
 | Indicateurs de débit | Nouveau style `FlatPill` (sans contour, même rayon et même fond que les boutons voisins), appliqué au débit des téléchargements et au statut du moteur. |

@@ -20,4 +20,24 @@
     <ProjectReference Include="..\Sirius.Core\Sirius.Core.csproj" />
   </ItemGroup>
 
+  <!--
+    Sources du client embarquées dans l'atelier : SiriusAdmin.exe peut compiler
+    une version client sur une machine où le dépôt n'a pas été cloné.
+    L'arborescence est restituée à l'identique (sirius-src/Sirius.App/...).
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\Sirius.App\**\*" Type="Non-Resx"
+                      Exclude="..\Sirius.App\bin\**;..\Sirius.App\obj\**">
+      <LogicalName>sirius-src/Sirius.App/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\Sirius.Core\**\*" Type="Non-Resx"
+                      Exclude="..\Sirius.Core\bin\**;..\Sirius.Core\obj\**">
+      <LogicalName>sirius-src/Sirius.Core/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\Sirius.Torrent\**\*" Type="Non-Resx"
+                      Exclude="..\Sirius.Torrent\bin\**;..\Sirius.Torrent\obj\**">
+      <LogicalName>sirius-src/Sirius.Torrent/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
 </Project>

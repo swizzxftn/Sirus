@@ -22,14 +22,14 @@ L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque l
 
 `Sirius.Admin` est une seconde application (WPF, `src/Sirius.Admin`) qui sert d'atelier :
 
-1. indiquez le dossier du projet SIRIUS ;
+1. vérifiez la présence du SDK .NET (l'atelier le détecte) ;
 2. ajoutez une ou plusieurs fiches (titre, catégorie, description) ;
 3. choisissez pour chacune un **fichier `.torrent`** et un **visuel** ;
 4. cliquez sur **Compiler la version client**.
 
-L'atelier écrit les fichiers dans `src/Sirius.App/Assets/Bundled/` (manifeste `catalog.json`, visuels, `.torrent`), puis lance `dotnet publish` : le résultat est un **`Sirius.exe` unique** dans lequel ces fichiers sont embarqués en ressources WPF. Au démarrage, le client lit le manifeste, recopie le `.torrent` dans `%APPDATA%\SIRIUS\torrents` et associe la source : le bouton **INSTALLER** de la fiche lance directement un téléchargement réel.
+**Les sources du client sont embarquées dans `SiriusAdmin.exe`** : aucun dépôt à cloner, il suffit du SDK .NET 8+ sur la machine. L'atelier les extrait dans un dossier temporaire, y écrit `src/Sirius.App/Assets/Bundled/` (manifeste `catalog.json`, visuels, `.torrent`), puis lance `dotnet publish` : le résultat est un **`Sirius.exe` unique** dans lequel ces fichiers sont embarqués en ressources WPF. Au démarrage, le client lit le manifeste, recopie le `.torrent` dans `%APPDATA%\SIRIUS\torrents` et associe la source : le bouton **INSTALLER** de la fiche lance directement un téléchargement réel.
 
-Sans exécutable produit par l'atelier, le client conserve son catalogue par défaut (une fiche unique). Prérequis de compilation : SDK .NET 8 ou supérieur. `SiriusAdmin.exe` est publié avec la release.
+Sans exécutable produit par l'atelier, le client conserve son catalogue par défaut (une fiche unique). Prérequis : SDK .NET 8 ou supérieur ; si vous avez cloné le dépôt, le champ « Sources » permet d'utiliser votre copie locale à la place des sources embarquées. `SiriusAdmin.exe` est publié avec la release.
 
 ## 2. Construire l'exécutable
 

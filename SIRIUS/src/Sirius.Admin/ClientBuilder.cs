@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Text.Json;
 using Sirius.Core.Models;
 
@@ -9,19 +10,63 @@ namespace Sirius.Admin;
 /// Fabrique la version client : copie les fiches dans les ressources du projet,
 /// écrit le manifeste, puis lance <c>dotnet publish</c> pour produire un
 /// exécutable unique contenant les fichiers choisis.
+///
+/// Les sources du client sont embarquées dans SiriusAdmin.exe : l'atelier
+/// fonctionne donc sur une machine où le dépôt n'a pas été cloné.
 /// </summary>
 public static class ClientBuilder
 {
-    public const string BundledRelativePath = @"src\Sirius.App\Assets\Bundled";
-
-    public static string BundledDirectory(string projectRoot)
-        => Path.Combine(projectRoot, "src", "Sirius.App", "Assets", "Bundled");
+    public const string EmbeddedPrefix = "sirius-src/";
 
     public static string ClientProjectPath(string projectRoot)
         => Path.Combine(projectRoot, "src", "Sirius.App", "Sirius.App.csproj");
 
-    public static bool LooksLikeSolution(string folder)
-        => File.Exists(ClientProjectPath(folder));
+    public static string BundledDirectory(string projectRoot)
+        => Path.Combine(projectRoot, "src", "Sirius.App", "Assets", "Bundled");
+
+    public static bool LooksLikeSolution(string? folder)
+        => !string.IsNullOrWhiteSpace(folder) && File.Exists(ClientProjectPath(folder));
+
+    // ------------------------------------------------------------------
+    // Sources
+    // ------------------------------------------------------------------
+
+    /// <summary>Réécrit l'arborescence des sources embarquées dans un dossier temporaire.</summary>
+    public static string ExtractEmbeddedSources(IProgress<string>? progress = null)
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+        var destination = Path.Combine(Path.GetTempPath(), $"sirius-src-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(destination);
+
+        var count = 0;
+        foreach (var name in assembly.GetManifestResourceNames())
+        {
+            if (!name.StartsWith(EmbeddedPrefix, StringComparison.Ordinal))
+                continue;
+
+            var relative = name[EmbeddedPrefix.Length..].Replace('/', Path.DirectorySeparatorChar);
+            var target = Path.Combine(destination, relative);
+
+            var directory = Path.GetDirectoryName(target);
+            if (!string.IsNullOrWhiteSpace(directory))
+                Directory.CreateDirectory(directory);
+
+            using var stream = assembly.GetManifestResourceStream(name);
+            if (stream is null)
+                continue;
+
+            using var file = File.Create(target);
+            stream.CopyTo(file);
+            count++;
+        }
+
+        progress?.Report($"{count} fichier(s) de sources embarquées extraits dans {destination}");
+        return destination;
+    }
+
+    // ------------------------------------------------------------------
+    // Fiches
+    // ------------------------------------------------------------------
 
     /// <summary>Écrit le manifeste et les fichiers dans les ressources du client.</summary>
     public static BundledCatalogManifest WriteAssets(string projectRoot, IReadOnlyList<AdminItem> items)
@@ -79,6 +124,91 @@ public static class ClientBuilder
         return manifest;
     }
 
+    // ------------------------------------------------------------------
+    // Compilation
+    // ------------------------------------------------------------------
+
+    /// <summary>Vérifie la présence du SDK .NET et retourne sa version, ou null.</summary>
+    public static string? DotnetVersion()
+    {
+        try
+        {
+            var startInfo = new ProcessStartInfo("dotnet", "--version")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+
+            using var process = Process.Start(startInfo);
+            if (process is null)
+                return null;
+
+            var version = process.StandardOutput.ReadToEnd().Trim();
+            process.WaitForExit(8000);
+            return process.ExitCode == 0 && version.Length > 0 ? version : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Compile une version client. Si <paramref name="projectRoot"/> n'est pas un
+    /// dépôt valide, les sources embarquées dans l'atelier sont utilisées.
+    /// </summary>
+    public static async Task<string> BuildAsync(
+        string? projectRoot,
+        IReadOnlyList<AdminItem> items,
+        string outputPath,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var embedded = false;
+        var root = projectRoot;
+
+        if (!LooksLikeSolution(root))
+        {
+            progress?.Report("Sources locales absentes : utilisation des sources embarquées dans SiriusAdmin.exe.");
+            root = ExtractEmbeddedSources(progress);
+            embedded = true;
+        }
+        else
+        {
+            progress?.Report($"Sources locales utilisées : {root}");
+        }
+
+        try
+        {
+            progress?.Report(string.Empty);
+            progress?.Report("=== Préparation des ressources embarquées ===");
+
+            var manifest = WriteAssets(root!, items);
+            progress?.Report($"{manifest.Items.Count} fiche(s) prête(s) dans {BundledDirectory(root!)}");
+
+            progress?.Report(string.Empty);
+            progress?.Report("=== Compilation du client ===");
+
+            return await PublishAsync(root!, outputPath, progress, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (embedded)
+            {
+                try
+                {
+                    Directory.Delete(root!, recursive: true);
+                }
+                catch
+                {
+                    // Le dossier temporaire sera nettoyé par Windows.
+                }
+            }
+        }
+    }
+
     /// <summary>Lance la publication single-file et retourne le chemin de l'exécutable produit.</summary>
     public static async Task<string> PublishAsync(
         string projectRoot,
@@ -106,7 +236,7 @@ public static class ClientBuilder
             "-o", Quote(publishDir));
 
         progress?.Report($"dotnet {arguments}");
-        progress?.Report("Publication en cours (compilation complète, 1 à 3 minutes)…");
+        progress?.Report("Publication en cours (compilation complète : 1 à 3 minutes la première fois)…");
 
         var startInfo = new ProcessStartInfo("dotnet", arguments)
         {
@@ -117,7 +247,7 @@ public static class ClientBuilder
             CreateNoWindow = true
         };
 
-        using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
+        using var process = new Process { StartInfo = startInfo };
 
         process.OutputDataReceived += (_, e) =>
         {
@@ -158,7 +288,7 @@ public static class ClientBuilder
         }
         catch
         {
-            // Le dossier temporaire sera nettoyé par Windows.
+            // Nettoyage best-effort.
         }
 
         return outputPath;
