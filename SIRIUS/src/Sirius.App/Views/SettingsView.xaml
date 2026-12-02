@@ -128,9 +128,14 @@
                         <TextBlock Text="{Binding EngineDescription}" FontSize="11" HorizontalAlignment="Right"
                                    Foreground="{StaticResource TextSecondaryBrush}" />
                     </Grid>
-                    <Grid Margin="0,0,0,16">
+                    <Grid Margin="0,0,0,10">
                         <TextBlock Text="Écoute réseau" Style="{StaticResource Caption}" FontSize="11" />
                         <TextBlock Text="{Binding ListenPortDescription}" FontSize="11" HorizontalAlignment="Right"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Grid>
+                    <Grid Margin="0,0,0,16">
+                        <TextBlock Text="Découverte de pairs" Style="{StaticResource Caption}" FontSize="11" />
+                        <TextBlock Text="{Binding DhtDescription}" FontSize="11" HorizontalAlignment="Right"
                                    Foreground="{StaticResource TextSecondaryBrush}" />
                     </Grid>
 

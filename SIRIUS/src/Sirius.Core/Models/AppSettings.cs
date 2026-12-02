@@ -103,6 +103,16 @@ public sealed class DownloadSnapshot
     public string SavePath { get; set; } = string.Empty;
     public string? CatalogItemId { get; set; }
     public string? InfoHash { get; set; }
+
+    /// <summary>Nombre de trackers annoncés par le .torrent.</summary>
+    public int TrackerTotal { get; set; }
+
+    /// <summary>Nombre de trackers qui répondent réellement.</summary>
+    public int TrackerOk { get; set; }
+
+    /// <summary>Résumé lisible de l'état des trackers (diagnostic des 0 pair).</summary>
+    public string? TrackerSummary { get; set; }
+
     public bool IsVerifying => State == DownloadState.Verifying;
 }
 

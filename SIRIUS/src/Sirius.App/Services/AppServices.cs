@@ -51,6 +51,9 @@ public sealed class AppServices : IAsyncDisposable
     {
         // 1. Configuration : chemins AppData et préférences persistées.
         progress.Report(new StartupProgress { Step = "Configuration", Percent = 14 });
+        AppLog.Write("configuration",
+            $"dossier={Settings.Current.DownloadDirectory} ; simultanés={Settings.Current.MaxConcurrentDownloads} ; " +
+            $"limite={Settings.Current.DownloadLimitKbps} Ko/s ; free={Settings.Current.FreeBandwidthPercent} %");
         Directory.CreateDirectory(Settings.Current.DownloadDirectory);
         AppPaths.EnsureCreated();
         await Task.Yield();

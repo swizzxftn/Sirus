@@ -29,6 +29,15 @@ Runs `46893644481`, `46894062638`, `46897092823` (polices + correction des libel
 
 Téléchargement : <https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0>
 
+### 2.3 Bugs constatés en exécution (2e capture) et corrigés
+
+| Symptôme observé | Cause réelle | Correction |
+|---|---|---|
+| « A hashcheck can only be performed when the manager is stopped. State: Paused » au clic sur **Vérifier** | `TorrentManager.HashCheckAsync` exige l'état **Stopped** (`Mode.CanHashCheck`) : `PauseAsync` place le gestionnaire en `Paused`, donc le hachage était refusé. | `VerifyAsync` appelle désormais `StopAsync` puis `HashCheckAsync(autoStart)`. |
+| Ligne bloquée en « Erreur » après un échec transitoire | `MapState` traitait `item.ErrorMessage` comme un état d'erreur permanent ; seul `ResumeAsync` l'effaçait. | Auto-guérison : le message est effacé dès que le gestionnaire atteint un état sain (Starting/Metadata/Downloading/Seeding/Hashing). |
+| Téléchargement à 0 pair / 0 source, sans explication | Aucune donnée sur les trackers n'était exposée : impossible de distinguer « torrent sans seeders », « tracker injoignable » ou « DHT muet ». | Nouveau diagnostic : résumé des trackers (total, répondants, première erreur) sous chaque ligne, état DHT dans Paramètres, bouton **Annoncer** (annonce forcée) et journal moteur dans `%APPDATA%\SIRIUS\logs`. |
+| Notification « Vérification des pièces » affichée après coup | L'annonce était émise après l'attente du hachage, qui dure plusieurs minutes sur un gros torrent. | Notification émise avant le hachage. |
+
 ### 2.2 Bugs constatés en exécution (capture utilisateur) et corrigés
 
 | Symptôme observé | Cause réelle | Correction |

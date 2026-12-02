@@ -28,6 +28,7 @@ public partial class App : Application
         AttachBindingLog();
 
         CommandErrors.Handler = OnCommandError;
+        Sirius.Torrenting.TorrentEngine.Log = message => AppLog.Write("moteur", message);
 
         AppPaths.EnsureCreated();
 

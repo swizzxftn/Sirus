@@ -222,9 +222,25 @@ public sealed class DownloadCoordinator : IDisposable
     public async Task VerifyAsync(Guid id)
     {
         var record = FindRecord(id);
+
+        // L'annonce est faite avant l'attente : un hachage de plusieurs
+        // centaines de gigaoctets dure plusieurs minutes.
+        _notifications.Info("Vérification des pièces",
+            record is null ? "Contrôle des données présentes." : $"{record.DisplayName} — contrôle des données présentes.");
+
         await _engine.VerifyAsync(id).ConfigureAwait(true);
-        if (record is not null)
-            _notifications.Info("Vérification des pièces", $"{record.DisplayName} — contrôle des données présentes.");
+    }
+
+    public async Task AnnounceAsync(Guid id)
+    {
+        var record = FindRecord(id);
+        var ok = await _engine.AnnounceAsync(id).ConfigureAwait(true);
+
+        _notifications.Info(
+            ok ? "Annonce envoyée" : "Annonce impossible",
+            ok
+                ? $"{record?.DisplayName ?? "Téléchargement"} — les trackers ont été contactés."
+                : "Aucun tracker n'a répondu. Le DHT et l'échange de pairs restent actifs.");
     }
 
     public async Task CancelAsync(Guid id, bool deleteData = false)
