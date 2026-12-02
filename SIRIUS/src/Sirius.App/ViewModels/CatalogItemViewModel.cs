@@ -25,13 +25,11 @@ public sealed class CatalogItemViewModel : ObservableObject
 
     public bool HasTorrentSource => Association is { IsValid: true };
 
-    public string SourceLabel => HasTorrentSource ? "Source BitTorrent associée" : "Démonstration — aucune source";
+    public string SourceLabel => HasTorrentSource ? "Source BitTorrent associée" : "Aucune source associée";
 
     public string SizeLabel => HasTorrentSource && Association?.SizeBytes is > 0
         ? ByteFormatter.Format(Association.SizeBytes.Value)
         : "—";
-
-    public string DemoLabel => IsDemo ? "DÉMONSTRATION" : string.Empty;
 
     public string ShortInfoHash
     {

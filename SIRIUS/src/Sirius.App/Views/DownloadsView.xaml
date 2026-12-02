@@ -24,7 +24,7 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Border Style="{StaticResource Pill}" Padding="14,7" Margin="0,0,12,0">
+                <Border Style="{StaticResource FlatPill}" Padding="14,8" Margin="0,0,12,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="↓" Foreground="{StaticResource SuccessBrush}" FontSize="11" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TotalSpeedText}" FontSize="11" Margin="5,0,12,0" />
@@ -33,9 +33,7 @@
                     </StackPanel>
                 </Border>
                 <Button Content="Nettoyer les terminés" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
-                        Margin="0,0,10,0" Command="{Binding ClearCompletedCommand}" />
-                <Button Content="Importer un .torrent" Style="{StaticResource PrimaryButton}" FontSize="12" Padding="18,10"
-                        Command="{Binding ImportTorrentCommand}" />
+                        Command="{Binding ClearCompletedCommand}" />
             </StackPanel>
         </Grid>
 
@@ -69,6 +67,10 @@
                                                 <TextBlock Text="{Binding SourcesText}" FontSize="10" Foreground="{StaticResource MutedBrush}"
                                                            VerticalAlignment="Center" Margin="10,0,0,0" />
                                             </StackPanel>
+                                            <TextBlock Text="{Binding TrackerSummary}" FontSize="9.5"
+                                                       Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0"
+                                                       TextTrimming="CharacterEllipsis" MaxWidth="520"
+                                                       HorizontalAlignment="Left" />
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1" HorizontalAlignment="Right">
@@ -105,7 +107,9 @@
                                                     Command="{Binding ResumeCommand}"
                                                     Visibility="{Binding CanResume, Converter={StaticResource BoolToVis}}" />
                                             <Button Content="Vérifier" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
-                                                    Margin="8,0,0,0" Command="{Binding VerifyCommand}" />
+                                                    Margin="8,0,0,0" Command="{Binding VerifyCommand}" ToolTip="Relance le hachage des pièces présentes sur le disque" />
+                                            <Button Content="Annoncer" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
+                                                    Margin="8,0,0,0" Command="{Binding AnnounceCommand}" ToolTip="Force une annonce vers les trackers" />
                                             <Button Content="Dossier" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
                                                     Margin="8,0,0,0" Command="{Binding OpenFolderCommand}" />
                                             <Button Content="Annuler" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
@@ -126,11 +130,9 @@
                                HorizontalAlignment="Center" Margin="0,4,0,0" />
                         <TextBlock Text="Aucun téléchargement actif" FontSize="16" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" Margin="0,12,0,0" />
-                        <TextBlock Text="Importez un fichier .torrent dont la distribution est autorisée pour démarrer un téléchargement réel et vérifié."
-                                   Style="{StaticResource Caption}" MaxWidth="420" TextAlignment="Center"
+                        <TextBlock Text="Ouvrez Grand Theft Auto VI depuis l'accueil, associez-y un fichier .torrent ou un lien magnet autorisé, puis lancez INSTALLER : le moteur embarqué s'occupe du reste."
+                                   Style="{StaticResource Caption}" MaxWidth="440" TextAlignment="Center"
                                    HorizontalAlignment="Center" Margin="0,8,0,0" />
-                        <Button Content="Importer un .torrent" Style="{StaticResource PrimaryButton}"
-                                HorizontalAlignment="Center" Margin="0,20,0,0" Command="{Binding ImportTorrentCommand}" />
                     </StackPanel>
                 </Border>
             </StackPanel>

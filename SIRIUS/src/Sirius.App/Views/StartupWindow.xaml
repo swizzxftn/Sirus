@@ -52,7 +52,7 @@
                     <TextBlock x:Name="TitleText"
                                Text="S I R I U S"
                                FontFamily="{StaticResource DisplayFont}"
-                               FontSize="32"
+                               FontSize="30"
                                Foreground="{StaticResource ChromeGradient}"
                                HorizontalAlignment="Center"
                                Margin="0,4,0,0" />

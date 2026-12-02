@@ -18,6 +18,19 @@ L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque l
 
 > **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
 
+## 1 bis. SIRIUS Admin — composer sa propre version client
+
+`Sirius.Admin` est une seconde application (WPF, `src/Sirius.Admin`) qui sert d'atelier :
+
+1. vérifiez la présence du SDK .NET (l'atelier le détecte) ;
+2. ajoutez une ou plusieurs fiches (titre, catégorie, description) ;
+3. choisissez pour chacune un **fichier `.torrent`** et un **visuel** ;
+4. cliquez sur **Compiler la version client**.
+
+**Les sources du client sont embarquées dans `SiriusAdmin.exe`** : aucun dépôt à cloner, il suffit du SDK .NET 8+ sur la machine. L'atelier les extrait dans un dossier temporaire, y écrit `src/Sirius.App/Assets/Bundled/` (manifeste `catalog.json`, visuels, `.torrent`), puis lance `dotnet publish` : le résultat est un **`Sirius.exe` unique** dans lequel ces fichiers sont embarqués en ressources WPF. Au démarrage, le client lit le manifeste, recopie le `.torrent` dans `%APPDATA%\SIRIUS\torrents` et associe la source : le bouton **INSTALLER** de la fiche lance directement un téléchargement réel.
+
+Sans exécutable produit par l'atelier, le client conserve son catalogue par défaut (une fiche unique). Prérequis : SDK .NET 8 ou supérieur ; si vous avez cloné le dépôt, le champ « Sources » permet d'utiliser votre copie locale à la place des sources embarquées. `SiriusAdmin.exe` est publié avec la release.
+
 ## 2. Construire l'exécutable
 
 Depuis `SIRIUS/`, sur Windows :
@@ -90,7 +103,7 @@ SIRIUS/
 - Fenêtre **1150 × 760**, minimum **950 × 650**, centrée, redimensionnable, barre de titre personnalisée, coins arrondis, ombre.
 - Thème noir profond avec halo froid, grille technique discrète et filet lumineux sous la barre titre.
 - **Boutons transparents à contour blanc**, halo bleu froid au survol, libellés toujours lisibles (aucun aplat blanc).
-- Typographie **futuriste embarquée** : *Sirius Display* (famille d'affichage large et grasse dérivée d'Archivo, graisses 700 et 900) pour la marque et les titres, *Rajdhani* pour le texte d'interface — licence SIL OFL 1.1, aucune installation requise sur la machine cible.
+- Typographie **premium embarquée** : *Sora* (Bold / SemiBold) pour la marque et les titres, *Manrope* (Regular / Medium / Bold) pour le texte d'interface — licence SIL OFL 1.1, aucune installation requise sur la machine cible.
 - **Logo 3D réel** : étoile à huit branches biseautée, anneau orbital et cœur stellaire générés en `MeshGeometry3D`, matière chromée (diffuse + spéculaire + émissive), éclairage directionnel animé.
 - Entrée du logo **horizontale de droite à gauche** avec rotation 3D (`Rotation3DY` 82° → 0°), décélération (Quartic/Quintic ease-out) et stabilisation (micro-oscillation puis repos), puis mouvement résiduel et reflets évolutifs.
 - Séquence de démarrage réelle : fond noir, entrée du logo, titre, slogan, progression et libellés d'étapes correspondant à l'initialisation effective (configuration, interface, moteur, restauration, accueil). Aucun délai artificiel : l'attente correspond à la fin réelle de l'animation d'entrée.
@@ -98,6 +111,7 @@ SIRIUS/
 - Pages : **Accueil, Téléchargements, Bibliothèque, Compte, Paramètres, À propos**. Aucune navigation inférieure.
 - Cartes verticales arrondies avec animation de profondeur au survol ; surcouche de détail occupant ~85 % de la zone principale, avec expansion animée.
 - Notifications animées : démarrage, fin, pause, erreur, espace disque insuffisant, vérification terminée.
+- **Diagnostic réseau visible** : sous chaque téléchargement, l'état réel des trackers (combien répondent, première erreur), l'état du DHT dans les préférences et un bouton **Annoncer** pour forcer une annonce. Un transfert à 0 pair n'est plus une boîte noire.
 - Illustrations vectorielles réelles (orbites, flèche de téléchargement, cartes vérifiées) dans les états vides : aucune image externe, aucun espace réservé.
 - **Journal local** : chaque anomalie est écrite dans `%APPDATA%\SIRIUS\logs\sirius-AAAAAMMJJ.log` (et les erreurs de liaison WPF dans `binding-errors.log`). Une seule boîte de dialogue en cas d'erreur fatale, puis fermeture propre — plus de cascade de fenêtres.
 
@@ -138,7 +152,7 @@ Rien n'est écrit dans le dossier d'installation.
 
 ## 5. Catalogue de démonstration
 
-Les six cartes du catalogue sont des **démonstrations visuelles** : elles ne contiennent ni média ni torrent. Elles portent le badge `DÉMO` et ne sont jamais présentées comme des téléchargements.
+Le catalogue ne contient qu'une seule fiche, **Grand Theft Auto VI**, affichée à l'identique dans « À la une » et dans « Catalogue ». SIRIUS ne fournit **aucun média** : la fiche s'ouvre sur une synthèse (visuel, description, destination) et propose « Associer » pour lier un fichier `.torrent` ou un lien magnet dont la distribution est autorisée ; « INSTALLER » lance alors un téléchargement réel exécuté par le moteur embarqué. Une version compilée avec SIRIUS Admin peut embarquer ses propres fiches et leurs `.torrent`.
 
 Le bouton **INSTALLER** n'est actif que lorsqu'un fichier `.torrent` (ou un magnet) a été associé à la carte via **« Associer un .torrent »**. Le téléchargement lancé est alors celui de la source réelle fournie par l'utilisateur.
 

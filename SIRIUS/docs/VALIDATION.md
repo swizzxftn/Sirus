@@ -29,6 +29,34 @@ Runs `46893644481`, `46894062638`, `46897092823` (polices + correction des libel
 
 Téléchargement : <https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0>
 
+### 2.5 Atelier SIRIUS Admin et nettoyage de l'interface
+
+| Élément | Mise en œuvre |
+|---|---|
+| Nouveau projet `Sirius.Admin` (WPF, net8.0-windows) | Atelier : liste de fiches, champs titre/catégorie/description, sélecteurs `.torrent` et visuel, choix de la sortie, journal en direct. |
+| Fichiers embarqués dans l'exécutable | L'atelier écrit `src/Sirius.App/Assets/Bundled/` (manifeste + fichiers) puis publie le client en single-file ; les ressources sont incluses via `<Resource Include="Assets\Bundled\**\*" />`. |
+| Atelier autonome | Les sources des projets `Sirius.App`, `Sirius.Core` et `Sirius.Torrent` sont embarquées dans `SiriusAdmin.exe` (`EmbeddedResource` avec `LogicalName` `sirius-src/…`) ; sans dépôt local, l'atelier les extrait, compile, puis nettoie le dossier temporaire. |
+| Lecture côté client | `BundledCatalog.TryLoad` lit `Assets/Bundled/catalog.json` via `Application.GetResourceStream`, extrait le `.torrent` dans `%APPDATA%\SIRIUS\torrents` et l'associe à la fiche (INSTALLER fonctionne sans manipulation). |
+| Badge `DÉMO` | Supprimé de la carte et de la fiche ; libellés « Démonstration — aucune source » remplacés par « Aucune source associée ». |
+| Indicateurs de débit | Nouveau style `FlatPill` (sans contour, même rayon et même fond que les boutons voisins), appliqué au débit des téléchargements et au statut du moteur. |
+| Vérification | `dotnet build SIRIUS.sln` compile désormais aussi `Sirius.Admin` ; un test xunit vérifie qu'un catalogue embarqué remplace bien le catalogue par défaut. |
+
+### 2.4 Évolutions de présentation (3e retour utilisateur)
+
+- Bouton « Importer un .torrent » retiré de l'accueil, de l'en-tête des téléchargements et de l'état vide : le parcours passe désormais par la fiche du catalogue (Associer puis INSTALLER).
+- Catalogue réduit à une seule fiche, « Grand Theft Auto VI », réutilisée telle quelle dans « À la une » et « Catalogue ».
+- Visuel de la fiche : **key art officiel fourni par l'utilisateur** (`Assets/Covers/gta-vi.jpg`, 520 × 924, redimensionné depuis l'original 1080 × 1920, aucune image générée). Ce visuel est la propriété de Rockstar Games : il n'est pas couvert par la licence du projet et doit être remplacé avant toute diffusion publique.
+- Typographie remplacée : **Sora** (titres, marque) et **Manrope** (interface) remplacent les polices précédentes ; fichiers statiques instanciés depuis les sources variables Google Fonts, licences OFL conservées.
+
+### 2.3 Bugs constatés en exécution (2e capture) et corrigés
+
+| Symptôme observé | Cause réelle | Correction |
+|---|---|---|
+| « A hashcheck can only be performed when the manager is stopped. State: Paused » au clic sur **Vérifier** | `TorrentManager.HashCheckAsync` exige l'état **Stopped** (`Mode.CanHashCheck`) : `PauseAsync` place le gestionnaire en `Paused`, donc le hachage était refusé. | `VerifyAsync` appelle désormais `StopAsync` puis `HashCheckAsync(autoStart)`. |
+| Ligne bloquée en « Erreur » après un échec transitoire | `MapState` traitait `item.ErrorMessage` comme un état d'erreur permanent ; seul `ResumeAsync` l'effaçait. | Auto-guérison : le message est effacé dès que le gestionnaire atteint un état sain (Starting/Metadata/Downloading/Seeding/Hashing). |
+| Téléchargement à 0 pair / 0 source, sans explication | Aucune donnée sur les trackers n'était exposée : impossible de distinguer « torrent sans seeders », « tracker injoignable » ou « DHT muet ». | Nouveau diagnostic : résumé des trackers (total, répondants, première erreur) sous chaque ligne, état DHT dans Paramètres, bouton **Annoncer** (annonce forcée) et journal moteur dans `%APPDATA%\SIRIUS\logs`. |
+| Notification « Vérification des pièces » affichée après coup | L'annonce était émise après l'attente du hachage, qui dure plusieurs minutes sur un gros torrent. | Notification émise avant le hachage. |
+
 ### 2.2 Bugs constatés en exécution (capture utilisateur) et corrigés
 
 | Symptôme observé | Cause réelle | Correction |

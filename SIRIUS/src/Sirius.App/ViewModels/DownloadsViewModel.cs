@@ -22,6 +22,7 @@ public sealed class DownloadRowViewModel : ObservableObject
         ResumeCommand = new AsyncRelayCommand(() => _owner.ResumeAsync(this));
         CancelCommand = new AsyncRelayCommand(() => _owner.CancelAsync(this));
         VerifyCommand = new AsyncRelayCommand(() => _owner.VerifyAsync(this));
+        AnnounceCommand = new AsyncRelayCommand(() => _owner.AnnounceAsync(this));
         OpenFolderCommand = new RelayCommand(() => _owner.OpenFolder(this));
 
         Id = snapshot.Id;
@@ -40,11 +41,15 @@ public sealed class DownloadRowViewModel : ObservableObject
     private int _seeds;
     private DownloadState _state;
     private string? _error;
+    private string? _trackerSummary;
 
     public string Name { get => _name; private set => SetProperty(ref _name, value); }
     public double Progress { get => _progress; private set => SetProperty(ref _progress, value); }
     public DownloadState State { get => _state; private set { if (SetProperty(ref _state, value)) OnPropertyChanged(nameof(StateLabel)); } }
     public string? ErrorMessage { get => _error; private set => SetProperty(ref _error, value); }
+
+    /// <summary>Résumé de l'état des trackers : explique un blocage à 0 pair.</summary>
+    public string? TrackerSummary { get => _trackerSummary; private set => SetProperty(ref _trackerSummary, value); }
     public int Peers { get => _peers; private set => SetProperty(ref _peers, value); }
     public int Seeds { get => _seeds; private set => SetProperty(ref _seeds, value); }
 
@@ -107,6 +112,7 @@ public sealed class DownloadRowViewModel : ObservableObject
         Seeds = snapshot.Seeds;
         Eta = snapshot.Eta;
         ErrorMessage = snapshot.ErrorMessage;
+        TrackerSummary = snapshot.TrackerSummary;
         State = snapshot.State;
 
         OnPropertyChanged(nameof(SourcesText));
@@ -124,6 +130,7 @@ public sealed class DownloadRowViewModel : ObservableObject
     public ICommand ResumeCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand VerifyCommand { get; }
+    public ICommand AnnounceCommand { get; }
     public ICommand OpenFolderCommand { get; }
 }
 
@@ -257,6 +264,8 @@ public sealed class DownloadsViewModel : ObservableObject
     public Task CancelAsync(DownloadRowViewModel row) => _services.Coordinator.CancelAsync(row.Id);
 
     public Task VerifyAsync(DownloadRowViewModel row) => _services.Coordinator.VerifyAsync(row.Id);
+
+    public Task AnnounceAsync(DownloadRowViewModel row) => _services.Coordinator.AnnounceAsync(row.Id);
 
     public void OpenFolder(DownloadRowViewModel row)
     {

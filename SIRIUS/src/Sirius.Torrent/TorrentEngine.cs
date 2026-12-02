@@ -1,5 +1,6 @@
 using MonoTorrent;
 using MonoTorrent.Client;
+using MonoTorrent.Trackers;
 using Sirius.Core.Configuration;
 using Sirius.Core.Models;
 using Sirius.Core.Services;
@@ -22,6 +23,24 @@ namespace Sirius.Torrenting
         private int _downloadLimitBytesPerSecond;
         private int _uploadLimitBytesPerSecond;
         private bool _disposed;
+
+        /// <summary>
+        /// Journal du moteur (branché par l'application sur le fichier de log).
+        /// Permet d'expliquer a posteriori pourquoi un transfert ne démarre pas.
+        /// </summary>
+        public static Action<string>? Log { get; set; }
+
+        private static void Trace(string message)
+        {
+            try
+            {
+                Log?.Invoke(message);
+            }
+            catch
+            {
+                // Le journal ne doit jamais perturber le moteur.
+            }
+        }
 
         public bool IsReady { get; private set; }
         public string? InitializationError { get; private set; }
@@ -60,6 +79,7 @@ namespace Sirius.Torrenting
                 EngineDescription = $"MonoTorrent {version} (moteur embarqué)";
                 IsReady = true;
                 InitializationError = null;
+                Trace($"moteur initialisé ({EngineDescription}), écoute {GetListenPort()}, DHT {GetDhtDescription()}");
 
                 _tickTimer = new Timer(_ => Poll(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
             }
@@ -68,6 +88,7 @@ namespace Sirius.Torrenting
                 InitializationError = ex.Message;
                 EngineDescription = "MonoTorrent (indisponible)";
                 IsReady = false;
+                Trace($"échec d'initialisation : {ex}");
             }
 
             await Task.CompletedTask;
@@ -148,11 +169,17 @@ namespace Sirius.Torrenting
                 try
                 {
                     await manager.StartAsync().ConfigureAwait(false);
+                    Trace($"démarrage « {manager.Name} » vers {request.SavePath}");
                 }
                 catch (Exception ex)
                 {
                     item.ErrorMessage = ex.Message;
+                    Trace($"échec du démarrage de « {manager.Name} » : {ex.Message}");
                 }
+            }
+            else
+            {
+                Trace($"« {manager.Name} » mis en file d'attente (emplacement actif indisponible)");
             }
 
             return CreateSnapshot(item);
@@ -189,15 +216,22 @@ namespace Sirius.Torrenting
             try
             {
                 await item.Manager.StartAsync().ConfigureAwait(false);
+                Trace($"reprise de « {item.Manager.Name} »");
             }
             catch (Exception ex)
             {
                 item.ErrorMessage = ex.Message;
+                Trace($"échec de la reprise de « {item.Manager.Name} » : {ex.Message}");
             }
 
         }
 
-        /// <summary>Relance une vérification complète des pièces déjà présentes sur le disque.</summary>
+        /// <summary>
+        /// Relance une vérification complète des pièces déjà présentes sur le disque.
+        /// MonoTorrent n'autorise le hachage que lorsque le gestionnaire est
+        /// <b>arrêté</b> (état « Stopped ») : une simple pause lève
+        /// « A hashcheck can only be performed when the manager is stopped ».
+        /// </summary>
         public async Task VerifyAsync(Guid id)
         {
             var item = Find(id);
@@ -206,14 +240,45 @@ namespace Sirius.Torrenting
 
             try
             {
-                if (item.Manager.State is not TorrentState.Paused and not TorrentState.Stopped)
-                    await item.Manager.PauseAsync().ConfigureAwait(false);
+                item.ErrorMessage = null;
+                item.ErrorRaised = false;
 
-                await item.Manager.HashCheckAsync(item.Request.AutoStart && !item.PausedByUser).ConfigureAwait(false);
+                if (item.Manager.State != TorrentState.Stopped)
+                    await item.Manager.StopAsync(TimeSpan.FromSeconds(6)).ConfigureAwait(false);
+
+                // La reprise est demandée au moteur lui-même : il relance le
+                // torrent dès que le hachage est terminé.
+                Trace($"vérification des pièces de « {item.Manager.Name} » (état {item.Manager.State})");
+
+                await item.Manager
+                    .HashCheckAsync(autoStart: item.Request.AutoStart && !item.PausedByUser)
+                    .ConfigureAwait(false);
             }
             catch (Exception ex)
             {
                 item.ErrorMessage = ex.Message;
+                Trace($"échec de la vérification de « {item.Manager.Name} » : {ex.Message}");
+            }
+        }
+
+        /// <summary>Force une annonce vers tous les trackers du torrent.</summary>
+        public async Task<bool> AnnounceAsync(Guid id)
+        {
+            var item = Find(id);
+            if (item is null)
+                return false;
+
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                await item.Manager.TrackerManager.AnnounceAsync(TorrentEvent.None, timeout.Token);
+                Trace($"annonce forcée pour « {item.Manager.Name} » : {ReadTrackers(item.Manager).Summary}");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                item.ErrorMessage = ex.Message;
+                return false;
             }
         }
 
@@ -356,6 +421,31 @@ namespace Sirius.Torrenting
             }.ToSettings();
         }
 
+        public string GetDhtDescription()
+        {
+            try
+            {
+                var dht = _engine?.Dht;
+                if (dht is null)
+                    return "DHT : indisponible";
+
+                return $"DHT : {TranslateDhtState(dht.State.ToString())} — {dht.NodeCount} nœud(s)";
+            }
+            catch
+            {
+                return "DHT : indisponible";
+            }
+        }
+
+        private static string TranslateDhtState(string state) => state switch
+        {
+            "Initialising" => "initialisation",
+            "Bootstrap" => "amorçage",
+            "Ready" => "actif",
+            "Inactive" => "inactif",
+            _ => state
+        };
+
         private int GetListenPort()
         {
             try
@@ -436,9 +526,19 @@ namespace Sirius.Torrenting
                 // Le torrent peut être en cours d'initialisation.
             }
 
+            // Auto-guérison : dès que le gestionnaire est réellement actif, les
+            // messages d'erreur précédents sont effacés (sinon une ancienne
+            // erreur figeait la ligne en « Erreur » pour toute la session).
+            if (manager.Error is null && manager.State is TorrentState.Downloading
+                or TorrentState.Seeding or TorrentState.Metadata or TorrentState.Hashing)
+            {
+                item.ErrorMessage = null;
+            }
+
             var downloaded = total > 0 ? (long)Math.Round(total * Math.Clamp(progress, 0, 100) / 100.0) : 0;
             var rate = SafeRate(manager);
             var state = MapState(item, progress);
+            var trackers = ReadTrackers(manager);
 
             TimeSpan? eta = null;
             if (state == DownloadState.Downloading && rate > 0 && total > downloaded)
@@ -465,7 +565,10 @@ namespace Sirius.Torrenting
                 ErrorMessage = error,
                 SavePath = manager.SavePath,
                 CatalogItemId = item.Request.CatalogItemId,
-                InfoHash = SafeInfoHash(manager)
+                InfoHash = SafeInfoHash(manager),
+                TrackerTotal = trackers.Total,
+                TrackerOk = trackers.Ok,
+                TrackerSummary = trackers.Summary
             };
         }
 
@@ -498,6 +601,47 @@ namespace Sirius.Torrenting
                 default:
                     return DownloadState.Queued;
             }
+        }
+
+        /// <summary>
+        /// Résume l'état réel des trackers : nombre total, nombre répondant et
+        /// premier message d'échec. C'est l'information qui explique un
+        /// téléchargement bloqué à 0 pair.
+        /// </summary>
+        private static (int Total, int Ok, string? Summary) ReadTrackers(TorrentManager manager)
+        {
+            try
+            {
+                var trackers = manager.TrackerManager?.Tiers?.SelectMany(t => t.Trackers).ToList();
+                if (trackers is null || trackers.Count == 0)
+                    return (0, 0, "Aucun tracker : découverte par DHT et échange de pairs uniquement.");
+
+                var ok = trackers.Count(t => t.Status == TrackerState.Ok);
+                var failing = trackers.FirstOrDefault(t => t.Status is TrackerState.Offline or TrackerState.InvalidResponse);
+                var summary = failing is null
+                    ? $"{trackers.Count} tracker(s) — {ok} répondent."
+                    : $"{trackers.Count} tracker(s) — {ok} répondent, échec : {ExplainTracker(failing)}";
+
+                return (trackers.Count, ok, summary);
+            }
+            catch
+            {
+                return (0, 0, null);
+            }
+        }
+
+        private static string ExplainTracker(ITracker tracker)
+        {
+            var message = !string.IsNullOrWhiteSpace(tracker.FailureMessage)
+                ? tracker.FailureMessage
+                : !string.IsNullOrWhiteSpace(tracker.WarningMessage)
+                    ? tracker.WarningMessage
+                    : tracker.Status.ToString();
+
+            if (message.Length > 90)
+                message = message[..90] + "…";
+
+            return $"{tracker.Uri?.Host ?? "tracker"} ({message})";
         }
 
         private static long SafeRate(TorrentManager manager)

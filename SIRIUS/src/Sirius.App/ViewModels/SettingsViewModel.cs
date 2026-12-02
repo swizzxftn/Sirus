@@ -173,12 +173,15 @@ public sealed class SettingsViewModel : ObservableObject
 
     public string ListenPortDescription => _services.Engine.GetListenPortDescription();
 
+    public string DhtDescription => _services.Engine.GetDhtDescription();
+
     public void RefreshStorage()
     {
         CacheSizeText = ByteFormatter.Format(_services.Storage.GetCacheSizeBytes());
         OnPropertyChanged(nameof(StorageRoot));
         OnPropertyChanged(nameof(EngineDescription));
         OnPropertyChanged(nameof(ListenPortDescription));
+        OnPropertyChanged(nameof(DhtDescription));
         OnPropertyChanged(nameof(DownloadLimitHelp));
         OnPropertyChanged(nameof(FreeAllowanceHelp));
     }

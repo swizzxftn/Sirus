@@ -15,7 +15,7 @@
         SnapsToDevicePixels="True"
         UseLayoutRounding="True"
         FontFamily="{StaticResource TextFont}"
-        FontSize="15"
+        FontSize="13.5"
         Foreground="{StaticResource TextPrimaryBrush}">
 
     <shell:WindowChrome.WindowChrome>
@@ -95,7 +95,7 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                     <controls:SiriusLogo3D x:Name="TopLogo" Width="32" Height="32" IsCompact="True" />
-                    <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="12"
+                    <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="11.5"
                                VerticalAlignment="Center" Margin="8,0,0,0" />
                 </StackPanel>
 
@@ -105,7 +105,7 @@
                     <TextBlock Text="↑" Foreground="#FF9FB4FF" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
                     <TextBlock Text="{Binding UploadSpeedText}" Style="{StaticResource CaptionText}" Width="66" Margin="4,0,0,0" />
 
-                    <Border Style="{StaticResource Pill}" Padding="9,3" Margin="10,0,0,0">
+                    <Border Style="{StaticResource FlatPill}" Padding="11,5" Margin="10,0,0,0">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding EngineStatusText}" FontSize="9" Margin="6,0,0,0"
@@ -162,7 +162,7 @@
                         <StackPanel Orientation="Horizontal" Margin="4,4,0,26">
                             <controls:SiriusLogo3D Width="46" Height="46" IsCompact="True" />
                             <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
-                                <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="17" />
+                                <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="16" />
                                 <TextBlock Text="Your downloads. Your universe." Style="{StaticResource Caption}" FontSize="10" />
                             </StackPanel>
                         </StackPanel>

@@ -32,10 +32,14 @@ public sealed class AppServices : IAsyncDisposable
         AppPaths.EnsureCreated();
 
         Settings = new SettingsService();
-        Catalog = new CatalogService();
+
+        // Le catalogue est construit après les liens : les fiches embarquées par
+        // SIRIUS Admin amènent leur propre fichier .torrent déjà associé.
+        CatalogLinks = new CatalogLinkService();
+        Catalog = new CatalogService(BundledCatalog.TryLoad(CatalogLinks));
+
         Library = new LibraryService();
         Downloads = new DownloadsRepository();
-        CatalogLinks = new CatalogLinkService();
         Recent = new RecentService();
         Storage = new StorageService();
         Account = new AccountService();
@@ -51,6 +55,9 @@ public sealed class AppServices : IAsyncDisposable
     {
         // 1. Configuration : chemins AppData et préférences persistées.
         progress.Report(new StartupProgress { Step = "Configuration", Percent = 14 });
+        AppLog.Write("configuration",
+            $"dossier={Settings.Current.DownloadDirectory} ; simultanés={Settings.Current.MaxConcurrentDownloads} ; " +
+            $"limite={Settings.Current.DownloadLimitKbps} Ko/s ; free={Settings.Current.FreeBandwidthPercent} %");
         Directory.CreateDirectory(Settings.Current.DownloadDirectory);
         AppPaths.EnsureCreated();
         await Task.Yield();
@@ -81,12 +88,7 @@ public sealed class AppServices : IAsyncDisposable
     {
         var assets = new[]
         {
-            "pack://application:,,,/Assets/Covers/nebula.jpg",
-            "pack://application:,,,/Assets/Covers/atlas.jpg",
-            "pack://application:,,,/Assets/Covers/lyra.jpg",
-            "pack://application:,,,/Assets/Covers/vega.jpg",
-            "pack://application:,,,/Assets/Covers/nova.jpg",
-            "pack://application:,,,/Assets/Covers/pulsar.jpg"
+            "pack://application:,,,/Assets/Covers/gta-vi.jpg"
         };
 
         foreach (var uri in assets)

@@ -30,10 +30,6 @@
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
-                            <Border Style="{StaticResource Pill}" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                    Margin="10" Padding="8,2" Visibility="{Binding IsDemo, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="DÉMO" FontSize="8.5" FontWeight="SemiBold" Foreground="#FFD8DCE8" />
-                            </Border>
                         </Grid>
                     </Border>
 
@@ -73,7 +69,8 @@
                                    TextWrapping="Wrap" MaxWidth="600" Margin="0,12,0,0" LineHeight="21" />
 
                         <StackPanel Orientation="Horizontal" Margin="0,22,0,0">
-                            <Button Content="Importer un .torrent" Style="{StaticResource PrimaryButton}" Command="{Binding ImportTorrentCommand}" />
+                            <Button Content="Découvrir Grand Theft Auto VI" Style="{StaticResource PrimaryButton}"
+                                    Command="{Binding OpenItemCommand}" CommandParameter="gta-vi" />
                             <Button Content="Voir les téléchargements" Style="{StaticResource GhostButton}" Margin="12,0,0,0"
                                     Command="{Binding NavigateCommand}" CommandParameter="downloads" />
                         </StackPanel>
@@ -100,7 +97,7 @@
             <!-- À la une -->
             <Grid Margin="0,0,0,12">
                 <TextBlock Text="À la une" Style="{StaticResource SectionTitle}" />
-                <TextBlock Text="Sélection de démonstration" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <TextBlock Text="Sélection SIRIUS" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>
 
             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,12">
@@ -111,7 +108,7 @@
             <!-- Catalogue -->
             <Grid Margin="0,10,0,12">
                 <TextBlock Text="Catalogue" Style="{StaticResource SectionTitle}" />
-                <TextBlock Text="Cartes de démonstration — aucun média n'est fourni" Style="{StaticResource Caption}"
+                <TextBlock Text="Aucun média fourni — associez une source autorisée" Style="{StaticResource Caption}"
                            HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>
 

@@ -28,7 +28,7 @@ public sealed class DetailViewModel : ObservableObject
             if (association is null || !association.IsValid)
             {
                 _services.Notifications.Warning("Aucune source associée",
-                    "Cet élément du catalogue est une démonstration. Associez un fichier .torrent ou un lien magnet dont la distribution est autorisée pour lancer un téléchargement réel.");
+                    "Associez un fichier .torrent ou un lien magnet dont la distribution est autorisée pour lancer un téléchargement réel.");
                 return;
             }
 
@@ -118,7 +118,6 @@ public sealed class DetailViewModel : ObservableObject
                 OnPropertyChanged(nameof(SourceDetail));
                 OnPropertyChanged(nameof(Destination));
                 OnPropertyChanged(nameof(InstallLabel));
-                OnPropertyChanged(nameof(DemoNotice));
             }
         }
     }
@@ -134,7 +133,7 @@ public sealed class DetailViewModel : ObservableObject
 
     public bool HasSource => Item?.HasTorrentSource == true;
 
-    public string SourceStatus => HasSource ? "Source BitTorrent associée" : "Démonstration — aucune source";
+    public string SourceStatus => HasSource ? "Source BitTorrent associée" : "Aucune source associée";
 
     public string SourceDetail => Item?.Association is { } association
         ? string.IsNullOrWhiteSpace(association.TorrentFilePath)
@@ -146,9 +145,6 @@ public sealed class DetailViewModel : ObservableObject
 
     public string InstallLabel => HasSource ? "INSTALLER" : "INSTALLER (source requise)";
 
-    public string DemoNotice => Item?.IsDemo == true
-        ? "Carte de démonstration : aucun média n'est fourni par SIRIUS."
-        : string.Empty;
 
     public ICommand BackCommand { get; }
     public ICommand InstallCommand { get; }
