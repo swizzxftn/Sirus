@@ -1,4 +1,5 @@
-<img width="977" height="617" alt="image" src="https://github.com/user-attachments/assets/3509e40b-6653-4889-918a-06f7a8eea6ab" />
+<img width="977" height="617" alt="image" src="https://github.com/user-attachments/assets/147dbc02-c7d2-447b-8103-6c3501a741bb" />
+
 # SIRIUS
 
 \<p align="center">   \<strong>Your downloads. Your universe.\</strong>   \<br/>   A native Windows BitTorrent application. \</p>
