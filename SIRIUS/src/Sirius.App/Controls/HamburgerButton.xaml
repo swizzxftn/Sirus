@@ -1,8 +1,10 @@
 <UserControl x:Class="Sirius.App.Controls.HamburgerButton"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
              Background="Transparent">
     <Button x:Name="Host" Width="42" Height="42" Style="{StaticResource IconButton}"
+            shell:WindowChrome.IsHitTestVisibleInChrome="True"
             Click="Host_Click" ToolTip="Menu" Background="#0BFFFFFF">
         <Grid Width="20" Height="14">
             <Border x:Name="Line1" Height="1.8" CornerRadius="1" Background="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
