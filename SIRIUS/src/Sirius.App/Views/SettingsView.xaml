@@ -35,6 +35,16 @@
                     </Grid>
 
                     <Grid Margin="0,20,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Débit maximal (sans limite)" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="Supprime la limite Sirius Free et le plafond d'envoi : le moteur prend toute la bande passante. La vitesse réelle dépend ensuite des sources du torrent."
+                                       Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding TurboMode, Mode=TwoWay}"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Grid Margin="0,20,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="16" />

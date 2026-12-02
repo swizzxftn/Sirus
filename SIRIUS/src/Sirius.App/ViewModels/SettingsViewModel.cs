@@ -215,6 +215,25 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Supprime toute limite Sirius et tout plafond d'envoi.</summary>
+    public bool TurboMode
+    {
+        get => _services.Settings.Current.TurboMode;
+        set
+        {
+            if (value == TurboMode)
+                return;
+
+            _services.Settings.Update(s => s.TurboMode = value);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DownloadLimitHelp));
+            _services.Notifications.Info(
+                value ? "Débit maximal activé" : "Débit maximal désactivé",
+                value ? "Aucune limite appliquée : le moteur utilise toute la bande passante disponible."
+                      : "Les limites du mode Sirius Free sont de nouveau appliquées.");
+        }
+    }
+
     public bool StartWithWindows
     {
         get => _services.Settings.Current.StartWithWindows;

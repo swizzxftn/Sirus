@@ -55,6 +55,12 @@ Précisions utiles :
 - le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que celui produit par SIRIUS Admin) — dans ce cas, la clé n'est pas nécessaire ;
 - `size_bytes` est facultatif : il sert à afficher la taille avant le téléchargement.
 
+## 1 quater. Débit maximal
+
+**Paramètres → Téléchargements → Débit maximal (sans limite)** supprime la limite Sirius Free et le plafond d'envoi, et pousse le moteur à 500 connexions (250 par torrent), 60 connexions semi-ouvertes, 16 slots d'envoi et 64 Mo de cache disque.
+
+Au-delà de ces réglages, la vitesse dépend de trois choses hors de l'application : le nombre de sources réellement connectables sur le torrent, la redirection du port d'écoute sur le routeur (UPnP activé = plus de pairs entrants, donc plus vite) et votre ligne. Le mode débit maximal ne crée pas de sources.
+
 ## 2. Construire l'exécutable
 
 Depuis `SIRIUS/`, sur Windows :

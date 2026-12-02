@@ -43,6 +43,9 @@ public sealed class AppSettings
     public bool ReducedAnimations { get; set; }
     public bool HasSeenWelcome { get; set; }
 
+    /// <summary>Mode débit maximal : aucune limite Sirius, aucun plafond d'envoi.</summary>
+    public bool TurboMode { get; set; }
+
     /// <summary>Catalogue servi par Supabase (ou tout hébergement HTTPS).</summary>
     public bool RemoteCatalogEnabled { get; set; } = true;
     public string RemoteCatalogUrl { get; set; } = SiriusCloud.Url;
