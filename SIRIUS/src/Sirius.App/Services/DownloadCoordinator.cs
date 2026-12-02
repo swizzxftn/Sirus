@@ -22,6 +22,7 @@ public sealed class DownloadCoordinator : IDisposable
     private readonly Dictionary<Guid, DownloadRecord> _records = new();
     private readonly object _sync = new();
     private int _tickCounter;
+    private bool _promoting;
 
     public DownloadCoordinator(
         TorrentEngine engine,
@@ -78,7 +79,8 @@ public sealed class DownloadCoordinator : IDisposable
                     SavePath = record.SavePath,
                     DisplayName = record.DisplayName,
                     CatalogItemId = record.CatalogItemId,
-                    AutoStart = record.AutoStart
+                    AutoStart = record.AutoStart,
+                    PausedByUser = record.PausedByUser
                 }).ConfigureAwait(true);
             }
             catch (Exception ex)
@@ -105,6 +107,7 @@ public sealed class DownloadCoordinator : IDisposable
 
         Directory.CreateDirectory(savePath);
 
+        var canStart = CanStartAnotherDownload();
         var record = new DownloadRecord
         {
             Id = Guid.NewGuid(),
@@ -113,7 +116,8 @@ public sealed class DownloadCoordinator : IDisposable
             TorrentFilePath = torrentPath,
             SavePath = savePath,
             TotalBytes = preview.SizeBytes,
-            AutoStart = true
+            AutoStart = canStart,
+            PausedByUser = false
         };
 
         var snapshot = await _engine.AddAsync(new DownloadRequest
@@ -123,14 +127,17 @@ public sealed class DownloadCoordinator : IDisposable
             SavePath = savePath,
             DisplayName = name,
             CatalogItemId = catalogItemId,
-            AutoStart = true
+            AutoStart = canStart
         }).ConfigureAwait(true);
 
         lock (_sync)
             _records[record.Id] = record;
 
         _repository.Add(record);
-        _notifications.Info("Téléchargement démarré", $"{name} — {preview.FileCount} fichier(s).");
+        _notifications.Info(canStart ? "Téléchargement démarré" : "Téléchargement en file d'attente",
+            canStart
+                ? $"{name} — {preview.FileCount} fichier(s)."
+                : $"{name} — la limite de téléchargements simultanés est atteinte.");
         DownloadsChanged?.Invoke(this, EventArgs.Empty);
         return snapshot;
     }
@@ -146,6 +153,7 @@ public sealed class DownloadCoordinator : IDisposable
         var savePath = Path.Combine(_settings.Current.DownloadDirectory, SanitizeFolderName(displayName));
         Directory.CreateDirectory(savePath);
 
+        var canStart = CanStartAnotherDownload();
         var record = new DownloadRecord
         {
             Id = Guid.NewGuid(),
@@ -153,7 +161,8 @@ public sealed class DownloadCoordinator : IDisposable
             CatalogItemId = catalogItemId,
             MagnetUri = magnetUri,
             SavePath = savePath,
-            AutoStart = true
+            AutoStart = canStart,
+            PausedByUser = false
         };
 
         try
@@ -165,14 +174,15 @@ public sealed class DownloadCoordinator : IDisposable
                 SavePath = savePath,
                 DisplayName = displayName,
                 CatalogItemId = catalogItemId,
-                AutoStart = true
+                AutoStart = canStart
             }).ConfigureAwait(true);
 
             lock (_sync)
                 _records[record.Id] = record;
 
             _repository.Add(record);
-            _notifications.Info("Téléchargement démarré", $"{displayName} — récupération des métadonnées.");
+            _notifications.Info(canStart ? "Téléchargement démarré" : "Téléchargement en file d'attente",
+                $"{displayName} — récupération des métadonnées.");
             DownloadsChanged?.Invoke(this, EventArgs.Empty);
             return snapshot;
         }
@@ -190,6 +200,7 @@ public sealed class DownloadCoordinator : IDisposable
         if (record is not null)
         {
             record.AutoStart = false;
+            record.PausedByUser = true;
             _repository.Update(record);
             _notifications.Info("Téléchargement en pause", record.DisplayName);
         }
@@ -202,6 +213,7 @@ public sealed class DownloadCoordinator : IDisposable
         if (record is not null)
         {
             record.AutoStart = true;
+            record.PausedByUser = false;
             _repository.Update(record);
             _notifications.Info("Téléchargement repris", record.DisplayName);
         }
@@ -237,7 +249,62 @@ public sealed class DownloadCoordinator : IDisposable
         {
             PersistTick(e.Snapshots);
             SnapshotsUpdated?.Invoke(this, e.Snapshots);
+            _ = PromoteQueuedAsync();
         });
+    }
+
+    private bool CanStartAnotherDownload()
+    {
+        var max = Math.Max(1, _settings.Current.MaxConcurrentDownloads);
+        return _engine.ActiveDownloads < max;
+    }
+
+    /// <summary>Démarre les téléchargements en attente dès qu'un emplacement se libère.</summary>
+    private async Task PromoteQueuedAsync()
+    {
+        if (_promoting || !_engine.IsReady)
+            return;
+
+        _promoting = true;
+        try
+        {
+            var max = Math.Max(1, _settings.Current.MaxConcurrentDownloads);
+
+            List<DownloadRecord> queued;
+            lock (_sync)
+            {
+                queued = _records.Values
+                    .Where(r => !r.Completed && !r.AutoStart && !r.PausedByUser)
+                    .OrderBy(r => r.AddedUtc)
+                    .ToList();
+            }
+
+            // Les états du moteur ne basculent pas instantanément : on projette
+            // localement le nombre de démarrages pour ne pas dépasser la limite.
+            var projected = _engine.ActiveDownloads;
+
+            foreach (var record in queued)
+            {
+                if (projected >= max)
+                    break;
+
+                try
+                {
+                    await _engine.ResumeAsync(record.Id).ConfigureAwait(false);
+                    record.AutoStart = true;
+                    _repository.Update(record);
+                    projected++;
+                }
+                catch
+                {
+                    // Le moteur retentera au prochain tick.
+                }
+            }
+        }
+        finally
+        {
+            _promoting = false;
+        }
     }
 
     private void PersistTick(IReadOnlyList<DownloadSnapshot> snapshots)
@@ -339,7 +406,8 @@ public sealed class DownloadCoordinator : IDisposable
         AddedUtc = r.AddedUtc,
         CompletedUtc = r.CompletedUtc,
         Completed = r.Completed,
-        AutoStart = r.AutoStart
+        AutoStart = r.AutoStart,
+        PausedByUser = r.PausedByUser
     };
 
     public void Dispose()

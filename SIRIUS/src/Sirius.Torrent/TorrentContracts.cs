@@ -14,6 +14,10 @@ public sealed class DownloadRequest
     public string? CatalogItemId { get; init; }
     public bool AutoStart { get; init; } = true;
 
+    /// <summary>Vrai si la pause a été demandée explicitement par l'utilisateur
+    /// (à distinguer d'un téléchargement seulement mis en file d'attente).</summary>
+    public bool PausedByUser { get; init; }
+
     public bool HasSource => !string.IsNullOrWhiteSpace(TorrentPath) || !string.IsNullOrWhiteSpace(MagnetUri);
 }
 

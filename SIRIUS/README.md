@@ -105,6 +105,7 @@ SIRIUS/
 - Pause, reprise, annulation, vérification forcée des pièces, plusieurs téléchargements simultanés.
 - Vitesses réelles (téléchargement/envoi), pairs connectés, sources, ETA et états : en file, connexion, téléchargement, pause, vérification, terminé, erreur.
 - Reprise après redémarrage : les téléchargements incomplets sont réajoutés au moteur, l'état des pièces est vérifié.
+- File d'attente réelle : le nombre de téléchargements simultanés configuré est respecté, les suivants passent en état « En file d'attente » puis démarrent dès qu'un emplacement se libère.
 - Tableau de bord lié à l'état réel du moteur (aucune simulation de progression).
 
 ### Sirius Free / Premium

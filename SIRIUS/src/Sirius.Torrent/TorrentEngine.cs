@@ -137,7 +137,7 @@ namespace Sirius.Torrenting
                 Id = request.Id,
                 Manager = manager,
                 Request = request,
-                PausedByUser = !request.AutoStart
+                PausedByUser = request.PausedByUser
             };
 
             lock (_sync)

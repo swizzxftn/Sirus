@@ -74,6 +74,7 @@ Ces points **ne sont pas validés** à ce stade :
 6. Menu hamburger, tiroir, transitions, surcouche de détail, notifications.
 7. Téléchargement réel d'un `.torrent` légal, vérification des pièces, création des dossiers.
 8. Limitation de débit à chaud (Sirius Free 60 %) observée sur le trafic réel.
+8 bis. Respect de la limite de téléchargements simultanés et promotion de la file d'attente.
 9. Publication self-contained et vérification de `FINAL/Sirius.exe`.
 
 ## 4. Commandes de validation sur Windows

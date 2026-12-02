@@ -82,6 +82,7 @@ public sealed class DownloadRecord
     public DateTime? CompletedUtc { get; set; }
     public bool Completed { get; set; }
     public bool AutoStart { get; set; } = true;
+    public bool PausedByUser { get; set; }
 }
 
 public sealed class DownloadSnapshot

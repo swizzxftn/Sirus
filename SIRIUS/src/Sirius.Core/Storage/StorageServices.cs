@@ -117,7 +117,8 @@ public sealed class DownloadsRepository
         AddedUtc = r.AddedUtc,
         CompletedUtc = r.CompletedUtc,
         Completed = r.Completed,
-        AutoStart = r.AutoStart
+        AutoStart = r.AutoStart,
+        PausedByUser = r.PausedByUser
     };
 }
 
