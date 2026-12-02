@@ -147,7 +147,7 @@ SIRIUS/
 
 ### Moteur BitTorrent (MonoTorrent 3.0.2, embarqué)
 
-- Import de fichiers `.torrent` et de liens magnet.
+- `InstallCommand` : téléchargement d'un `.torrent` fourni par le catalogue (embarqué ou en ligne) ou d'un fichier direct en HTTPS.
 - Lecture des métadonnées (nom, taille, fichiers, trackers, infohash) avant tout téléchargement.
 - Téléchargement réel des pièces, vérification SHA-1, reconstruction des fichiers, création des dossiers.
 - Pause, reprise, annulation, vérification forcée des pièces, plusieurs téléchargements simultanés.
@@ -182,9 +182,14 @@ Rien n'est écrit dans le dossier d'installation.
 
 ## 5. Catalogue de démonstration
 
-Le catalogue ne contient qu'une seule fiche, **Grand Theft Auto VI**, affichée à l'identique dans « À la une » et dans « Catalogue ». SIRIUS ne fournit **aucun média** : la fiche s'ouvre sur une synthèse (visuel, description, destination) et propose « Associer » pour lier un fichier `.torrent` ou un lien magnet dont la distribution est autorisée ; « INSTALLER » lance alors un téléchargement réel exécuté par le moteur embarqué. Une version compilée avec SIRIUS Admin peut embarquer ses propres fiches et leurs `.torrent`.
+Le catalogue livré contient une seule fiche, **Grand Theft Auto VI**, affichée à l'identique dans « À la une » et dans « Catalogue ». SIRIUS ne fournit **aucun média** : la fiche présente le visuel, la description et la destination, et le bouton **INSTALLER** exécute un téléchargement réel à partir de la source fournie par le catalogue.
 
-Le bouton **INSTALLER** n'est actif que lorsqu'un fichier `.torrent` (ou un magnet) a été associé à la carte via **« Associer un .torrent »**. Le téléchargement lancé est alors celui de la source réelle fournie par l'utilisateur.
+Cette source vient de l'une des deux voies suivantes, jamais d'une saisie manuelle dans l'interface :
+
+1. **catalogue embarqué** — une version compilée avec SIRIUS Admin porte ses fiches, ses visuels et ses `.torrent` dans l'exécutable ;
+2. **catalogue en ligne** — les fiches sont lues sur Supabase au démarrage, le `.torrent` est récupéré en HTTPS puis confié au moteur. Si une fiche fournit un fichier direct (`file_url`), le bouton devient **TÉLÉCHARGER** et le fichier est récupéré en HTTP, sans BitTorrent.
+
+Une fiche sans source affiche « INSTALLER (source requise) » et explique où l'ajouter.
 
 ## 6. Légal
 
