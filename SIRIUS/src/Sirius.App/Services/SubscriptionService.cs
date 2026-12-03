@@ -278,8 +278,8 @@ public sealed class SubscriptionService
                     continue;
 
                 var tier = int.TryParse(tierText, out var parsed) ? parsed : 1;
-                DateTime? end = DateTime.TryParse(end, out var parsedEnd) ? parsedEnd.ToUniversalTime() : null;
-                return (true, Math.Clamp(tier, 1, 3), end);
+                DateTime? endsAt = DateTime.TryParse(end, out var parsedEnd) ? parsedEnd.ToUniversalTime() : null;
+                return (true, Math.Clamp(tier, 1, 3), endsAt);
             }
 
             return (false, 0, null);
