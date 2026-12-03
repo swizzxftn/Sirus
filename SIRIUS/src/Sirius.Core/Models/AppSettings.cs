@@ -34,9 +34,6 @@ public sealed class AppSettings
 {
     public string DownloadDirectory { get; set; } = string.Empty;
     public int MaxConcurrentDownloads { get; set; } = 3;
-    public int DownloadLimitKbps { get; set; }
-    public int UploadLimitKbps { get; set; } = 512;
-    public int FreeBandwidthPercent { get; set; } = 60;
     public double ReferenceBandwidthMbps { get; set; }
     public bool StartWithWindows { get; set; }
     public bool AnimationsEnabled { get; set; } = true;
@@ -44,7 +41,24 @@ public sealed class AppSettings
     public bool HasSeenWelcome { get; set; }
 
     /// <summary>Mode débit maximal : aucune limite Sirius, aucun plafond d'envoi.</summary>
-    public bool TurboMode { get; set; }
+
+    /// <summary>Pose un refus d'exécution sur les programmes téléchargés.</summary>
+    public bool ProtegerExecutables { get; set; } = true;
+
+    // --- Abonnement (Supabase Auth + table abonnements) ---
+    public string SubscriptionEmail { get; set; } = string.Empty;
+    public string SubscriptionAccessToken { get; set; } = string.Empty;
+    public string SubscriptionRefreshToken { get; set; } = string.Empty;
+    public string SubscriptionUserId { get; set; } = string.Empty;
+    public DateTime SubscriptionExpiresUtc { get; set; }
+    public DateTime SubscriptionCheckedUtc { get; set; }
+    public bool SubscriptionActive { get; set; }
+
+    /// <summary>Niveau d'abonnement (1 = petits jeux, 2 = + moyens, 3 = tous).</summary>
+    public int SubscriptionTier { get; set; }
+
+    /// <summary>Date de fin de l'abonnement, telle que fournie par le serveur.</summary>
+    public DateTime? SubscriptionEndUtc { get; set; }
 
     /// <summary>Catalogue servi par Supabase (ou tout hébergement HTTPS).</summary>
     public bool RemoteCatalogEnabled { get; set; } = true;
@@ -59,9 +73,6 @@ public sealed class AppSettings
     public void Normalize()
     {
         MaxConcurrentDownloads = Math.Clamp(MaxConcurrentDownloads, 1, 10);
-        DownloadLimitKbps = Math.Max(0, DownloadLimitKbps);
-        UploadLimitKbps = Math.Max(0, UploadLimitKbps);
-        FreeBandwidthPercent = Math.Clamp(FreeBandwidthPercent, 10, 100);
         ReferenceBandwidthMbps = Math.Max(0, ReferenceBandwidthMbps);
         // Migration unique : un fichier de réglages antérieur n'avait ni URL ni
         // clé ; on y installe le catalogue hébergé livré avec l'application.
@@ -99,6 +110,9 @@ public sealed class CatalogItem
 
     /// <summary>URL HTTPS du .torrent fourni par le catalogue en ligne (rattrapage à la demande).</summary>
     public string? TorrentUrl { get; set; }
+
+    /// <summary>Niveau d'abonnement requis pour lancer ce contenu (1 à 3, 0 = aucun).</summary>
+    public int RequiredTier { get; set; }
 }
 
 public sealed class TorrentAssociation
@@ -202,6 +216,9 @@ public sealed class LibraryEntry
     public string? InfoHash { get; set; }
     public string? SourceTitle { get; set; }
     public string? TorrentPath { get; set; }
+
+    /// <summary>Fiche du catalogue d'origine (pour connaître le niveau requis).</summary>
+    public string? CatalogItemId { get; set; }
 }
 
 public sealed class StartupProgress

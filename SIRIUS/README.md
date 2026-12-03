@@ -16,7 +16,7 @@ Application de bureau **native Windows 10/11 x64** : WPF, XAML, MVVM, .NET 8 et 
 
 L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque le runtime .NET, WPF, MonoTorrent et les ressources graphiques. Aucun client BitTorrent externe (qBittorrent, Transmission…) n'est nécessaire.
 
-> **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/VIop/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
+> **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/SiriuS/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
 
 ## 1 bis. SIRIUS Admin — composer sa propre version client
 
@@ -147,7 +147,7 @@ SIRIUS/
 
 ### Moteur BitTorrent (MonoTorrent 3.0.2, embarqué)
 
-- Import de fichiers `.torrent` et de liens magnet.
+- `InstallCommand` : téléchargement d'un `.torrent` fourni par le catalogue (embarqué ou en ligne) ou d'un fichier direct en HTTPS.
 - Lecture des métadonnées (nom, taille, fichiers, trackers, infohash) avant tout téléchargement.
 - Téléchargement réel des pièces, vérification SHA-1, reconstruction des fichiers, création des dossiers.
 - Pause, reprise, annulation, vérification forcée des pièces, plusieurs téléchargements simultanés.
@@ -182,15 +182,20 @@ Rien n'est écrit dans le dossier d'installation.
 
 ## 5. Catalogue de démonstration
 
-Le catalogue ne contient qu'une seule fiche, **Grand Theft Auto VI**, affichée à l'identique dans « À la une » et dans « Catalogue ». SIRIUS ne fournit **aucun média** : la fiche s'ouvre sur une synthèse (visuel, description, destination) et propose « Associer » pour lier un fichier `.torrent` ou un lien magnet dont la distribution est autorisée ; « INSTALLER » lance alors un téléchargement réel exécuté par le moteur embarqué. Une version compilée avec SIRIUS Admin peut embarquer ses propres fiches et leurs `.torrent`.
+Le catalogue livré contient une seule fiche, **Grand Theft Auto VI**, affichée à l'identique dans « À la une » et dans « Catalogue ». SIRIUS ne fournit **aucun média** : la fiche présente le visuel, la description et la destination, et le bouton **INSTALLER** exécute un téléchargement réel à partir de la source fournie par le catalogue.
 
-Le bouton **INSTALLER** n'est actif que lorsqu'un fichier `.torrent` (ou un magnet) a été associé à la carte via **« Associer un .torrent »**. Le téléchargement lancé est alors celui de la source réelle fournie par l'utilisateur.
+Cette source vient de l'une des deux voies suivantes, jamais d'une saisie manuelle dans l'interface :
+
+1. **catalogue embarqué** — une version compilée avec SIRIUS Admin porte ses fiches, ses visuels et ses `.torrent` dans l'exécutable ;
+2. **catalogue en ligne** — les fiches sont lues sur Supabase au démarrage, le `.torrent` est récupéré en HTTPS puis confié au moteur. Si une fiche fournit un fichier direct (`file_url`), le bouton devient **TÉLÉCHARGER** et le fichier est récupéré en HTTP, sans BitTorrent.
+
+Une fiche sans source affiche « INSTALLER (source requise) » et explique où l'ajouter.
 
 ## 6. Légal
 
 SIRIUS ne fournit aucun contenu. Utilisez uniquement des fichiers `.torrent` et des liens magnet dont la distribution est autorisée (logiciels libres, médias sous licence libre, données publiques). Un fichier `.torrent` ne contient que des métadonnées : les données sont récupérées auprès des pairs du réseau BitTorrent.
 
-MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les visuels du catalogue et l'icône sont des créations locales générées pour ce projet.
+MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les visuels du catalogue et l'icône appartiennent au projet.
 
 ## 7. Tests
 
@@ -199,9 +204,8 @@ MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs).
 - formatage des tailles, vitesses et ETA ;
 - normalisation et persistance des préférences ;
 - robustesse du stockage JSON (fichier corrompu) ;
-- calcul et application de la limite Sirius Free (60 %), priorité des limites manuelles ;
-- absence de statut Premium / d'authentification ;
+- absence de bridage : `SpeedLimitService` renvoie toujours zéro limite ;
 - lecture réelle des métadonnées d'un `.torrent` construit pour le test ;
-- nature strictement démonstrative du catalogue.
+- lecture du catalogue et des fiches (niveau d'abonnement requis).
 
 Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'interface, le téléchargement d'un torrent légal et la vérification des pièces nécessitent une exécution manuelle sur Windows.

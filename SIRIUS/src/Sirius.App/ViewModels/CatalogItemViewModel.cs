@@ -30,6 +30,17 @@ public sealed class CatalogItemViewModel : ObservableObject
 
     public bool HasSource => HasTorrentSource || HasDirectSource;
 
+    /// <summary>Niveau d'abonnement exigé par la fiche (0 = aucun).</summary>
+    public int RequiredTier => Item.RequiredTier;
+
+    public string TierLabel => RequiredTier switch
+    {
+        1 => "NIVEAU 1",
+        2 => "NIVEAU 2",
+        3 => "NIVEAU 3",
+        _ => "LIBRE"
+    };
+
     public string SourceLabel => HasDirectSource
         ? "Téléchargement direct"
         : HasTorrentSource ? "Source BitTorrent associée" : "Aucune source associée";

@@ -91,6 +91,7 @@ public static class SupabasePublisher
                 ["file_url"] = fileUrl,
                 ["file_size_bytes"] = fileSize,
                 ["featured"] = item.Featured,
+                ["niveau"] = Math.Clamp(item.Niveau, 1, 3),
                 ["position"] = position
             });
 

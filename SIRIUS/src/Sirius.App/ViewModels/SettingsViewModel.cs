@@ -9,6 +9,8 @@ public sealed class SettingsViewModel : ObservableObject
 {
     private readonly AppServices _services;
     private string _cacheSizeText = "—";
+    private string _email = string.Empty;
+    private string _password = string.Empty;
     private string? _remoteStatus;
 
     public SettingsViewModel(AppServices services)
@@ -44,6 +46,82 @@ public sealed class SettingsViewModel : ObservableObject
         });
 
         SyncCatalogCommand = new AsyncRelayCommand(SyncCatalogAsync);
+
+        SubscriptionEmail = _services.Subscription.Email;
+
+        SignInCommand = new AsyncRelayCommand(async () =>
+        {
+            var (ok, message) = await _services.Subscription.SignInAsync(SubscriptionEmail, SubscriptionPassword)
+                .ConfigureAwait(true);
+
+            ClearPassword();
+
+            if (!ok)
+            {
+                _services.Notifications.Warning("Connexion impossible", message);
+                return;
+            }
+
+            await _services.Subscription.VerifyAsync().ConfigureAwait(true);
+            _services.Notifications.Success("Connecté", _services.Subscription.StatusLabel);
+            RefreshAccount();
+        });
+
+        SignUpCommand = new AsyncRelayCommand(async () =>
+        {
+            var (ok, message) = await _services.Subscription.SignUpAsync(SubscriptionEmail, SubscriptionPassword)
+                .ConfigureAwait(true);
+
+            ClearPassword();
+
+            if (ok)
+            {
+                await _services.Subscription.VerifyAsync().ConfigureAwait(true);
+                _services.Notifications.Success("Compte créé", message);
+            }
+            else
+            {
+                _services.Notifications.Warning("Inscription impossible", message);
+            }
+
+            RefreshAccount();
+        });
+
+        SignOutCommand = new RelayCommand(() =>
+        {
+            _services.Subscription.SignOut();
+            ClearPassword();
+            _services.Notifications.Info("Déconnecté", "Le lancement des contenus est de nouveau verrouillé.");
+            RefreshAccount();
+        });
+
+        CheckSubscriptionCommand = new AsyncRelayCommand(async () =>
+        {
+            await _services.Subscription.VerifyAsync().ConfigureAwait(true);
+            _services.Notifications.Info("Abonnement", _services.Subscription.StatusLabel);
+            RefreshAccount();
+        });
+
+        // Paiement en ligne : le bouton ouvre le lien SumUp du niveau choisi,
+        // lu dans public.liens_paiement. L'activation est faite côté serveur
+        // après encaissement ; « Vérifier l'abonnement » la constate ici.
+        SubscribeCommand = new AsyncRelayCommand(async parameter =>
+        {
+            var level = int.TryParse(parameter?.ToString(), out var parsed) ? Math.Clamp(parsed, 1, 3) : 1;
+
+            var links = await _services.Subscription.PaymentLinksAsync().ConfigureAwait(true);
+
+            if (!links.TryGetValue(level, out var url) || !Uri.TryCreate(url, UriKind.Absolute, out _))
+            {
+                _services.Notifications.Warning("Paiement indisponible",
+                    $"Aucun lien de paiement n'est configuré pour le niveau {level}.");
+                return;
+            }
+
+            ShellService.OpenUrl(url);
+            _services.Notifications.Info("Paiement SumUp",
+                "La page de paiement s'ouvre dans votre navigateur. L'abonnement s'active dès la confirmation, puis « Vérifier l'abonnement » le constate.");
+        });
 
         RefreshStorage();
     }
@@ -145,6 +223,77 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
 
+    public ICommand SignInCommand { get; }
+    public ICommand SignUpCommand { get; }
+    public ICommand SignOutCommand { get; }
+    public ICommand CheckSubscriptionCommand { get; }
+    public ICommand SubscribeCommand { get; }
+
+    /// <summary>Demande le vidage du PasswordBox (non bindable).</summary>
+    public event EventHandler? PasswordResetRequested;
+
+    public string SubscriptionEmail
+    {
+        get => _email;
+        set => SetProperty(ref _email, value ?? string.Empty);
+    }
+
+    public string SubscriptionPassword
+    {
+        get => _password;
+        set => _password = value ?? string.Empty;
+    }
+
+    private void ClearPassword()
+    {
+        _password = string.Empty;
+        PasswordResetRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public bool IsSignedIn => _services.Subscription.IsSignedIn;
+    public bool IsSignedOut => !_services.Subscription.IsSignedIn;
+
+    public string SubscriptionStatusText => _services.Subscription.StatusLabel;
+
+    public string SubscriptionEmailText => string.IsNullOrWhiteSpace(_services.Subscription.Email)
+        ? "Aucun compte connecté"
+        : _services.Subscription.Email;
+
+    public string ExpirationText
+    {
+        get
+        {
+            if (!_services.Subscription.IsSignedIn)
+                return "—";
+
+            if (!_services.Subscription.HasActive)
+                return "Aucun abonnement en cours";
+
+            var end = _services.Subscription.EndsUtc;
+            return end is null
+                ? "Date de fin non communiquée par le serveur"
+                : $"Valable jusqu'au {end.Value.ToLocalTime():dd/MM/yyyy}";
+        }
+    }
+
+    public string TierNowText => _services.Subscription.ActiveTier switch
+    {
+        1 => "Niveau 1 — petits jeux",
+        2 => "Niveau 2 — petits et moyens jeux",
+        3 => "Niveau 3 — tous les jeux",
+        _ => "Aucun niveau actif"
+    };
+
+    public void RefreshAccount()
+    {
+        OnPropertyChanged(nameof(IsSignedIn));
+        OnPropertyChanged(nameof(IsSignedOut));
+        OnPropertyChanged(nameof(SubscriptionStatusText));
+        OnPropertyChanged(nameof(SubscriptionEmailText));
+        OnPropertyChanged(nameof(ExpirationText));
+        OnPropertyChanged(nameof(TierNowText));
+    }
+
     public ICommand OpenFolderCommand { get; }
     public ICommand ClearCacheCommand { get; }
 
@@ -174,63 +323,21 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    public int DownloadLimitKbps
+    /// <summary>Verrouille les programmes téléchargés (lancement via SIRIUS uniquement).</summary>
+    public bool ProtegerExecutables
     {
-        get => _services.Settings.Current.DownloadLimitKbps;
+        get => _services.Settings.Current.ProtegerExecutables;
         set
         {
-            var clamped = Math.Max(0, value);
-            if (clamped == DownloadLimitKbps)
-                return;
-            _services.Settings.Update(s => s.DownloadLimitKbps = clamped);
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(DownloadLimitHelp));
-        }
-    }
-
-    public int UploadLimitKbps
-    {
-        get => _services.Settings.Current.UploadLimitKbps;
-        set
-        {
-            var clamped = Math.Max(0, value);
-            if (clamped == UploadLimitKbps)
-                return;
-            _services.Settings.Update(s => s.UploadLimitKbps = clamped);
-            OnPropertyChanged();
-        }
-    }
-
-    public int FreeBandwidthPercent
-    {
-        get => _services.Settings.Current.FreeBandwidthPercent;
-        set
-        {
-            var clamped = Math.Clamp(value, 10, 100);
-            if (clamped == FreeBandwidthPercent)
-                return;
-            _services.Settings.Update(s => s.FreeBandwidthPercent = clamped);
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(FreeAllowanceHelp));
-        }
-    }
-
-    /// <summary>Supprime toute limite Sirius et tout plafond d'envoi.</summary>
-    public bool TurboMode
-    {
-        get => _services.Settings.Current.TurboMode;
-        set
-        {
-            if (value == TurboMode)
+            if (value == ProtegerExecutables)
                 return;
 
-            _services.Settings.Update(s => s.TurboMode = value);
+            _services.Settings.Update(s => s.ProtegerExecutables = value);
             OnPropertyChanged();
-            OnPropertyChanged(nameof(DownloadLimitHelp));
-            _services.Notifications.Info(
-                value ? "Débit maximal activé" : "Débit maximal désactivé",
-                value ? "Aucune limite appliquée : le moteur utilise toute la bande passante disponible."
-                      : "Les limites du mode Sirius Free sont de nouveau appliquées.");
+
+            if (!value)
+                _services.Notifications.Warning("Protection désactivée",
+                    "Les programmes téléchargés peuvent de nouveau être lancés depuis l'Explorateur.");
         }
     }
 
@@ -278,10 +385,6 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
-    public string DownloadLimitHelp => _services.SpeedLimit.DescribeDownloadLimit();
-
-    public string FreeAllowanceHelp =>
-        $"Sirius Free utilise {FreeBandwidthPercent} % de {ByteFormatter.FormatSpeed(_services.SpeedLimit.ReferenceBytesPerSecond)} de référence.";
 
     public string CacheSizeText { get => _cacheSizeText; private set => SetProperty(ref _cacheSizeText, value); }
 
@@ -300,7 +403,6 @@ public sealed class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(EngineDescription));
         OnPropertyChanged(nameof(ListenPortDescription));
         OnPropertyChanged(nameof(DhtDescription));
-        OnPropertyChanged(nameof(DownloadLimitHelp));
-        OnPropertyChanged(nameof(FreeAllowanceHelp));
+
     }
 }

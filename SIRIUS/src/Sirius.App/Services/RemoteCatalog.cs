@@ -101,7 +101,8 @@ public static class RemoteCatalog
                     IsFeatured = Flag(row, "featured", "a_la_une"),
                     TorrentUrl = Absolute(baseUri, Text(row, "torrent_url", "torrentUrl", "torrent")),
                     DirectUrl = Absolute(baseUri, Text(row, "file_url", "fileUrl", "fichier_url", "download_url", "lien_direct")),
-                    DirectSizeBytes = Number(row, "file_size_bytes", "fileSizeBytes", "taille_fichier")
+                    DirectSizeBytes = Number(row, "file_size_bytes", "fileSizeBytes", "taille_fichier"),
+                    RequiredTier = (int)(Number(row, "niveau", "level", "tier") ?? 0)
                 };
 
                 var torrent = await AssociateTorrentAsync(http, baseUri, row, item, links, cancellationToken)

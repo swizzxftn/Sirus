@@ -15,8 +15,8 @@ public sealed class SpeedLimitServiceTests
 
     private sealed class RecordingTarget : ISpeedLimitTarget
     {
-        public int AppliedDownload { get; private set; }
-        public int AppliedUpload { get; private set; }
+        public int AppliedDownload { get; private set; } = -1;
+        public int AppliedUpload { get; private set; } = -1;
         public long TotalDownloadRate => 0;
         public long TotalUploadRate => 0;
         public int ActiveDownloads => 0;
@@ -34,28 +34,22 @@ public sealed class SpeedLimitServiceTests
         => Path.Combine(Path.GetTempPath(), $"sirius-speed-{Guid.NewGuid():N}.json");
 
     [Fact]
-    public async Task FreePlan_AppliesSixtyPercentOfReferenceBandwidth()
+    public async Task Engine_IsNeverThrottled()
     {
         var path = TempConfigPath();
         try
         {
             var settings = new SettingsService(path);
-            settings.Update(s =>
-            {
-                s.FreeBandwidthPercent = 60;
-                s.DownloadLimitKbps = 0;
-                s.UploadLimitKbps = 0;
-            });
-
             var service = new SpeedLimitService(settings, new AccountService(), new FixedReference(1_250_000));
 
-            Assert.Equal(750_000, service.DownloadLimitBytesPerSecond);
+            Assert.Equal(0, service.DownloadLimitBytesPerSecond);
+            Assert.Equal(0, service.UploadLimitBytesPerSecond);
 
             var target = new RecordingTarget();
             service.Attach(target);
             await service.ApplyAsync();
 
-            Assert.Equal(750_000, target.AppliedDownload);
+            Assert.Equal(0, target.AppliedDownload);
             Assert.Equal(0, target.AppliedUpload);
         }
         finally
@@ -66,17 +60,15 @@ public sealed class SpeedLimitServiceTests
     }
 
     [Fact]
-    public void ManualLimit_OverridesFreeAllowance()
+    public void Description_StatesMaximumThroughput()
     {
         var path = TempConfigPath();
         try
         {
-            var settings = new SettingsService(path);
-            settings.Update(s => s.DownloadLimitKbps = 1000);
+            var service = new SpeedLimitService(new SettingsService(path), new AccountService(),
+                new FixedReference(1_250_000));
 
-            var service = new SpeedLimitService(settings, new AccountService(), new FixedReference(1_250_000));
-
-            Assert.Equal(1_024_000, service.DownloadLimitBytesPerSecond);
+            Assert.Contains("débit maximal", service.DescribeDownloadLimit());
         }
         finally
         {

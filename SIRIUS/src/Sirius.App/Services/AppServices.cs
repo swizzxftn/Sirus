@@ -26,6 +26,8 @@ public sealed class AppServices : IAsyncDisposable
     public SpeedLimitService SpeedLimit { get; }
     public NotificationHub Notifications { get; }
     public DownloadCoordinator Coordinator { get; }
+    public ContentVault Vault { get; }
+    public SubscriptionService Subscription { get; }
 
     private AppServices()
     {
@@ -47,6 +49,20 @@ public sealed class AppServices : IAsyncDisposable
         SpeedLimit = new SpeedLimitService(Settings, Account, new NetworkReferenceBandwidthProvider());
         Notifications = new NotificationHub();
         Coordinator = new DownloadCoordinator(Engine, Downloads, Library, Settings, Storage, Notifications);
+        Vault = new ContentVault();
+        Subscription = new SubscriptionService(Settings);
+
+        // Chaque contenu terminé est verrouillé : l'Explorateur ne pourra pas
+        // lancer le programme, seul SIRIUS le fera (et seulement avec un
+        // abonnement en cours de validité).
+        Coordinator.DownloadCompleted += (_, snapshot) =>
+        {
+            if (!Settings.Current.ProtegerExecutables)
+                return;
+
+            if (Directory.Exists(snapshot.SavePath))
+                Vault.ProtectFolder(snapshot.SavePath);
+        };
     }
 
     public static AppServices Create() => new();
@@ -56,8 +72,7 @@ public sealed class AppServices : IAsyncDisposable
         // 1. Configuration : chemins AppData et préférences persistées.
         progress.Report(new StartupProgress { Step = "Configuration", Percent = 14 });
         AppLog.Write("configuration",
-            $"dossier={Settings.Current.DownloadDirectory} ; simultanés={Settings.Current.MaxConcurrentDownloads} ; " +
-            $"limite={Settings.Current.DownloadLimitKbps} Ko/s ; free={Settings.Current.FreeBandwidthPercent} %");
+            $"dossier={Settings.Current.DownloadDirectory} ; simultanés={Settings.Current.MaxConcurrentDownloads} ; débit=maximal");
         Directory.CreateDirectory(Settings.Current.DownloadDirectory);
         AppPaths.EnsureCreated();
         await Task.Yield();
@@ -87,6 +102,21 @@ public sealed class AppServices : IAsyncDisposable
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        // 4 bis. Verrouillage des programmes déjà téléchargés.
+        if (Settings.Current.ProtegerExecutables)
+        {
+            foreach (var entry in Library.GetAll())
+            {
+                if (Directory.Exists(entry.Location))
+                    Vault.ProtectFolder(entry.Location);
+            }
+        }
+
+        // 4 ter. Session : rafraîchissement et relecture de l'abonnement en
+        // arrière-plan, pour que la page d'authentification ouvre sur un état juste.
+        if (Subscription.IsSignedIn)
+            _ = Subscription.VerifyAsync();
+
         // 5. Accueil.
         progress.Report(new StartupProgress { Step = "Accueil", Percent = 100 });
         Directory.CreateDirectory(AppPaths.ImportedTorrentsDirectory);
@@ -107,6 +137,7 @@ public sealed class AppServices : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        Vault.ProtectRunning();
         Coordinator.Dispose();
         await Engine.DisposeAsync().ConfigureAwait(false);
     }
