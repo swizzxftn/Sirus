@@ -57,14 +57,32 @@ public sealed class TorrentInspectionTests
     }
 
     [Fact]
-    public void Catalog_ExposesAtLeastOneFeaturedItem()
+    public void Catalog_StartsEmpty_NoDemoItem()
+    {
+        // Le catalogue du client est celui du serveur : aucune fiche inventée.
+        var catalog = new CatalogService();
+
+        Assert.Empty(catalog.GetAll());
+        Assert.Empty(catalog.GetFeatured());
+    }
+
+    [Fact]
+    public void Catalog_ReflectsServerList_IncludingEmpty()
     {
         var catalog = new CatalogService();
-        var items = catalog.GetAll();
+        catalog.Replace(new List<CatalogItem>
+        {
+            new() { Id = "jeu-a", Title = "Jeu A", CoverPath = "https://exemple.test/cover.jpg", IsFeatured = true },
+            new() { Id = "jeu-b", Title = "Jeu B", CoverPath = "https://exemple.test/cover-b.jpg" }
+        });
 
-        Assert.NotEmpty(items);
-        Assert.All(items, item => Assert.StartsWith("Assets/Covers/", item.CoverPath));
-        Assert.NotEmpty(catalog.GetFeatured());
+        Assert.Equal(2, catalog.Count);
+        Assert.Single(catalog.GetFeatured());
+
+        // Le serveur ne publie plus rien : le client n'affiche plus rien.
+        catalog.Replace(Array.Empty<CatalogItem>());
+        Assert.Empty(catalog.GetAll());
+        Assert.Empty(catalog.GetFeatured());
     }
 
     [Fact]
