@@ -97,6 +97,27 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <Button Style="{StaticResource ChipButton}" Click="AccountChip_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                            ToolTip="Ouvrir mon compte et mon abonnement" Margin="0,0,12,0">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{StaticResource MutedBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AccountChipActive}" Value="True">
+                                                <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding AccountChipText}" FontSize="9" Margin="7,0,0,0"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Button>
+
                     <TextBlock Text="↓" Foreground="{StaticResource SuccessBrush}" FontSize="12" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding DownloadSpeedText}" Style="{StaticResource CaptionText}" Width="66" Margin="4,0,0,0" />
                     <TextBlock Text="↑" Foreground="#FF9FB4FF" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
@@ -140,20 +161,26 @@
             </Grid>
 
             <!-- ================= Accès : authentification obligatoire ================= -->
-            <Grid x:Name="AuthGate" Grid.RowSpan="2" Panel.ZIndex="60"
-                  Background="#FF06060A"
+            <Grid x:Name="AuthGate" Grid.RowSpan="2" Panel.ZIndex="60" Background="#FF05060A"
                   Visibility="{Binding Auth.IsGateVisible, Converter={StaticResource BoolToVis}}">
-                <Rectangle IsHitTestVisible="False" Opacity="0.6">
+                <Rectangle IsHitTestVisible="False" Opacity="0.75">
                     <Rectangle.Fill>
-                        <RadialGradientBrush Center="0.5,0.12" GradientOrigin="0.5,0.12" RadiusX="0.8" RadiusY="0.7">
-                            <GradientStop Color="#226FA8FF" Offset="0" />
+                        <RadialGradientBrush Center="0.28,0.14" GradientOrigin="0.28,0.14" RadiusX="0.75" RadiusY="0.75">
+                            <GradientStop Color="#2A6FA8FF" Offset="0" />
+                            <GradientStop Color="#00000000" Offset="1" />
+                        </RadialGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Rectangle IsHitTestVisible="False" Opacity="0.4">
+                    <Rectangle.Fill>
+                        <RadialGradientBrush Center="0.86,0.94" GradientOrigin="0.86,0.94" RadiusX="0.6" RadiusY="0.6">
+                            <GradientStop Color="#1A9FB4FF" Offset="0" />
                             <GradientStop Color="#00000000" Offset="1" />
                         </RadialGradientBrush>
                     </Rectangle.Fill>
                 </Rectangle>
 
-                <!-- La page couvre toute l'application ; ces deux boutons restent
-                     accessibles pour réduire ou fermer la fenêtre. -->
+                <!-- Réduire / agrandir / fermer restent accessibles. -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
                             Margin="0,10,14,0">
                     <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click"
@@ -170,42 +197,115 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel Width="420" VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <controls:SiriusLogo3D Width="76" Height="76" HorizontalAlignment="Center" IsCompact="True" />
-                    <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="26"
-                               HorizontalAlignment="Center" Margin="0,16,0,0" />
-                    <TextBlock Text="Your downloads. Your universe." Style="{StaticResource Caption}"
-                               HorizontalAlignment="Center" Margin="0,6,0,0" />
+                <Grid MaxWidth="1000" Margin="40,0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.02*" />
+                        <ColumnDefinition Width="56" />
+                        <ColumnDefinition Width="0.98*" />
+                    </Grid.ColumnDefinitions>
 
-                    <Border Style="{StaticResource Card}" Padding="26" Margin="0,28,0,0">
+                    <!-- Colonne de marque -->
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:SiriusLogo3D Width="52" Height="52" IsCompact="True" />
+                            <StackPanel VerticalAlignment="Center" Margin="12,0,0,0">
+                                <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="15"
+                                           Foreground="#FFF2F4FA" />
+                                <TextBlock Text="Your downloads. Your universe." Style="{StaticResource Caption}"
+                                           FontSize="9.5" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Text="VOTRE ESPACE PRIVÉ" Style="{StaticResource Eyebrow}" Margin="0,34,0,0" />
+                        <TextBlock Text="Installez. Lancez.&#x0a;Tout reste ici." Style="{StaticResource H1}"
+                                   Margin="0,12,0,0" TextWrapping="Wrap" LineHeight="46" />
+                        <TextBlock Text="Le catalogue, la bibliothèque et votre abonnement s'ouvrent après connexion. Aucun contenu n'est visible avant."
+                                   FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" MaxWidth="420" Margin="0,16,0,0" LineHeight="21" />
+
+                        <StackPanel Margin="0,30,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Width="26" Height="26" CornerRadius="9" Background="#149FB4FF" VerticalAlignment="Top">
+                                    <TextBlock Text="&#xE72E;" FontFamily="{StaticResource SymbolFont}" FontSize="11"
+                                               Foreground="{StaticResource IceBrush}" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Compte unique" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock Text="Le même identifiant ici et dans le client Windows."
+                                               Style="{StaticResource Caption}" FontSize="10" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Border Width="26" Height="26" CornerRadius="9" Background="#14FFFFFF" VerticalAlignment="Top">
+                                    <TextBlock Text="&#xE8D7;" FontFamily="{StaticResource SymbolFont}" FontSize="11"
+                                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Abonnement lisible" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock Text="Niveau et date d'expiration, sans détour."
+                                               Style="{StaticResource Caption}" FontSize="10" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="26" Height="26" CornerRadius="9" Background="#14FFFFFF" VerticalAlignment="Top">
+                                    <TextBlock Text="&#xE72E;" FontFamily="{StaticResource SymbolFont}" FontSize="11"
+                                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Mot de passe jamais enregistré" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}" />
+                                    <TextBlock Text="Seul le jeton de session est conservé, chiffré par Windows."
+                                               Style="{StaticResource Caption}" FontSize="10" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Formulaire -->
+                    <Border Grid.Column="2" CornerRadius="22" Padding="32" Background="#F20B0C12"
+                            BorderBrush="#1FFFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="60" ShadowDepth="0" Opacity="0.55" Color="#FF000000" />
+                        </Border.Effect>
+
                         <StackPanel>
-                            <TextBlock Text="CONNEXION REQUISE" Style="{StaticResource Eyebrow}" />
-                            <TextBlock Text="Le catalogue reste masqué tant que vous n'êtes pas connecté."
-                                       Style="{StaticResource Caption}" FontSize="10" Margin="0,6,0,16" TextWrapping="Wrap" />
+                            <TextBlock Text="CONNEXION" Style="{StaticResource Eyebrow}" />
+                            <TextBlock Text="Accéder à mon espace" FontFamily="{StaticResource DisplaySemiFont}"
+                                       FontSize="19" Margin="0,10,0,4" />
+                            <TextBlock Text="Utilisez votre adresse e-mail SIRIUS."
+                                       Style="{StaticResource Caption}" FontSize="10.5" Margin="0,0,0,22" />
 
                             <TextBlock Text="Adresse e-mail" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding Auth.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                     Height="36" />
+                            <TextBox x:Name="AuthEmail"
+                                     Text="{Binding Auth.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     Tag="vous@exemple.fr" />
 
-                            <TextBlock Text="Mot de passe" Style="{StaticResource FieldLabel}" Margin="0,12,0,0" />
-                            <PasswordBox x:Name="AuthPassword" Height="36" PasswordChanged="AuthPassword_Changed" />
+                            <TextBlock Text="Mot de passe" Style="{StaticResource FieldLabel}" Margin="0,16,0,6" />
+                            <PasswordBox x:Name="AuthPassword" PasswordChanged="AuthPassword_Changed" />
 
-                            <Button Content="SE CONNECTER" Style="{StaticResource PrimaryButton}" Height="40" Margin="0,18,0,0"
-                                    Command="{Binding Auth.SignInCommand}" />
+                            <Button Content="SE CONNECTER" Style="{StaticResource PrimaryButton}" Height="44"
+                                    Margin="0,22,0,0" Command="{Binding Auth.SignInCommand}" />
 
-                            <Button Content="Créer un compte" Style="{StaticResource GhostButton}" Height="36" Margin="0,10,0,0"
+                            <Grid Margin="0,18,0,16">
+                                <Border Height="1" VerticalAlignment="Center" Background="#16FFFFFF" />
+                                <Border Background="#F20B0C12" Padding="10,0" HorizontalAlignment="Center">
+                                    <TextBlock Text="nouveau chez SIRIUS" FontSize="9.5" Foreground="{StaticResource MutedBrush}" />
+                                </Border>
+                            </Grid>
+
+                            <Button Content="Créer un compte" Style="{StaticResource GhostButton}" Height="42"
                                     Command="{Binding Auth.SignUpCommand}" />
 
-                            <TextBlock Text="{Binding Auth.Message}" FontSize="10.5" Margin="0,14,0,0" TextWrapping="Wrap"
-                                       Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"
-                                       TextAlignment="Center" />
+                            <TextBlock Text="{Binding Auth.Message}" FontSize="10.5" Margin="0,16,0,0"
+                                       TextWrapping="Wrap" TextAlignment="Center" LineHeight="16"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
                         </StackPanel>
                     </Border>
-
-                    <TextBlock Text="Votre mot de passe n'est jamais enregistré sur ce poste."
-                               Style="{StaticResource Caption}" FontSize="9.5" HorizontalAlignment="Center"
-                               Margin="0,16,0,0" />
-                </StackPanel>
+                </Grid>
             </Grid>
 
             <!-- ================= Tiroir latéral ================= -->

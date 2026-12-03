@@ -59,6 +59,10 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>La puce de compte ouvre directement les paramètres (compte, niveau, expiration).</summary>
+    private void AccountChip_Click(object sender, RoutedEventArgs e)
+        => _viewModel.Navigate("settings");
+
     /// <summary>Le PasswordBox n'est pas bindable : la saisie est recopiée à la main.</summary>
     private void AuthPassword_Changed(object sender, RoutedEventArgs e)
     {
