@@ -98,7 +98,7 @@ les abonnements et les liens de paiement, et il est relançable sans risque.
 Côté tableau de bord : **Authentication → Providers → Email** activé ; pour tester sans e-mail,
 désactivez **Confirm email** (sinon chaque inscription demande un clic dans la boîte mail).
 
-L'application est verrouillée : **les programmes téléchargés ne se lancent que depuis SIRIUS**, et seulement avec un abonnement en cours de validité. Trois niveaux existent, et **chaque fiche porte son niveau** (choisi dans SIRIUS Admin, colonne `niveau` du catalogue).
+L'application est verrouillée : **les programmes téléchargés ne se lancent que depuis SIRIUS**, et seulement avec un abonnement en cours de validité. Trois niveaux existent, et **chaque fiche porte son niveau** (choisi dans la console d'administration, colonne `niveau` du catalogue).
 
 | Niveau | Contenu couvert |
 |---|---|
@@ -160,16 +160,28 @@ Si le débit reste à 0 avec des pairs visibles : cliquez sur **Annoncer**, puis
 
 ---
 
-## 7. Personnaliser le catalogue (SIRIUS Admin)
+## 7. Administrer le catalogue (console web)
 
-`SiriusAdmin.exe` est un atelier séparé, livré avec la release :
+Le catalogue est géré depuis une **console web hébergée**, pas depuis un
+exécutable à installer :
 
-1. ajoutez une fiche (titre, catégorie, description) ;
-2. choisissez son **fichier `.torrent`** et son **visuel** ;
-3. **Publier sur Supabase** — les fichiers partent dans le stockage et la fiche dans le catalogue en ligne, que tous les clients lisent au démarrage ;
-4. ou **Compiler la version client** — vous obtenez un `Sirius.exe` unique contenant vos fiches, visuels et `.torrent` (aucun serveur nécessaire).
+- dossier [`SIRIUS/admin-web`](SIRIUS/admin-web) — site statique (HTML/CSS/JS)
+  déployé sur Vercel ;
+- connexion avec un compte Supabase Auth, puis vérification dans la table
+  `public.admins` : un compte ordinaire ne peut rien écrire ;
+- formulaire complet : titre, catégorie, description, niveau requis, position,
+  « à la une », téléversement du `.torrent`, du visuel et — si besoin — du
+  fichier direct ;
+- **Publier** écrit la ligne dans la table `catalogue` et les fichiers dans le
+  bucket `sirius` : tous les clients voient la fiche au démarrage suivant ;
+- **Supprimer** retire la ligne et purge les fichiers : la fiche disparaît
+  réellement du client, pas seulement de la console.
 
-L'atelier embarque les sources du client : aucun dépôt à cloner, seul le SDK .NET 8+ est requis pour la compilation.
+Mise en route détaillée : [`SIRIUS/admin-web/README.md`](SIRIUS/admin-web/README.md)
+et section 6 de [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql)
+(table `public.admins` + policies d'écriture).
+
+Rien à compiler : le client n'embarque plus d'atelier.
 
 ---
 
@@ -182,7 +194,7 @@ L'atelier embarque les sources du client : aucun dépôt à cloner, seul le SDK 
 | Débit inférieur à la ligne | le pair-à-pair plafonne selon les sources ; SIRIUS ne bride rien |
 | « Espace disque insuffisant » | libérez de la place, ou changez de dossier de destination |
 | Le catalogue n'affiche qu'une fiche | serveur injoignable : l'application utilise le catalogue embarqué. Vérifiez la connexion puis relancez |
-| Erreur d'écriture Supabase dans l'atelier | la clé saisie n'est pas la clé `service_role`, ou le script [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql) n'a pas été exécuté |
+| Erreur d'écriture dans la console web | le compte n'est pas dans `public.admins`, ou le script [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql) n'a pas été exécuté |
 | L'application ne démarre pas | Windows 10 trop ancien (1809 minimum), ou antivirus bloquant : ajoutez une exception |
 
 Les journaux détaillés se trouvent dans `%APPDATA%\SIRIUS\logs`.
@@ -191,7 +203,7 @@ Les journaux détaillés se trouvent dans `%APPDATA%\SIRIUS\logs`.
 
 ## 9. Légal
 
-SIRIUS ne fournit **aucun contenu**. Il ne contient ni média, ni torrent, ni lien vers des œuvres protégées : le catalogue est alimenté par vous, via SIRIUS Admin ou votre propre serveur.
+SIRIUS ne fournit **aucun contenu**. Il ne contient ni média, ni torrent, ni lien vers des œuvres protégées : le catalogue est alimenté par vous, via la console d'administration ou votre propre serveur.
 
 Utilisez uniquement des fichiers `.torrent` et des liens magnet dont la distribution est autorisée : logiciels libres, médias sous licence libre, données publiques. Un fichier `.torrent` ne contient aucune donnée du contenu — seulement les métadonnées et les adresses des pairs.
 

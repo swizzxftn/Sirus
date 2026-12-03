@@ -33,29 +33,20 @@ Téléchargement : <https://github.com/swizzxftn/SiriuS/releases/tag/sirius-v1.0
 
 | Élément | Mise en œuvre |
 |---|---|
-| Nouveau projet `Sirius.Admin` (WPF, net8.0-windows) | Atelier : liste de fiches, champs titre/catégorie/description, sélecteurs `.torrent` et visuel, choix de la sortie, journal en direct. |
-| Fichiers embarqués dans l'exécutable | L'atelier écrit `src/Sirius.App/Assets/Bundled/` (manifeste + fichiers) puis publie le client en single-file ; les ressources sont incluses via `<Resource Include="Assets\Bundled\**\*" />`. |
-| Atelier autonome | Les sources des projets `Sirius.App`, `Sirius.Core` et `Sirius.Torrent` sont embarquées dans `SiriusAdmin.exe` (`EmbeddedResource` avec `LogicalName` `sirius-src/…`) ; sans dépôt local, l'atelier les extrait, compile, puis nettoie le dossier temporaire. |
 | Icônes d'interface | Glyphes système Windows (`Segoe Fluent Icons`, repli `Segoe MDL2 Assets`) : maison pour l'accueil, flèche pour les téléchargements, bibliothèque, contact, engrenage, info. Aucun fichier d'icône supplémentaire embarqué. |
 | Démarrage | Animation d'entrée ramenée de 1,9 s à ~1,05 s (logo) et filet de sécurité de 2,5 s : la fenêtre principale s'ouvre plus vite, sans changer le poids du paquet. |
 | Catalogue en ligne | `RemoteCatalog` interroge Supabase (`/rest/v1/catalogue`) ou un `catalog.json` HTTPS, télécharge visuels et `.torrent`, puis `CatalogService.Replace` remplace les fiches ; en cas d'échec la requête est journalisée et le catalogue local reste en place. Paramétrable et synchronisable depuis **Paramètres**. |
-| Cloud préconfiguré | `SiriusCloud` (Core) porte l'URL et la clé `anon` du projet : valeurs par défaut d'`AppSettings` (client) et de l'atelier, avec migration unique `CloudDefaultsApplied` pour les réglages existants. |
 | Aucune configuration visible | La section « Catalogue en ligne » a été retirée de la page Paramètres : le client se contente des valeurs compilées (`SiriusCloud`) et charge le catalogue au démarrage. Aucune URL ni clé n'est affichée à l'utilisateur. |
-| Publication depuis l'atelier | `SupabasePublisher` envoie visuels et `.torrent` dans `storage/v1/object/sirius/…` puis fait un upsert REST sur `public.catalogue` ; bouton **Publier sur Supabase**. |
 | Téléchargement direct | `DirectDownloader` récupère un fichier HTTPS par flux, avec débit, pause/reprise et `.part` ; `DownloadCoordinator.StartDirectAsync` réutilise la liste des téléchargements et la bibliothèque. Colonne `file_url` du catalogue. |
-| Flux .torrent seul | L'atelier publie le `.torrent`, le client le récupère en HTTPS puis le moteur BitTorrent télécharge le contenu ; `RemoteCatalog.EnsureTorrentAsync` refait la récupération au clic sur INSTALLER si elle a échoué au démarrage. |
-| Diagnostic de publication | `SupabasePublisher.InspectRole` décode le rôle du JWT (`anon` / `service_role`), `EnsureBucketAsync` vérifie le bucket et les erreurs RLS sont traduites en consigne actionnable. Fenêtre de l'atelier élargie à 1040 px, colonne de fiches réduite, barres de défilement horizontales désactivées. |
 | Débit | `SpeedLimitService` renvoie toujours 0 (illimité) : aucune limite, aucun pourcentage, aucun plafond d'envoi. Moteur à 500 connexions (60 semi-ouvertes), 250 par torrent, 16 slots d'envoi, 64 Mo de cache. |
 | Authentification | Page plein écran (`MainViewModel.Auth`) affichée quand `SubscriptionService.IsSignedIn` est faux : le catalogue est invisible avant connexion. |
 | Rôles des écrans | Accueil = installer (fiche → installation, filtrée par niveau) ; Bibliothèque = cartes identiques, LANCER uniquement + DÉSINSTALLER avec `ConfirmDialog`, puis suppression réelle du dossier. |
 | Abonnement à niveaux | `abonnements.niveau` (1–3) + `catalogue.niveau` : `SubscriptionService.CanLaunch` compare le niveau de la fiche à celui de l'abonnement ; inscription via `/auth/v1/signup`, liens de paiement lus dans `public.liens_paiement`. |
 | Lancement verrouillé | `ContentVault` pose un refus d'exécution ACL sur chaque `.exe` téléchargé ; Bibliothèque → LANCER lève le droit, démarre le programme et le rétablit à la fermeture. |
-| Import de fichier dans l'atelier | Champ « Fichier à distribuer » : le fichier est envoyé dans le bucket `sirius` à la publication, sa taille et son URL sont écrites dans la ligne `catalogue`. |
 | Association manuelle retirée | Le bouton « Associer un .torrent » disparaît de la fiche : les sources viennent du catalogue embarqué ou en ligne, et la fiche explique l'état de la source. |
 | Lecture côté client | `BundledCatalog.TryLoad` lit `Assets/Bundled/catalog.json` via `Application.GetResourceStream`, extrait le `.torrent` dans `%APPDATA%\SIRIUS\torrents` et l'associe à la fiche (INSTALLER fonctionne sans manipulation). |
 | Badge `DÉMO` | Supprimé de la carte et de la fiche ; libellés « Démonstration — aucune source » remplacés par « Aucune source associée ». |
 | Indicateurs de débit | Nouveau style `FlatPill` (sans contour, même rayon et même fond que les boutons voisins), appliqué au débit des téléchargements et au statut du moteur. |
-| Vérification | `dotnet build SIRIUS.sln` compile désormais aussi `Sirius.Admin` ; un test xunit vérifie qu'un catalogue embarqué remplace bien le catalogue par défaut. |
 
 ### 2.4 Évolutions de présentation (3e retour utilisateur)
 

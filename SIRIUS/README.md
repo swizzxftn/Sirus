@@ -18,18 +18,29 @@ L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque l
 
 > **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/SiriuS/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
 
-## 1 bis. SIRIUS Admin — composer sa propre version client
+## 1 bis. Administration en ligne (console web hébergée)
 
-`Sirius.Admin` est une seconde application (WPF, `src/Sirius.Admin`) qui sert d'atelier :
+Le catalogue n'est plus géré par un exécutable local : l'administration est une
+**console web** hébergée sur Vercel ([`admin-web`](admin-web/README.md)), qui parle
+directement à Supabase.
 
-1. vérifiez la présence du SDK .NET (l'atelier le détecte) ;
-2. ajoutez une ou plusieurs fiches (titre, catégorie, description) ;
-3. choisissez pour chacune un **fichier `.torrent`** et un **visuel** ;
-4. cliquez sur **Compiler la version client**.
+1. exécutez [`supabase/installation.sql`](supabase/installation.sql) — la section 6
+   crée la table `public.admins` et réserve l'écriture du catalogue et du bucket aux
+   administrateurs ;
+2. créez le compte administrateur dans Supabase → *Authentication* → *Users* ;
+3. autorisez-le :
+   `insert into public.admins (user_id) select id from auth.users where lower(email) = lower('vous@exemple.fr') on conflict (user_id) do nothing;`
+4. ouvrez la console déployée, connectez-vous : la liste des fiches s'affiche ;
+5. **Nouvelle fiche** → titre, catégorie, description, niveau requis, position,
+   « à la une », puis le `.torrent`, le visuel et — si besoin — un fichier direct ;
+6. **Publier** : fichiers dans le bucket `sirius`, ligne dans `catalogue` ; le client
+   affiche la fiche à son prochain démarrage, sans recompilation ;
+7. **Supprimer** : la ligne et les fichiers du contenu sont retirés, la fiche
+   disparaît du client.
 
-**Les sources du client sont embarquées dans `SiriusAdmin.exe`** : aucun dépôt à cloner, il suffit du SDK .NET 8+ sur la machine. L'atelier les extrait dans un dossier temporaire, y écrit `src/Sirius.App/Assets/Bundled/` (manifeste `catalog.json`, visuels, `.torrent`), puis lance `dotnet publish` : le résultat est un **`Sirius.exe` unique** dans lequel ces fichiers sont embarqués en ressources WPF. Au démarrage, le client lit le manifeste, recopie le `.torrent` dans `%APPDATA%\SIRIUS\torrents` et associe la source : le bouton **INSTALLER** de la fiche lance directement un téléchargement réel.
-
-Sans exécutable produit par l'atelier, le client conserve son catalogue par défaut (une fiche unique). Prérequis : SDK .NET 8 ou supérieur ; si vous avez cloné le dépôt, le champ « Sources » permet d'utiliser votre copie locale à la place des sources embarquées. `SiriusAdmin.exe` est publié avec la release.
+La console n'utilise que la clé publique `anon` : sans session administrateur, les
+policies RLS refusent toute écriture. Aucune clé `service_role` ne circule dans le
+navigateur et aucun binaire n'est à installer sur un poste.
 
 ## 1 ter. Catalogue hébergé sur Supabase
 
@@ -41,9 +52,9 @@ Le catalogue peut aussi vivre **en ligne** : l'application interroge votre proje
 4. **Table editor → catalogue** : ajoutez une ligne par fiche — `id`, `title`, `category`, `description`, `cover_url`, `torrent_url`, `size_bytes`, `featured`.
 5. Dans SIRIUS, **rien à configurer** : l'URL et la clé publique `anon` sont compilées dans l'application et le catalogue se charge au démarrage. Cette configuration n'est **pas exposée dans l'interface** ; pour la changer, modifiez `remoteCatalogUrl` / `remoteCatalogKey` dans `%APPDATA%\SIRIUS\settings.json`.
 
-Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compilées dans `Sirius.exe` **et** dans `SiriusAdmin.exe`, et le catalogue en ligne est actif par défaut. Vous pouvez les remplacer dans Paramètres ou dans l'atelier.
+Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compilées dans `Sirius.exe` et le catalogue en ligne est actif par défaut. La même configuration se retrouve dans `admin-web/assets/config.js`.
 
-**Publier depuis l'atelier** : `SiriusAdmin.exe` → bouton **Publier sur Supabase**. Les visuels et les `.torrent` partent dans le bucket `sirius`, les fiches dans la table `catalogue` (upsert sur `id`). Le client affiche les changements au démarrage suivant, sans recompilation. L'écriture demande une clé autorisée : la clé **`service_role`** saisie dans l'atelier (elle reste sur votre poste, jamais dans l'exe). Avec la clé publique `anon`, Supabase répond `new row violates row-level security policy` — c'est normal : décommentez alors le bloc « écriture » de [`supabase/installation.sql`](supabase/installation.sql) si vous acceptez que la clé publique puisse écrire. L'atelier affiche le rôle détecté dans la clé avant d'envoyer quoi que ce soit, et vérifie que le bucket `sirius` existe. Si votre table date d'avant l'ajout des colonnes `file_url` / `file_size_bytes`, l'atelier ignore ces colonnes à la publication (il le signale dans le journal) — ou exécutez `alter table public.catalogue add column if not exists file_url text, add column if not exists file_size_bytes bigint;` puis `notify pgrst, 'reload schema';`.
+**Publier depuis la console** : la console web téléverse les visuels et les `.torrent` dans le bucket `sirius`, puis écrit les fiches dans la table `catalogue` (upsert sur `id`). Le client affiche les changements au démarrage suivant, sans recompilation. L'écriture est réservée aux comptes listés dans `public.admins` ; un autre compte reçoit `new row violates row-level security policy`. Si votre table date d'avant l'ajout des colonnes `file_url` / `file_size_bytes`, exécutez `alter table public.catalogue add column if not exists file_url text, add column if not exists file_size_bytes bigint;` puis `notify pgrst, 'reload schema';`.
 
 **Flux par défaut (recommandé)** : une fiche n'a besoin que d'un **`.torrent`**. À la publication, il part dans le bucket `sirius`, la ligne `catalogue` reçoit `torrent_url`, et le client le récupère en HTTPS au démarrage avant de confier le téléchargement au moteur embarqué. Si la récupération échoue (réseau coupé), elle est retentée au moment où l'utilisateur clique sur INSTALLER.
 
@@ -52,7 +63,7 @@ Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compil�
 Précisions utiles :
 
 - la clé `anon` est **publique par conception** ; ce sont les politiques RLS du fichier SQL qui limitent la lecture (aucune écriture depuis l'application) ;
-- le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que celui produit par SIRIUS Admin) — dans ce cas, la clé n'est pas nécessaire ;
+- le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que la table `catalogue`) — dans ce cas, la clé n'est pas nécessaire ;
 - `size_bytes` est facultatif : il sert à afficher la taille avant le téléchargement.
 
 ## 1 quater. Débit maximal
@@ -186,7 +197,7 @@ Le catalogue livré contient une seule fiche, **Grand Theft Auto VI**, affichée
 
 Cette source vient de l'une des deux voies suivantes, jamais d'une saisie manuelle dans l'interface :
 
-1. **catalogue embarqué** — une version compilée avec SIRIUS Admin porte ses fiches, ses visuels et ses `.torrent` dans l'exécutable ;
+1. **catalogue embarqué** — une version compilée avec un `catalog.json` dans `Assets/Bundled` porte ses fiches, ses visuels et ses `.torrent` dans l'exécutable ;
 2. **catalogue en ligne** — les fiches sont lues sur Supabase au démarrage, le `.torrent` est récupéré en HTTPS puis confié au moteur. Si une fiche fournit un fichier direct (`file_url`), le bouton devient **TÉLÉCHARGER** et le fichier est récupéré en HTTP, sans BitTorrent.
 
 Une fiche sans source affiche « INSTALLER (source requise) » et explique où l'ajouter.
@@ -212,6 +223,7 @@ Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'inte
 
 ## Administration
 
-SIRIUS Admin publie les fiches sur Supabase. **Supprimer** une fiche la retire de l'atelier
-puis du catalogue en ligne (`public.catalogue`) et de son dossier dans le bucket, si bien
-que le client ne l'affiche plus au démarrage suivant.
+L'administration tourne **sur un serveur**, pas sur un poste : la console web
+[`admin-web`](admin-web/README.md), déployée sur Vercel, publie les fiches sur Supabase.
+**Supprimer** une fiche la retire du catalogue en ligne (`public.catalogue`) et purge son
+dossier du bucket, si bien que le client ne l'affiche plus au démarrage suivant.

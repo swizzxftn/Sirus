@@ -196,12 +196,52 @@ notify pgrst, 'reload schema';
 
 
 -- =====================================================================
+--  6. ADMINISTRATION EN LIGNE — qui a le droit d'écrire le catalogue
+--     Le site d'administration (SIRIUS/admin-web) se connecte avec un
+--     compte Supabase normal ; seuls les comptes listés ici peuvent
+--     créer, modifier ou supprimer des fiches et téléverser des fichiers.
+-- =====================================================================
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  ajoute  timestamptz not null default now()
+);
+
+alter table public.admins enable row level security;
+
+drop policy if exists "admin se reconnait" on public.admins;
+create policy "admin se reconnait"
+  on public.admins for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+grant select on public.admins to authenticated;
+
+-- Écriture du catalogue et du stockage réservée aux administrateurs.
+drop policy if exists "catalogue ecriture admin" on public.catalogue;
+create policy "catalogue ecriture admin"
+  on public.catalogue for all
+  to authenticated
+  using (exists (select 1 from public.admins a where a.user_id = auth.uid()))
+  with check (exists (select 1 from public.admins a where a.user_id = auth.uid()));
+
+drop policy if exists "sirius ecriture admin" on storage.objects;
+create policy "sirius ecriture admin"
+  on storage.objects for all
+  to authenticated
+  using (bucket_id = 'sirius' and exists (select 1 from public.admins a where a.user_id = auth.uid()))
+  with check (bucket_id = 'sirius' and exists (select 1 from public.admins a where a.user_id = auth.uid()));
+
+notify pgrst, 'reload schema';
+
+-- =====================================================================
 --  APRÈS L'EXÉCUTION — trois gestes, une fois
 --
 --  1) Authentication → Providers → Email : activé.
 --  2) Authentication → Providers → Email → « Confirm email » : désactivé
 --     pour tester sans attendre un e-mail (Supabase limite l'envoi direct).
 --  3) Collez vos trois liens SumUp (bloc a ci-dessous).
+--  4) Créez votre compte administrateur : Authentication → Add user,
+--     puis autorisez-le à écrire le catalogue (bloc j).
 -- =====================================================================
 --
 -- a) LIENS DE PAIEMENT — remplacez les URL par celles de SumUp :
@@ -265,7 +305,7 @@ notify pgrst, 'reload schema';
 --   using (bucket_id = 'sirius')
 --   with check (bucket_id = 'sirius');
 --
--- i) EXEMPLE DE FICHE (l'atelier le fait pour vous) :
+-- i) EXEMPLE DE FICHE (la console web le fait pour vous) :
 -- insert into public.catalogue
 --   (id, title, category, description, cover_url, torrent_url, featured, niveau, position)
 -- values (
@@ -281,3 +321,13 @@ notify pgrst, 'reload schema';
 -- )
 -- on conflict (id) do update
 --   set title = excluded.title, niveau = excluded.niveau;
+--
+-- j) DONNER LES DROITS D'ADMINISTRATION À UN COMPTE :
+-- insert into public.admins (user_id)
+-- select id from auth.users where lower(email) = lower('vous@exemple.fr')
+-- on conflict (user_id) do nothing;
+--
+-- k) VOIR LES ADMINISTRATEURS :
+-- select a.ajoute, u.email
+--   from public.admins a join auth.users u on u.id = a.user_id
+--  order by a.ajoute;
