@@ -319,7 +319,7 @@ public partial class MainWindow : Window
                 "La clé saisie n'est pas une clé « service_role » : elle n'a pas le droit d'écrire tant que " +
                 "les politiques RLS ne l'autorisent pas.\n\n" +
                 "• collez la clé service_role (Project Settings → API → service_role), ou\n" +
-                "• activez le bloc « écriture » de supabase/schema.sql dans Supabase.\n\n" +
+                "• activez le bloc « écriture » de supabase/installation.sql dans Supabase.\n\n" +
                 "Continuer malgré tout ?",
                 "SIRIUS Admin", MessageBoxButton.YesNo, MessageBoxImage.Warning);
 

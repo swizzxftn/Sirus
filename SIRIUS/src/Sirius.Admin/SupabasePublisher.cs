@@ -133,7 +133,7 @@ public static class SupabasePublisher
                 foreach (var row in rows)
                     row.Remove(missing);
 
-                progress?.Report($"colonne « {missing} » absente du schéma : ignorée (ajoutez-la avec supabase/schema.sql).");
+                progress?.Report($"colonne « {missing} » absente du schéma : ignorée (ajoutez-la avec supabase/installation.sql).");
                 continue;
             }
 
@@ -146,7 +146,7 @@ public static class SupabasePublisher
         }
 
         throw new InvalidOperationException(
-            "Le schéma de la table catalogue ne correspond pas. Exécutez supabase/schema.sql pour la mettre à jour.");
+            "Le schéma de la table catalogue ne correspond pas. Exécutez supabase/installation.sql pour la mettre à jour.");
     }
 
     /// <summary>
@@ -270,7 +270,7 @@ public static class SupabasePublisher
 
         throw new InvalidOperationException(
             $"Le bucket « {Bucket} » est introuvable ({(int)response.StatusCode}). " +
-            "Exécutez supabase/schema.sql dans Supabase (SQL Editor) : il crée la table, le bucket et les droits de lecture. " +
+            "Exécutez supabase/installation.sql dans Supabase (SQL Editor) : il crée la table, le bucket et les droits de lecture. " +
             $"Détail : {Shorten(body)}");
     }
 
@@ -299,7 +299,7 @@ public static class SupabasePublisher
         {
             var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
                 ? "La clé utilisée est publique (« anon ») : l'écriture est bloquée par les règles RLS. " +
-                  "Saisissez la clé « service_role » dans le champ Clé, ou activez le bloc « écriture » de supabase/schema.sql."
+                  "Saisissez la clé « service_role » dans le champ Clé, ou activez le bloc « écriture » de supabase/installation.sql."
                 : $"Le bucket « {Bucket} » doit exister et accepter l'écriture.";
 
             throw new InvalidOperationException(

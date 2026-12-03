@@ -92,9 +92,9 @@ Version, moteur utilisé, port d'écoute, état du DHT et chemin des données.
 
 ## 4 bis. Abonnement, niveaux et authentification
 
-**Installation SQL** : dans Supabase → SQL Editor, exécutez
-[`SIRIUS/supabase/installation-complete.sql`](SIRIUS/supabase/installation-complete.sql) : catalogue, stockage, comptes, abonnements et liens de paiement, en un seul passage.
-(Le même contenu est découpé dans [`schema.sql`](SIRIUS/supabase/schema.sql) et [`abonnements.sql`](SIRIUS/supabase/abonnements.sql).)
+**Installation SQL** : un seul fichier, [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql).
+Supabase → SQL Editor → New query → coller → Run. Il crée le catalogue, le stockage, les comptes,
+les abonnements et les liens de paiement, et il est relançable sans risque.
 Côté tableau de bord : **Authentication → Providers → Email** activé ; pour tester sans e-mail,
 désactivez **Confirm email** (sinon chaque inscription demande un clic dans la boîte mail).
 
@@ -115,7 +115,7 @@ L'application est verrouillée : **les programmes téléchargés ne se lancent q
 ### Mettre le paiement en service (SumUp)
 1. Créez trois **liens de paiement** dans votre compte SumUp — un par niveau.
 2. Enregistrez-les dans la table `public.liens_paiement` (exemple fourni en fin de
-   [`SIRIUS/supabase/schema.sql`](SIRIUS/supabase/schema.sql)).
+   [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql)).
 3. Après chaque paiement encaissé, activez l'abonnement correspondant :
    ```sql
    update public.abonnements
@@ -182,7 +182,7 @@ L'atelier embarque les sources du client : aucun dépôt à cloner, seul le SDK 
 | Débit inférieur à la ligne | le pair-à-pair plafonne selon les sources ; SIRIUS ne bride rien |
 | « Espace disque insuffisant » | libérez de la place, ou changez de dossier de destination |
 | Le catalogue n'affiche qu'une fiche | serveur injoignable : l'application utilise le catalogue embarqué. Vérifiez la connexion puis relancez |
-| Erreur d'écriture Supabase dans l'atelier | la clé saisie n'est pas la clé `service_role`, ou le script [`SIRIUS/supabase/schema.sql`](SIRIUS/supabase/schema.sql) n'a pas été exécuté |
+| Erreur d'écriture Supabase dans l'atelier | la clé saisie n'est pas la clé `service_role`, ou le script [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql) n'a pas été exécuté |
 | L'application ne démarre pas | Windows 10 trop ancien (1809 minimum), ou antivirus bloquant : ajoutez une exception |
 
 Les journaux détaillés se trouvent dans `%APPDATA%\SIRIUS\logs`.
