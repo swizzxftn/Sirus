@@ -210,7 +210,21 @@ public sealed class LibraryViewModel : ObservableObject
         if (item is not null && !string.IsNullOrWhiteSpace(item.CoverPath))
             return item.CoverPath;
 
-        // 3. Une fiche dont le titre correspond (nom du contenu ou du torrent).
+        // 3. Le .torrent d'origine : il pointe vers la fiche même si le contenu
+        //    a été renommé (par exemple « GTA.6.Recomp-… » pour « Grand Theft Auto VI »).
+        if (!string.IsNullOrWhiteSpace(entry.TorrentPath))
+        {
+            var association = _services.CatalogLinks.All.FirstOrDefault(a =>
+                !string.IsNullOrWhiteSpace(a.TorrentFilePath) &&
+                string.Equals(a.TorrentFilePath, entry.TorrentPath, StringComparison.OrdinalIgnoreCase));
+
+            var parTorrent = association is null ? null : _services.Catalog.Get(association.CatalogItemId);
+
+            if (parTorrent is not null && !string.IsNullOrWhiteSpace(parTorrent.CoverPath))
+                return parTorrent.CoverPath;
+        }
+
+        // 4. Une fiche dont le titre correspond (nom du contenu ou du torrent).
         foreach (var titre in new[] { entry.Name, entry.SourceTitle })
         {
             if (string.IsNullOrWhiteSpace(titre))
@@ -226,7 +240,7 @@ public sealed class LibraryViewModel : ObservableObject
                 return correspondance.CoverPath;
         }
 
-        // 4. Une image présente dans le dossier installé.
+        // 5. Une image présente dans le dossier installé.
         return FindLocalCover(entry.Location);
     }
 
