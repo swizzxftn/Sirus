@@ -196,18 +196,50 @@ notify pgrst, 'reload schema';
 
 
 -- =====================================================================
---  6. NETTOYAGE DES DROITS D'ÉCRITURE
---     L'administration se fait sur le serveur (section 7). Aucun rôle
---     public ne doit pouvoir écrire le catalogue ou le stockage : on
---     retire les policies d'écriture qui auraient pu être créées par une
---     version précédente du script.
+--  6. ADMINISTRATEURS — qui a le droit d'écrire le catalogue
+--
+--  SIRIUSAdmin.exe se connecte avec un compte Supabase normal (e-mail +
+--  mot de passe) puis vérifie que ce compte figure dans public.admins.
+--  Les politiques ci-dessous donnent l'écriture du catalogue et du bucket
+--  à ces seuls comptes : la clé publique « anon » ne peut toujours rien
+--  écrire, et aucune clé « service_role » ne circule dans l'application.
 -- =====================================================================
-drop policy if exists "catalogue ecriture anon"  on public.catalogue;
+create table if not exists public.admins (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  ajoute  timestamptz not null default now()
+);
+
+alter table public.admins enable row level security;
+
+drop policy if exists "admin se reconnait" on public.admins;
+create policy "admin se reconnait"
+  on public.admins for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+grant select on public.admins to authenticated;
+
+-- Écriture du catalogue réservée aux administrateurs.
 drop policy if exists "catalogue ecriture admin" on public.catalogue;
-drop policy if exists "catalogue ecriture"       on public.catalogue;
-drop policy if exists "sirius ecriture anon"     on storage.objects;
-drop policy if exists "sirius ecriture admin"    on storage.objects;
-drop policy if exists "sirius ecriture"          on storage.objects;
+create policy "catalogue ecriture admin"
+  on public.catalogue for all
+  to authenticated
+  using (exists (select 1 from public.admins a where a.user_id = auth.uid()))
+  with check (exists (select 1 from public.admins a where a.user_id = auth.uid()));
+
+-- Écriture du bucket réservée aux administrateurs (visuels, .torrent, fichiers).
+drop policy if exists "sirius ecriture admin" on storage.objects;
+create policy "sirius ecriture admin"
+  on storage.objects for all
+  to authenticated
+  using (bucket_id = 'sirius' and exists (select 1 from public.admins a where a.user_id = auth.uid()))
+  with check (bucket_id = 'sirius' and exists (select 1 from public.admins a where a.user_id = auth.uid()));
+
+-- Aucun rôle public ne doit écrire (policies d'une version antérieure).
+drop policy if exists "catalogue ecriture anon" on public.catalogue;
+drop policy if exists "catalogue ecriture"      on public.catalogue;
+drop policy if exists "sirius ecriture anon"    on storage.objects;
+drop policy if exists "sirius ecriture"         on storage.objects;
 
 notify pgrst, 'reload schema';
 
@@ -218,8 +250,8 @@ notify pgrst, 'reload schema';
 --  2) Authentication → Providers → Email → « Confirm email » : désactivé
 --     pour tester sans attendre un e-mail (Supabase limite l'envoi direct).
 --  3) Collez vos trois liens SumUp (bloc a ci-dessous).
---  4) Créez votre compte administrateur : Authentication → Add user.
---     L'administration du catalogue se fait sur le serveur (section 7).
+--  4) Créez votre compte administrateur : Authentication → Add user,
+--     puis autorisez-le à écrire le catalogue (bloc j).
 -- =====================================================================
 --
 -- a) LIENS DE PAIEMENT — remplacez les URL par celles de SumUp :
@@ -301,18 +333,26 @@ notify pgrst, 'reload schema';
 -- on conflict (id) do update
 --   set title = excluded.title, niveau = excluded.niveau;
 --
--- j) ADMINISTRER LE CATALOGUE : voir la section 7 (fonctions
---    sirius_publier_fiche / sirius_supprimer_fiche).
+-- j) DONNER LES DROITS D'ADMINISTRATION À UN COMPTE (celui de
+--    SIRIUSAdmin.exe) :
+-- insert into public.admins (user_id)
+-- select id from auth.users where lower(email) = lower('vous@exemple.fr')
+-- on conflict (user_id) do nothing;
+--
+-- k) VOIR LES ADMINISTRATEURS :
+-- select a.ajoute, u.email
+--   from public.admins a join auth.users u on u.id = a.user_id
+--  order by a.ajoute;
 
 
 -- =====================================================================
 --  7. ADMINISTRATION DEPUIS LE SERVEUR (Supabase)
 --
---  Le catalogue s'administre ici, dans l'éditeur SQL de Supabase : c'est
---  le serveur qui écrit, aucun exécutable et aucun site web ne sont
---  nécessaires. Les deux fonctions ci-dessous font tout le travail :
---  elles écrivent la fiche, calculent l'URL publique du visuel, du
---  .torrent et du fichier direct, et purgent le stockage à la suppression.
+--  Voie de secours, utile sans poste Windows : les deux fonctions
+--  ci-dessous publient et suppriment une fiche directement dans
+--  l'éditeur SQL de Supabase, exactement comme le fait SIRIUSAdmin.exe.
+--  Elles calculent l'URL publique du visuel, du .torrent et du fichier
+--  direct, et purgent le stockage à la suppression.
 --
 --  Les fonctions sont « security definer » et retirées des rôles anon /
 --  authenticated : seul le propriétaire du projet (vous, dans l'éditeur

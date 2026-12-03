@@ -18,35 +18,34 @@ L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque l
 
 > **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/SiriuS/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
 
-## 1 bis. Administration — sur le serveur Supabase
+## 1 bis. SIRIUSAdmin.exe — l'administration du client
 
-Le catalogue s'administre **sur le serveur**, dans Supabase. Aucun exécutable
-local, aucun site web à héberger : les fonctions SQL de
-[`supabase/installation.sql`](supabase/installation.sql) (section 7) font tout.
+La release contient **deux exécutables** :
 
-1. exécutez le script une fois dans **SQL Editor** ;
-2. déposez les fichiers dans **Storage → sirius → `<id-du-jeu>/`**
-   (`cover.jpg`, `source.torrent`, et le fichier direct si besoin) ;
-3. publiez :
+| Fichier | Rôle |
+| --- | --- |
+| `Sirius.exe` | client : catalogue, installation, téléchargements, bibliothèque |
+| `SiriusAdmin.exe` | administration : gère exactement le catalogue affiché par le client |
 
-   ```sql
-   select public.sirius_publier_fiche(
-            p_id => 'mon-jeu', p_titre => 'Mon jeu', p_niveau => 1);
-   ```
+1. lancez `SiriusAdmin.exe` ;
+2. **connectez-vous** avec le compte Supabase du projet (e-mail + mot de passe) ;
+   l'atelier vérifie l'appartenance à `public.admins` puis **charge le catalogue
+   en ligne** — la liste montre ce que les clients voient réellement ;
+3. modifiez une fiche existante ou créez-en une (**Nouvelle fiche** : titre,
+   catégorie, description, niveau requis, « à la une », visuel, `.torrent`,
+   fichier direct facultatif) ;
+4. **Publier sur Supabase** : fichiers dans le bucket `sirius`, fiches dans
+   `catalogue` ; le client les affiche au démarrage suivant ;
+5. **Supprimer** une fiche : elle disparaît du serveur et du client, et ses
+   fichiers sont purgés du bucket.
 
-4. supprimez :
+L'écriture passe par la session du compte administrateur : aucune clé secrète
+n'est saisie ni stockée. Le préalable est la section 6 de
+[`supabase/installation.sql`](supabase/installation.sql) — table `public.admins`
+et politiques d'écriture — puis l'autorisation du compte (bloc `j`).
 
-   ```sql
-   select public.sirius_supprimer_fiche('mon-jeu');
-   ```
-
-Les URL publiques du visuel, du `.torrent` et du fichier direct sont construites
-par la fonction ; un second appel avec le même `id` met la fiche à jour. La
-suppression retire aussi les fichiers du bucket, donc le client ne voit plus la
-fiche au démarrage suivant.
-
-Les comptes et abonnements se pilotent de la même manière (blocs `b` à `e`) :
-activation, prolongation, coupure, date de fin.
+Sans poste Windows, les mêmes opérations existent en SQL (section 7) :
+`select public.sirius_publier_fiche(...)`, `select public.sirius_supprimer_fiche('id');`.
 
 ## 1 ter. Catalogue hébergé sur Supabase
 
@@ -60,7 +59,7 @@ Le catalogue peut aussi vivre **en ligne** : l'application interroge votre proje
 
 Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compilées dans `Sirius.exe` et le catalogue en ligne est actif par défaut.
 
-**Publier depuis Supabase** : les visuels et les `.torrent` sont déposés dans le bucket `sirius`, puis `public.sirius_publier_fiche(...)` écrit la fiche dans `catalogue`. Le client affiche les changements au démarrage suivant, sans recompilation. La clé publique `anon` ne peut pas écrire : seuls l'éditeur SQL et votre compte administrateur le peuvent.
+**Publier depuis SIRIUSAdmin.exe** : les visuels et les `.torrent` sont déposés dans le bucket `sirius`, puis la fiche est écrite dans `catalogue`. Le client affiche les changements au démarrage suivant, sans recompilation. La clé publique `anon` ne peut pas écrire : seuls l'éditeur SQL et votre compte administrateur le peuvent.
 
 **Flux par défaut (recommandé)** : une fiche n'a besoin que d'un **`.torrent`**. À la publication, il part dans le bucket `sirius`, la ligne `catalogue` reçoit `torrent_url`, et le client le récupère en HTTPS au démarrage avant de confier le téléchargement au moteur embarqué. Si la récupération échoue (réseau coupé), elle est retentée au moment où l'utilisateur clique sur INSTALLER.
 
@@ -229,7 +228,7 @@ Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'inte
 
 ## Administration
 
-L'administration tourne **sur un serveur**, pas sur un poste : elle se fait sur Supabase,
-avec les fonctions de la section 7 de [`supabase/installation.sql`](supabase/installation.sql).
-**Supprimer** une fiche la retire de `public.catalogue` et purge son dossier du bucket,
-si bien que le client ne l'affiche plus au démarrage suivant.
+`SiriusAdmin.exe` gère le catalogue publié sur Supabase : connexion avec un compte listé
+dans `public.admins`, chargement du catalogue en ligne, création/modification, et
+**suppression** qui retire la fiche de `public.catalogue`, purge son dossier du bucket et
+la fait donc disparaître du client au démarrage suivant.

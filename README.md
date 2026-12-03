@@ -160,36 +160,36 @@ Si le débit reste à 0 avec des pairs visibles : cliquez sur **Annoncer**, puis
 
 ---
 
-## 7. Administrer le catalogue (sur le serveur)
+## 7. Administrer le catalogue (SIRIUSAdmin.exe)
 
-Le catalogue vit **sur Supabase**, et s'administre **depuis Supabase** : aucun
-exécutable à installer, aucun site à déployer. Tout est dans
-[`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql) :
+Deux exécutables sont livrés :
 
-1. **Storage → sirius → `<id-du-jeu>/`** : déposez le visuel (`cover.jpg`), le
-   `.torrent` (`source.torrent`) et, si besoin, le fichier direct ;
-2. **SQL Editor**, puis la section 7 :
+| Fichier | Rôle |
+| --- | --- |
+| `Sirius.exe` | le client : catalogue, installation, téléchargements, bibliothèque |
+| `SiriusAdmin.exe` | l'administration : gère exactement ce que le client affiche |
 
-   ```sql
-   select public.sirius_publier_fiche(
-            p_id => 'mon-jeu', p_titre => 'Mon jeu',
-            p_niveau => 1, p_a_la_une => true);
-   ```
+**Dans l'admin, tout ce que vous faites apparaît dans le client.**
 
-   La fonction écrit la fiche et construit les URL publiques du visuel et des
-   fichiers ; rappelée avec le même `id`, elle met à jour sans rien perdre.
-3. **Supprimer** :
+1. **Se connecter** avec le compte Supabase créé pour vous (e-mail + mot de
+   passe). L'atelier vérifie le compte dans `public.admins` : un compte
+   ordinaire ne peut rien publier.
+2. Aussitôt connecté, l'atelier **charge le catalogue en ligne** : les fiches
+   déjà visibles par les clients s'affichent dans la liste (« publiée »).
+3. **Nouvelle fiche** → titre, catégorie, description, niveau d'abonnement
+   requis, « à la une », visuel, fichier `.torrent`, et — si besoin — un
+   fichier en téléchargement direct.
+4. **Publier sur Supabase** : les fichiers partent dans le bucket `sirius`, les
+   fiches dans `catalogue`. Le client les affiche au démarrage suivant.
+5. **Supprimer** une fiche la retire du serveur *et* du client ; ses fichiers
+   sont purgés du bucket.
 
-   ```sql
-   select public.sirius_supprimer_fiche('mon-jeu');
-   ```
+Aucune clé secrète n'est demandée : la clé publique `anon` est compilée, et
+c'est la session du compte administrateur qui autorise l'écriture (section 6 de
+[`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql)).
 
-   La fiche et ses fichiers disparaissent du serveur : le client ne l'affiche
-   plus au démarrage suivant.
-
-Les comptes et les abonnements se gèrent de la même façon (blocs `b` à `e`) :
-activation, prolongation, coupure, avec la date de fin affichée dans
-*Paramètres*.
+Sans poste Windows, les mêmes opérations existent en SQL (section 7 du script) :
+`select public.sirius_publier_fiche(...)` et `select public.sirius_supprimer_fiche('id');`.
 
 ---
 
@@ -203,6 +203,7 @@ activation, prolongation, coupure, avec la date de fin affichée dans
 | « Espace disque insuffisant » | libérez de la place, ou changez de dossier de destination |
 | Le catalogue n'affiche qu'une fiche | serveur injoignable : l'application utilise le catalogue embarqué. Vérifiez la connexion puis relancez |
 | Le catalogue reste vide | la fiche n'existe pas côté Supabase : vérifiez `select * from public.catalogue;` puis relancez l'application |
+| L'admin refuse la connexion | le compte n'est pas dans `public.admins` (bloc `j` du script SQL), ou son e-mail n'est pas confirmé dans Supabase |
 | L'application ne démarre pas | Windows 10 trop ancien (1809 minimum), ou antivirus bloquant : ajoutez une exception |
 
 Les journaux détaillés se trouvent dans `%APPDATA%\SIRIUS\logs`.
