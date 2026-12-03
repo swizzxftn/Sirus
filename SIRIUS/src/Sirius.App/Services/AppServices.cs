@@ -52,6 +52,12 @@ public sealed class AppServices : IAsyncDisposable
         Vault = new ContentVault();
         Subscription = new SubscriptionService(Settings);
 
+        // Le visuel de la fiche suit le contenu installé : la bibliothèque
+        // affiche l'image du jeu, pas seulement ses initiales.
+        Coordinator.CoverResolver = id => string.IsNullOrWhiteSpace(id)
+            ? null
+            : Catalog.Get(id!)?.CoverPath;
+
         // Chaque contenu terminé est verrouillé : l'Explorateur ne pourra pas
         // lancer le programme, seul SIRIUS le fera (et seulement avec un
         // abonnement en cours de validité).
@@ -93,7 +99,7 @@ public sealed class AppServices : IAsyncDisposable
         SpeedLimit.Attach(Engine);
         await SpeedLimit.ApplyAsync().ConfigureAwait(true);
 
-        if (await remoteCatalog.ConfigureAwait(true) is { Count: > 0 } remote)
+        if (await remoteCatalog.ConfigureAwait(true) is { } remote)
             Catalog.Replace(remote);
 
         // 4. Restauration des téléchargements interrompus.

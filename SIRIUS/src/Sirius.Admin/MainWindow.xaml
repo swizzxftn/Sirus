@@ -171,34 +171,35 @@
                                 <Button Grid.Column="1" Content="Choisir…" Margin="8,0,0,0" Click="BrowseOutput_Click" />
                             </Grid>
 
-                            <TextBlock Text="COMPTE ADMINISTRATEUR (SUPABASE)" FontSize="10" Foreground="{StaticResource AdminMuted}"
+                            <TextBlock Text="PROJET SUPABASE (CATALOGUE EN LIGNE)" FontSize="10" Foreground="{StaticResource AdminMuted}"
                                        Margin="0,6,0,8" />
 
-                            <TextBlock Text="Projet Supabase" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
+                            <TextBlock Text="URL du projet" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
                             <TextBox x:Name="CloudUrlBox" Height="32" Margin="0,5,0,12" VerticalContentAlignment="Center" />
 
-                            <TextBlock Text="Adresse e-mail" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
-                            <TextBox x:Name="EmailBox" Height="32" Margin="0,5,0,12" VerticalContentAlignment="Center" />
-
-                            <TextBlock Text="Mot de passe" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
-                            <Grid Margin="0,5,0,10">
+                            <TextBlock Text="Clé API service_role (autorise l'écriture)" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
+                            <Grid Margin="0,5,0,8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <PasswordBox x:Name="PasswordBox" Grid.Column="0" Height="32"
+                                <PasswordBox x:Name="CloudKeyBox" Grid.Column="0" Height="32"
                                              VerticalContentAlignment="Center" PasswordChar="●"
-                                             PasswordChanged="PasswordBox_PasswordChanged" />
-                                <CheckBox x:Name="RevealPassword" Grid.Column="1" Content="Afficher" FontSize="11"
+                                             PasswordChanged="CloudKeyBox_PasswordChanged" />
+                                <CheckBox x:Name="RevealCloudKey" Grid.Column="1" Content="Afficher" FontSize="11"
                                           Margin="10,0,0,0" VerticalAlignment="Center"
                                           Foreground="{StaticResource AdminMuted}"
-                                          Checked="RevealPassword_Changed" Unchecked="RevealPassword_Changed" />
+                                          Checked="RevealCloudKey_Changed" Unchecked="RevealCloudKey_Changed" />
                             </Grid>
 
-                            <Button x:Name="LoginButton" Content="Se connecter" Height="34" HorizontalAlignment="Stretch"
-                                    Click="Login_Click" />
+                            <TextBlock x:Name="CloudRoleText" Text="Rôle détecté : —" FontSize="10.5"
+                                       Foreground="{StaticResource AdminMuted}" Margin="0,0,0,10" TextWrapping="Wrap" />
 
-                            <TextBlock x:Name="AccountText" Text="Non connecté." FontSize="10.5"
+                            <Button x:Name="LoginButton" Content="Charger le catalogue en ligne" Height="34"
+                                    HorizontalAlignment="Stretch" Click="Login_Click"
+                                    ToolTip="Relit le catalogue du serveur : c'est ce que voit le client" />
+
+                            <TextBlock x:Name="AccountText" Text="Aucune clé : catalogue non chargé." FontSize="10.5"
                                        Foreground="{StaticResource AdminMuted}" Margin="0,8,0,0" TextWrapping="Wrap" />
 
                             <TextBlock Text="Les sources du client sont embarquées : aucun dépôt à cloner. La compilation utilise le SDK .NET 8+ installé sur cette machine."

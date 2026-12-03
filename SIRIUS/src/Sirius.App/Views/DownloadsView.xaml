@@ -130,7 +130,7 @@
                                HorizontalAlignment="Center" Margin="0,4,0,0" />
                         <TextBlock Text="Aucun téléchargement actif" FontSize="16" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" Margin="0,12,0,0" />
-                        <TextBlock Text="Ouvrez Grand Theft Auto VI depuis l'accueil, associez-y un fichier .torrent ou un lien magnet autorisé, puis lancez INSTALLER : le moteur embarqué s'occupe du reste."
+                        <TextBlock Text="Ouvrez un jeu du catalogue depuis l'accueil, puis lancez INSTALLER : le moteur embarqué s'occupe du reste."
                                    Style="{StaticResource Caption}" MaxWidth="440" TextAlignment="Center"
                                    HorizontalAlignment="Center" Margin="0,8,0,0" />
                     </StackPanel>

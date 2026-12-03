@@ -125,8 +125,10 @@ public static class RemoteCatalog
 
             if (items.Count == 0)
             {
-                AppLog.Write("catalogue en ligne", "aucune fiche exploitable dans la réponse");
-                return null;
+                // Réponse valide mais catalogue vide : le client doit refléter
+                // le serveur, donc n'afficher aucune fiche.
+                AppLog.Write("catalogue en ligne", "le serveur ne publie aucune fiche");
+                return items;
             }
 
             AppLog.Write("catalogue en ligne", $"{items.Count} fiche(s) chargée(s) depuis {endpoint}");

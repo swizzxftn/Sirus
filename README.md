@@ -169,26 +169,25 @@ Deux exécutables sont livrés :
 | `Sirius.exe` | le client : catalogue, installation, téléchargements, bibliothèque |
 | `SiriusAdmin.exe` | l'administration : gère exactement ce que le client affiche |
 
-**Dans l'admin, tout ce que vous faites apparaît dans le client.**
-
-1. **Se connecter** avec le compte Supabase créé pour vous (e-mail + mot de
-   passe). L'atelier vérifie le compte dans `public.admins` : un compte
-   ordinaire ne peut rien publier.
-2. Aussitôt connecté, l'atelier **charge le catalogue en ligne** : les fiches
-   déjà visibles par les clients s'affichent dans la liste (« publiée »).
+1. **Clé API** : collez la clé `service_role` du projet (Supabase →
+   *Project Settings → API*). Elle n'est jamais enregistrée sur le disque.
+2. **Charger le catalogue en ligne** : la liste de l'atelier devient celle du
+   client, fiche par fiche.
 3. **Nouvelle fiche** → titre, catégorie, description, niveau d'abonnement
-   requis, « à la une », visuel, fichier `.torrent`, et — si besoin — un
-   fichier en téléchargement direct.
-4. **Publier sur Supabase** : les fichiers partent dans le bucket `sirius`, les
-   fiches dans `catalogue`. Le client les affiche au démarrage suivant.
-5. **Supprimer** une fiche la retire du serveur *et* du client ; ses fichiers
-   sont purgés du bucket.
+   requis, « à la une », visuel, fichier `.torrent`, et — si besoin — un fichier
+   en téléchargement direct.
+4. **Publier sur Supabase** : **tous les fichiers du poste sont envoyés sur le
+   serveur** (visuel `jpg`/`png`, `.torrent`, fichier direct). Le serveur ne
+   référence jamais un chemin local : le client télécharge depuis le bucket
+   `sirius`.
+5. **Supprimer** une fiche la retire du catalogue, purge ses fichiers du bucket,
+   et le client ne l'affiche plus.
 
-Aucune clé secrète n'est demandée : la clé publique `anon` est compilée, et
-c'est la session du compte administrateur qui autorise l'écriture (section 6 de
-[`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql)).
+Le client n'ajoute **aucune fiche de son côté** : un seul jeu dans l'admin =
+un seul jeu dans le client, et un catalogue vide reste vide.
 
-Sans poste Windows, les mêmes opérations existent en SQL (section 7 du script) :
+Sans poste Windows, les mêmes opérations existent en SQL (section 7 de
+[`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql)) :
 `select public.sirius_publier_fiche(...)` et `select public.sirius_supprimer_fiche('id');`.
 
 ---
@@ -203,7 +202,7 @@ Sans poste Windows, les mêmes opérations existent en SQL (section 7 du script)
 | « Espace disque insuffisant » | libérez de la place, ou changez de dossier de destination |
 | Le catalogue n'affiche qu'une fiche | serveur injoignable : l'application utilise le catalogue embarqué. Vérifiez la connexion puis relancez |
 | Le catalogue reste vide | la fiche n'existe pas côté Supabase : vérifiez `select * from public.catalogue;` puis relancez l'application |
-| L'admin refuse la connexion | le compte n'est pas dans `public.admins` (bloc `j` du script SQL), ou son e-mail n'est pas confirmé dans Supabase |
+| L'admin refuse d'écrire | la clé collée est la clé `anon` : utilisez la clé `service_role` (Project Settings → API) |
 | L'application ne démarre pas | Windows 10 trop ancien (1809 minimum), ou antivirus bloquant : ajoutez une exception |
 
 Les journaux détaillés se trouvent dans `%APPDATA%\SIRIUS\logs`.

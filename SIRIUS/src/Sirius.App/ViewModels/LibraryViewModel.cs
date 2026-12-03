@@ -27,7 +27,11 @@ public sealed class LibraryRowViewModel
 
     public string Category { get; init; } = string.Empty;
 
-    public bool HasCover => !string.IsNullOrWhiteSpace(CoverPath) && System.IO.File.Exists(CoverPath);
+    public bool HasCover => !string.IsNullOrWhiteSpace(CoverPath) &&
+        (System.IO.File.Exists(CoverPath) ||
+         CoverPath.StartsWith("pack://", StringComparison.OrdinalIgnoreCase) ||
+         CoverPath.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) ||
+         CoverPath.StartsWith("Assets\\", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Deux lettres affichées quand aucun visuel n'est disponible.</summary>
     public string Initials
@@ -196,22 +200,40 @@ public sealed class LibraryViewModel : ObservableObject
     /// </summary>
     private string ResolveCover(Sirius.Core.Models.LibraryEntry entry, Sirius.Core.Models.CatalogItem? item)
     {
+        // 1. Le visuel mémorisé à l'installation : il survit à la suppression
+        //    de la fiche côté serveur.
+        if (!string.IsNullOrWhiteSpace(entry.CoverPath) &&
+            (LooksLikeResource(entry.CoverPath) || System.IO.File.Exists(entry.CoverPath)))
+            return entry.CoverPath;
+
+        // 2. La fiche d'origine, si elle existe encore.
         if (item is not null && !string.IsNullOrWhiteSpace(item.CoverPath))
             return item.CoverPath;
 
-        var titre = entry.Name;
+        // 3. Une fiche dont le titre correspond (nom du contenu ou du torrent).
+        foreach (var titre in new[] { entry.Name, entry.SourceTitle })
+        {
+            if (string.IsNullOrWhiteSpace(titre))
+                continue;
 
-        var correspondance = _services.Catalog.GetAll().FirstOrDefault(i =>
-            !string.IsNullOrWhiteSpace(i.Title) &&
-            !string.IsNullOrWhiteSpace(i.CoverPath) &&
-            (titre.Contains(i.Title, StringComparison.OrdinalIgnoreCase) ||
-             i.Title.Contains(titre, StringComparison.OrdinalIgnoreCase)));
+            var correspondance = _services.Catalog.GetAll().FirstOrDefault(i =>
+                !string.IsNullOrWhiteSpace(i.Title) &&
+                !string.IsNullOrWhiteSpace(i.CoverPath) &&
+                (titre!.Contains(i.Title, StringComparison.OrdinalIgnoreCase) ||
+                 i.Title.Contains(titre, StringComparison.OrdinalIgnoreCase)));
 
-        if (correspondance is not null)
-            return correspondance.CoverPath;
+            if (correspondance is not null)
+                return correspondance.CoverPath;
+        }
 
+        // 4. Une image présente dans le dossier installé.
         return FindLocalCover(entry.Location);
     }
+
+    private static bool LooksLikeResource(string path)
+        => path.StartsWith("pack://", StringComparison.OrdinalIgnoreCase) ||
+           path.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) ||
+           path.StartsWith("Assets\\", StringComparison.OrdinalIgnoreCase);
 
     private static string FindLocalCover(string dossier)
     {

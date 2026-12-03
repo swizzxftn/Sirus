@@ -28,24 +28,25 @@ La release contient **deux exécutables** :
 | `SiriusAdmin.exe` | administration : gère exactement le catalogue affiché par le client |
 
 1. lancez `SiriusAdmin.exe` ;
-2. **connectez-vous** avec le compte Supabase du projet (e-mail + mot de passe) ;
-   l'atelier vérifie l'appartenance à `public.admins` puis **charge le catalogue
-   en ligne** — la liste montre ce que les clients voient réellement ;
-3. modifiez une fiche existante ou créez-en une (**Nouvelle fiche** : titre,
-   catégorie, description, niveau requis, « à la une », visuel, `.torrent`,
-   fichier direct facultatif) ;
-4. **Publier sur Supabase** : fichiers dans le bucket `sirius`, fiches dans
-   `catalogue` ; le client les affiche au démarrage suivant ;
-5. **Supprimer** une fiche : elle disparaît du serveur et du client, et ses
-   fichiers sont purgés du bucket.
+2. **collez la clé `service_role`** du projet (Supabase → *Project Settings →
+   API*), puis **Charger le catalogue en ligne** : la liste de l'atelier devient
+   celle du client ;
+3. **Nouvelle fiche** ou modification : titre, catégorie, description, niveau
+   requis, « à la une », visuel, `.torrent`, fichier direct facultatif ;
+4. **Publier sur Supabase** : **tous les fichiers choisis sur le poste sont
+   envoyés sur le serveur** — visuels `jpg`/`png`/`webp`, `.torrent`, fichiers
+   directs — puis la fiche est écrite dans `catalogue`. Aucun chemin local n'est
+   publié : le client lit tout depuis le bucket `sirius` ;
+5. **Supprimer** une fiche : elle part du catalogue, ses fichiers sont purgés du
+   bucket, le client ne l'affiche plus.
 
-L'écriture passe par la session du compte administrateur : aucune clé secrète
-n'est saisie ni stockée. Le préalable est la section 6 de
-[`supabase/installation.sql`](supabase/installation.sql) — table `public.admins`
-et politiques d'écriture — puis l'autorisation du compte (bloc `j`).
+La clé n'est jamais enregistrée sur le disque ; elle n'est utilisée que pour les
+requêtes de publication. Le client, lui, n'utilise que la clé publique `anon`
+(lecture seule) et **n'ajoute aucune fiche de démonstration** : un seul jeu dans
+l'admin = un seul jeu dans le client.
 
-Sans poste Windows, les mêmes opérations existent en SQL (section 7) :
-`select public.sirius_publier_fiche(...)`, `select public.sirius_supprimer_fiche('id');`.
+Sans poste Windows, les mêmes opérations existent en SQL (section 7 de
+[`supabase/installation.sql`](supabase/installation.sql)).
 
 ## 1 ter. Catalogue hébergé sur Supabase
 
@@ -228,7 +229,7 @@ Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'inte
 
 ## Administration
 
-`SiriusAdmin.exe` gère le catalogue publié sur Supabase : connexion avec un compte listé
-dans `public.admins`, chargement du catalogue en ligne, création/modification, et
+`SiriusAdmin.exe` gère le catalogue publié sur Supabase : clé `service_role`, chargement du
+catalogue en ligne, création/modification (fichiers envoyés sur le serveur) et
 **suppression** qui retire la fiche de `public.catalogue`, purge son dossier du bucket et
-la fait donc disparaître du client au démarrage suivant.
+la fait disparaître du client au démarrage suivant.

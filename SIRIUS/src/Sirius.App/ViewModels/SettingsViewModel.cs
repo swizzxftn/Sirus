@@ -138,10 +138,10 @@ public sealed class SettingsViewModel : ObservableObject
 
         var items = await RemoteCatalog.LoadAsync(_services.Settings.Current, _services.CatalogLinks).ConfigureAwait(true);
 
-        if (items is null || items.Count == 0)
+        if (items is null)
         {
-            RemoteStatusText = "Échec : serveur injoignable, URL invalide ou catalogue vide. Le catalogue local est conservé.";
-            _services.Notifications.Warning("Catalogue en ligne", "Synchronisation impossible — le catalogue local reste actif.");
+            RemoteStatusText = "Échec : serveur injoignable ou URL invalide. Le catalogue affiché est conservé.";
+            _services.Notifications.Warning("Catalogue en ligne", "Synchronisation impossible — le catalogue affiché reste actif.");
             return;
         }
 

@@ -66,8 +66,29 @@ public sealed class HomeViewModel : ObservableObject
 
     public string WelcomeEyebrow => "VOTRE UNIVERS NUMÉRIQUE";
     public string WelcomeTitle => "Bienvenue dans SIRIUS";
-    public string WelcomeSubtitle =>
-        "Grand Theft Auto VI à la une, un moteur BitTorrent embarqué et vos téléchargements réels, réunis dans une interface sans compromis.";
+    public string WelcomeSubtitle
+    {
+        get
+        {
+            var vedette = _services.Catalog.GetFeatured().FirstOrDefault()?.Title;
+
+            return string.IsNullOrWhiteSpace(vedette)
+                ? "Le catalogue publié sur le serveur, un moteur BitTorrent embarqué et vos téléchargements réels, réunis dans une interface sans compromis."
+                : $"{vedette} à la une, un moteur BitTorrent embarqué et vos téléchargements réels, réunis dans une interface sans compromis.";
+        }
+    }
+
+    /// <summary>Fiche mise en avant, s'il y en a une sur le serveur.</summary>
+    public string HeroActionId => HeroItem?.Id ?? string.Empty;
+
+    public string HeroActionText => HeroItem is null
+        ? "Catalogue vide"
+        : $"Découvrir {HeroItem.Title}";
+
+    public bool HasCatalog => _services.Catalog.Count > 0;
+
+    private Sirius.Core.Models.CatalogItem? HeroItem =>
+        _services.Catalog.GetFeatured().FirstOrDefault() ?? _services.Catalog.GetAll().FirstOrDefault();
 
     public bool HasActivity => Activity.Count > 0;
     public bool HasFeatured => Featured.Count > 0;
@@ -111,6 +132,10 @@ public sealed class HomeViewModel : ObservableObject
             });
         }
 
+        OnPropertyChanged(nameof(WelcomeSubtitle));
+        OnPropertyChanged(nameof(HeroActionId));
+        OnPropertyChanged(nameof(HeroActionText));
+        OnPropertyChanged(nameof(HasCatalog));
         OnPropertyChanged(nameof(HasActivity));
         OnPropertyChanged(nameof(HasFeatured));
     }

@@ -219,6 +219,12 @@ public sealed class LibraryEntry
 
     /// <summary>Fiche du catalogue d'origine (pour connaître le niveau requis).</summary>
     public string? CatalogItemId { get; set; }
+
+    /// <summary>
+    /// Visuel de la fiche, mémorisé à l'installation : la bibliothèque garde
+    /// l'image du jeu même si la fiche change ou disparaît du serveur.
+    /// </summary>
+    public string? CoverPath { get; set; }
 }
 
 public sealed class StartupProgress
