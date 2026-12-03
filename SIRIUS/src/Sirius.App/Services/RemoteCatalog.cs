@@ -271,16 +271,17 @@ public static class RemoteCatalog
 
         try
         {
-            if (File.Exists(target) && new FileInfo(target).Length > 0)
-                return target;
-
+            // Le visuel est retéléchargé à chaque démarrage : remplacer
+            // cover.jpg sur le serveur suffit donc à changer l'affiche,
+            // sans attendre l'expiration d'un cache.
             Directory.CreateDirectory(AppPaths.CoversDirectory);
 
             var bytes = await http.GetByteArrayAsync(uri, cancellationToken).ConfigureAwait(false);
+
             if (bytes.Length == 0)
             {
                 AppLog.Write("catalogue en ligne", $"visuel vide pour « {id} »");
-                return string.Empty;
+                return File.Exists(target) ? target : string.Empty;
             }
 
             await File.WriteAllBytesAsync(target, bytes, cancellationToken).ConfigureAwait(false);
@@ -289,7 +290,9 @@ public static class RemoteCatalog
         catch (Exception ex)
         {
             AppLog.Error($"catalogue en ligne — visuel « {id} »", ex);
-            return string.Empty;
+
+            // Réseau coupé : la copie locale de la dernière ouverture suffit.
+            return File.Exists(target) ? target : string.Empty;
         }
     }
 

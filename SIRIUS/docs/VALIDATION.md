@@ -6,6 +6,7 @@ Aucun résultat n'est déclaré sans exécution réelle.
 ## 1. Environnements
 
 | Environnement | Usage | SDK .NET |
+| Visuels du catalogue | Le visuel distante est téléchargée dans `%APPDATA%\SIRIUS\covers` à chaque démarrage (remplacer `cover.jpg` sur le serveur suffit) ; sans visuel, la carte affiche les initiales ou un visuel embarqué au lieu d'un cadre vide. |
 |---|---|---|
 | Conteneur de l'agent (Linux) | écriture du code, analyse statique | **absent** (pas de compilation possible) |
 | GitHub Actions `windows-latest` | compilation, tests, publication | **.NET 8.0.x** |
