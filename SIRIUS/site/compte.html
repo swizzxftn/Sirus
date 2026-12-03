@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mon compte — SIRIUS</title>
+  <meta name="description" content="Espace compte SIRIUS : connexion, niveau d'abonnement, date d'expiration et renouvellement." />
+  <link rel="icon" href="assets/img/sirius.ico" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body data-page="compte">
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">✦</span>
+        SIRIUS
+      </a>
+
+      <nav class="nav">
+        <a href="index.html" data-page="accueil">Accueil</a>
+        <a href="telechargements.html" data-page="telechargements">Téléchargements</a>
+        <a href="abonnement.html" data-page="abonnement">Abonnement</a>
+        <a href="compte.html" data-page="compte">Compte</a>
+      </nav>
+
+      <a class="header-account" data-header-account href="compte.html">
+        <span class="dot"></span>
+        <span>Se connecter</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <div class="wrap">
+        <span class="eyebrow">Espace compte</span>
+        <h1 style="margin:14px 0 10px">Votre compte SIRIUS</h1>
+        <p class="lead" id="sous-titre">
+          Le même compte que dans l'application : niveau, expiration et renouvellement.
+        </p>
+
+        <!-- Connexion / inscription -->
+        <div class="grid-2" id="bloc-connexion" style="margin-top:34px">
+          <form class="card panel" id="form-connexion" autocomplete="on">
+            <span class="eyebrow">Déjà client</span>
+            <h3 style="margin:12px 0 18px">Se connecter</h3>
+
+            <label class="field">
+              <span>Adresse e-mail</span>
+              <input type="email" name="email" id="email" required placeholder="vous@exemple.fr" />
+            </label>
+
+            <label class="field">
+              <span>Mot de passe</span>
+              <input type="password" name="password" id="mot-de-passe" required minlength="6" placeholder="••••••••" />
+            </label>
+
+            <button class="btn btn-primary btn-block" type="submit" id="bouton-connexion">Se connecter</button>
+            <p class="notice" id="message-connexion" hidden></p>
+          </form>
+
+          <form class="card panel" id="form-inscription" autocomplete="on">
+            <span class="eyebrow">Nouveau</span>
+            <h3 style="margin:12px 0 18px">Créer un compte</h3>
+
+            <label class="field">
+              <span>Adresse e-mail</span>
+              <input type="email" name="email-inscription" id="email-inscription" required placeholder="vous@exemple.fr" />
+            </label>
+
+            <label class="field">
+              <span>Mot de passe (6 caractères minimum)</span>
+              <input type="password" name="password-inscription" id="mot-de-passe-inscription" required minlength="6" placeholder="••••••••" />
+            </label>
+
+            <button class="btn btn-outline btn-block" type="submit" id="bouton-inscription">Créer mon compte</button>
+            <p class="notice" id="message-inscription" hidden></p>
+            <p class="muted" style="margin-top:14px; font-size:12px">
+              Un abonnement n'est pas inclus : vous le choisirez juste après, sur la page Abonnement.
+            </p>
+          </form>
+        </div>
+
+        <!-- Espace connecté -->
+        <div id="bloc-compte" class="hidden" style="margin-top:34px">
+          <div class="card" style="padding:30px">
+            <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between">
+              <div>
+                <span class="eyebrow">Connecté</span>
+                <h3 id="email-compte" style="margin-top:10px">—</h3>
+              </div>
+              <button class="btn btn-ghost" id="bouton-deconnexion">Se déconnecter</button>
+            </div>
+
+            <div style="margin-top:20px">
+              <span class="badge" id="badge-statut">—</span>
+            </div>
+
+            <div class="stat">
+              <div>
+                <span>Niveau</span>
+                <strong id="niveau-actuel">—</strong>
+              </div>
+              <div>
+                <span>Expiration</span>
+                <strong id="date-expiration">—</strong>
+              </div>
+              <div>
+                <span>Jours restants</span>
+                <strong id="jours-restants">—</strong>
+              </div>
+            </div>
+
+            <p class="muted" id="note-abonnement" style="margin-top:18px"></p>
+          </div>
+
+          <div class="grid-3" style="margin-top:18px" id="bloc-renouvellement">
+            <div class="card tier">
+              <span class="eyebrow">Niveau 1</span>
+              <h3>Petits jeux</h3>
+              <div class="tier-price"><span data-prix="1">—</span> <small>/ 30 jours</small></div>
+              <button class="btn btn-outline btn-block" data-souscrire="1">Choisir</button>
+            </div>
+            <div class="card tier">
+              <span class="eyebrow">Niveau 2</span>
+              <h3>Petits et moyens jeux</h3>
+              <div class="tier-price"><span data-prix="2">—</span> <small>/ 30 jours</small></div>
+              <button class="btn btn-outline btn-block" data-souscrire="2">Choisir</button>
+            </div>
+            <div class="card tier">
+              <span class="eyebrow">Niveau 3</span>
+              <h3>Tous les jeux</h3>
+              <div class="tier-price"><span data-prix="3">—</span> <small>/ 30 jours</small></div>
+              <button class="btn btn-outline btn-block" data-souscrire="3">Choisir</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:18px">
+            <span class="eyebrow">Client</span>
+            <h3 style="margin-top:12px">Télécharger SIRIUS</h3>
+            <p class="muted" style="margin-top:8px">
+              Récupérez l'exécutable Windows, puis connectez-vous avec ce même compte.
+            </p>
+            <a class="btn btn-primary" style="margin-top:16px" data-download-exe href="#">Télécharger l'exécutable</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-grid">
+      <span>© SIRIUS — client Windows. Contenus distribués légalement uniquement.</span>
+      <div class="footer-links">
+        <a href="telechargements.html">Télécharger</a>
+        <a href="abonnement.html">Abonnement</a>
+        <a href="compte.html">Compte</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { CONFIG, assetUrl, prixTexte } from "./assets/config.js";
+    import {
+      connexion,
+      inscription,
+      deconnexion,
+      sessionValide,
+      utilisateur,
+      abonnement,
+      creerPaiement
+    } from "./assets/auth.js";
+    import { initPage, remplirPrix, toast, dateFr } from "./assets/ui.js";
+
+    remplirPrix(CONFIG.prix);
+    document.querySelector("[data-download-exe]").href = assetUrl("Sirius.exe");
+
+    const blocConnexion = document.querySelector("#bloc-connexion");
+    const blocCompte = document.querySelector("#bloc-compte");
+    const sousTitre = document.querySelector("#sous-titre");
+
+    const LIBELLE_NIVEAU = {
+      0: "Aucun",
+      1: "Niveau 1 — petits jeux",
+      2: "Niveau 2 — petits et moyens jeux",
+      3: "Niveau 3 — tous les jeux"
+    };
+
+    function afficherMessage(element, texte, erreur = false) {
+      element.hidden = false;
+      element.textContent = texte;
+      element.classList.toggle("is-error", erreur);
+    }
+
+    async function afficherCompte() {
+      const user = await utilisateur();
+      if (!user) return false;
+
+      const abo = await abonnement();
+
+      blocConnexion.classList.add("hidden");
+      blocCompte.classList.remove("hidden");
+      sousTitre.textContent = "Votre niveau, votre échéance, votre renouvellement.";
+
+      document.querySelector("#email-compte").textContent = user.email || "—";
+
+      const badge = document.querySelector("#badge-statut");
+      if (abo && abo.actif) {
+        badge.className = "badge ok";
+        badge.textContent = `Abonnement actif · ${LIBELLE_NIVEAU[abo.niveau] || "niveau " + abo.niveau}`;
+      } else if (abo && abo.statut) {
+        badge.className = "badge warn";
+        badge.textContent = "Aucun abonnement en cours";
+      } else {
+        badge.className = "badge warn";
+        badge.textContent = "Aucun abonnement enregistré";
+      }
+
+      document.querySelector("#niveau-actuel").textContent =
+        abo && abo.niveau ? LIBELLE_NIVEAU[abo.niveau] || `Niveau ${abo.niveau}` : "Aucun";
+      document.querySelector("#date-expiration").textContent = abo && abo.fin ? dateFr(abo.fin) : "—";
+
+      const jours = abo && abo.fin ? Math.max(0, Math.ceil((abo.fin - Date.now()) / 86400000)) : null;
+      document.querySelector("#jours-restants").textContent = jours === null ? "—" : `${jours} jour(s)`;
+
+      document.querySelector("#note-abonnement").textContent =
+        abo && abo.actif
+          ? `Votre accès couvre les jeux du ${LIBELLE_NIVEAU[abo.niveau] || "niveau " + abo.niveau}. Choisir un autre niveau remplace le niveau actuel ; la durée restante est conservée.`
+          : "Sans abonnement actif, l'application reste utilisable mais aucun jeu ne peut être installé ni lancé avant paiement.";
+
+      return true;
+    }
+
+    document.querySelector("#form-connexion").addEventListener("submit", async (evenement) => {
+      evenement.preventDefault();
+      const bouton = document.querySelector("#bouton-connexion");
+      const message = document.querySelector("#message-connexion");
+
+      bouton.disabled = true;
+      bouton.textContent = "Connexion…";
+
+      try {
+        await connexion(
+          document.querySelector("#email").value,
+          document.querySelector("#mot-de-passe").value
+        );
+        document.querySelector("#mot-de-passe").value = "";
+
+        if (await afficherCompte()) {
+          toast("Connexion réussie.", "ok");
+          await redirigerSiDemande();
+        }
+      } catch (erreur) {
+        afficherMessage(message, erreur.message, true);
+      } finally {
+        bouton.disabled = false;
+        bouton.textContent = "Se connecter";
+      }
+    });
+
+    document.querySelector("#form-inscription").addEventListener("submit", async (evenement) => {
+      evenement.preventDefault();
+      const bouton = document.querySelector("#bouton-inscription");
+      const message = document.querySelector("#message-inscription");
+
+      bouton.disabled = true;
+      bouton.textContent = "Création…";
+
+      try {
+        const resultat = await inscription(
+          document.querySelector("#email-inscription").value,
+          document.querySelector("#mot-de-passe-inscription").value
+        );
+        document.querySelector("#mot-de-passe-inscription").value = "";
+        afficherMessage(message, resultat.message);
+
+        if (resultat.connecte && (await afficherCompte())) {
+          toast("Compte créé.", "ok");
+          await redirigerSiDemande();
+        }
+      } catch (erreur) {
+        afficherMessage(message, erreur.message, true);
+      } finally {
+        bouton.disabled = false;
+        bouton.textContent = "Créer mon compte";
+      }
+    });
+
+    document.querySelector("#bouton-deconnexion").addEventListener("click", () => {
+      deconnexion();
+      blocCompte.classList.add("hidden");
+      blocConnexion.classList.remove("hidden");
+      sousTitre.textContent = "Le même compte que dans l'application : niveau, expiration et renouvellement.";
+      toast("Déconnecté.");
+    });
+
+    document.querySelectorAll("#bloc-compte [data-souscrire]").forEach((bouton) => {
+      bouton.addEventListener("click", async () => {
+        const libelle = bouton.textContent;
+        bouton.disabled = true;
+        bouton.textContent = "Ouverture…";
+
+        try {
+          const url = await creerPaiement(Number(bouton.dataset.souscrire));
+          window.location.href = url;
+        } catch (erreur) {
+          toast(erreur.message, "err");
+          bouton.disabled = false;
+          bouton.textContent = libelle;
+        }
+      });
+    });
+
+    const parametres = new URLSearchParams(window.location.search);
+
+    async function redirigerSiDemande() {
+      if (parametres.get("suite") === "abonnement") {
+        const niveau = parametres.get("niveau");
+        window.location.href = niveau ? `abonnement.html?niveau=${niveau}` : "abonnement.html";
+      }
+    }
+
+    // Retour d'un paiement SumUp : on rafraîchit l'état.
+    if (parametres.get("paiement") === "merci") {
+      toast("Paiement reçu. L'activation peut prendre quelques secondes.", "ok");
+    }
+
+    if (!(await afficherCompte())) {
+      await sessionValide();
+    }
+
+    await initPage();
+  </script>
+</body>
+</html>

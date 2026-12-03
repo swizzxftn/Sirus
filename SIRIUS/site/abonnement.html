@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Abonnement — SIRIUS</title>
+  <meta name="description" content="Trois niveaux d'abonnement SIRIUS : petits jeux, petits et moyens jeux, tous les jeux. Paiement en ligne sécurisé par SumUp." />
+  <link rel="icon" href="assets/img/sirius.ico" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body data-page="abonnement">
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">✦</span>
+        SIRIUS
+      </a>
+
+      <nav class="nav">
+        <a href="index.html" data-page="accueil">Accueil</a>
+        <a href="telechargements.html" data-page="telechargements">Téléchargements</a>
+        <a href="abonnement.html" data-page="abonnement">Abonnement</a>
+        <a href="compte.html" data-page="compte">Compte</a>
+      </nav>
+
+      <a class="header-account" data-header-account href="compte.html">
+        <span class="dot"></span>
+        <span>Se connecter</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section style="padding-bottom:28px">
+      <div class="wrap">
+        <span class="eyebrow">Abonnement</span>
+        <h1 style="margin:14px 0 16px">Choisissez votre niveau</h1>
+        <p class="lead">
+          Le niveau détermine les jeux que vous pouvez installer et lancer. Il est valable
+          30 jours, se renouvelle quand vous le souhaitez, et s'active immédiatement après
+          le paiement.
+        </p>
+        <div id="etat-compte" class="notice" style="margin-top:18px">
+          Connectez-vous pour souscrire : le paiement est rattaché à votre compte.
+        </div>
+      </div>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="wrap">
+        <div class="grid-3">
+          <article class="card tier">
+            <span class="eyebrow">Niveau 1</span>
+            <h3>Petits jeux</h3>
+            <div class="tier-price"><span data-prix="1">—</span> <small>/ 30 jours</small></div>
+            <ul>
+              <li>Petits jeux du catalogue</li>
+              <li>Installation depuis l'accueil</li>
+              <li>Lancement depuis la bibliothèque</li>
+              <li>Désinstallation confirmée</li>
+            </ul>
+            <button class="btn btn-outline btn-block" data-souscrire="1">Souscrire au niveau 1</button>
+          </article>
+
+          <article class="card tier is-featured">
+            <span class="tier-tag">Le plus choisi</span>
+            <span class="eyebrow">Niveau 2</span>
+            <h3>Petits et moyens jeux</h3>
+            <div class="tier-price"><span data-prix="2">—</span> <small>/ 30 jours</small></div>
+            <ul>
+              <li>Tout le niveau 1</li>
+              <li>Jeux de taille moyenne</li>
+              <li>Mises à jour du client incluses</li>
+              <li>Support par e-mail</li>
+            </ul>
+            <button class="btn btn-primary btn-block" data-souscrire="2">Souscrire au niveau 2</button>
+          </article>
+
+          <article class="card tier">
+            <span class="eyebrow">Niveau 3</span>
+            <h3>Tous les jeux</h3>
+            <div class="tier-price"><span data-prix="3">—</span> <small>/ 30 jours</small></div>
+            <ul>
+              <li>Tout le niveau 2</li>
+              <li>Accès complet au catalogue</li>
+              <li>Nouveautés sans surcoût</li>
+              <li>Tous les contenus à venir</li>
+            </ul>
+            <button class="btn btn-outline btn-block" data-souscrire="3">Souscrire au niveau 3</button>
+          </article>
+        </div>
+
+        <div class="grid-2" style="margin-top:26px">
+          <div class="card">
+            <span class="eyebrow">Paiement</span>
+            <h3 style="margin-top:12px">Par SumUp, sans carte enregistrée</h3>
+            <p class="muted" style="margin-top:10px">
+              Le paiement s'ouvre sur une page SumUp : carte bancaire, sans que SIRIUS
+              ne voie ni ne conserve vos coordonnées bancaires.
+            </p>
+            <p class="muted" style="margin-top:10px">
+              À la confirmation, l'abonnement est activé côté serveur. Revenez ici : le
+              statut se met à jour tout seul.
+            </p>
+          </div>
+
+          <div class="card">
+            <span class="eyebrow">Bon à savoir</span>
+            <h3 style="margin-top:12px">Questions fréquentes</h3>
+            <ul class="muted" style="margin:12px 0 0 18px; line-height:1.9">
+              <li>Le renouvellement ajoute 30 jours à la date de fin.</li>
+              <li>Changer de niveau remplace le niveau, sans perdre la durée restante.</li>
+              <li>Un abonnement expiré laisse vos jeux installés : seul le lancement est bloqué.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-grid">
+      <span>© SIRIUS — client Windows. Contenus distribués légalement uniquement.</span>
+      <div class="footer-links">
+        <a href="telechargements.html">Télécharger</a>
+        <a href="abonnement.html">Abonnement</a>
+        <a href="compte.html">Compte</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { CONFIG } from "./assets/config.js";
+    import { sessionValide, creerPaiement } from "./assets/auth.js";
+    import { initPage, remplirPrix, toast } from "./assets/ui.js";
+
+    remplirPrix(CONFIG.prix);
+
+    const etat = document.querySelector("#etat-compte");
+    const connecte = await sessionValide();
+
+    if (connecte) {
+      etat.innerHTML = `Connecté en tant que <strong>${connecte.email || "votre compte"}</strong>. Choisissez un niveau : le paiement s'ouvre sur SumUp.`;
+    } else {
+      etat.innerHTML = `Connectez-vous d'abord : <a href="compte.html?suite=abonnement" style="color:var(--ice)">ouvrir mon compte</a>.`;
+    }
+
+    document.querySelectorAll("[data-souscrire]").forEach((bouton) => {
+      bouton.addEventListener("click", async () => {
+        const niveau = Number(bouton.dataset.souscrire);
+
+        if (!(await sessionValide())) {
+          window.location.href = `compte.html?suite=abonnement&niveau=${niveau}`;
+          return;
+        }
+
+        const libelle = bouton.textContent;
+        bouton.disabled = true;
+        bouton.textContent = "Ouverture du paiement…";
+
+        try {
+          const url = await creerPaiement(niveau);
+          window.location.href = url;
+        } catch (erreur) {
+          toast(erreur.message, "err");
+          bouton.disabled = false;
+          bouton.textContent = libelle;
+        }
+      });
+    });
+
+    // Arrivée depuis la page d'accueil avec un niveau présélectionné.
+    const voulu = new URLSearchParams(window.location.search).get("niveau");
+    if (voulu) {
+      const cible = document.querySelector(`[data-souscrire="${voulu}"]`);
+      if (cible) cible.scrollIntoView({ block: "center" });
+    }
+
+    initPage();
+  </script>
+</body>
+</html>

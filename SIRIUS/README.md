@@ -210,3 +210,8 @@ MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs).
 - nature strictement démonstrative du catalogue.
 
 Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'interface, le téléchargement d'un torrent légal et la vérification des pièces nécessitent une exécution manuelle sur Windows.
+
+## Site et abonnement
+
+Le site public (accueil, téléchargement, abonnement, espace compte) et le service de
+paiement SumUp sont dans [`site/`](site/README.md).

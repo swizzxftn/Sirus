@@ -103,14 +103,14 @@ L'application est verrouillée : **les programmes téléchargés ne se lancent q
 - **Verrouillage du fichier** : un refus d'**exécution**, d'**écriture** et de **suppression** est posé sur chaque `.exe` téléchargé. L'Explorateur ne peut donc ni le lancer, ni le modifier, ni le déplacer ; SIRIUS lève ces droits le temps du lancement, puis les remet.
 
 ### Mettre le paiement en service (SumUp)
-Le service de paiement est prêt : [`SIRIUS/paiement`](SIRIUS/paiement/README.md) contient le code à déployer sur Vercel.
+Le **site public** et le **service de paiement** sont dans [`SIRIUS/site`](SIRIUS/site/README.md) : pages d'accueil, de téléchargement, d'abonnement et d'espace compte, plus les deux fonctions Vercel (`checkout`, webhook SumUp).
 
 1. Chez SumUp → **Developer settings** : créez une clé API et un webhook pointant sur
    `https://<votre-projet>.vercel.app/api/sumup-webhook`, puis copiez son secret de signature.
-2. Déployez `SIRIUS/paiement` (`vercel deploy --prod`) avec les variables de `.env.example` :
+2. Déployez `SIRIUS/site` (`vercel deploy --prod`) avec les variables de `.env.example` :
    clés Supabase, clé SumUp, secret du webhook, `PRIX_NIVEAU_1/2/3`, `JOURS_ABONNEMENT`.
 3. Remplacez `SiriusCloud.CheckoutUrl` (`SIRIUS/src/Sirius.Core/Models/AppSettings.cs`) par
-   l'adresse de votre projet, puis reconstruisez `Sirius.exe`.
+   `https://<votre-projet>.vercel.app/api/checkout`, puis reconstruisez `Sirius.exe`.
 4. Exécutez le SQL mis à jour : il crée `public.paiements` (anti-doublon des webhooks).
 
 **Repli** : si le service n'est pas déployé, l'application ouvre le lien statique du niveau
