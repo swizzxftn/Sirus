@@ -14,6 +14,40 @@ public sealed class AccountViewModel : ObservableObject
     {
         _services = services;
 
+        SignInCommand = new AsyncRelayCommand(async () =>
+        {
+            var (ok, message) = await _services.Subscription.SignInAsync(SubscriptionEmail, SubscriptionPassword)
+                .ConfigureAwait(true);
+
+            SubscriptionPassword = string.Empty;
+            PasswordResetRequested?.Invoke(this, EventArgs.Empty);
+
+            if (ok)
+                _services.Notifications.Success("Compte connecté", message);
+            else
+                _services.Notifications.Warning("Connexion impossible", message);
+
+            Refresh();
+        });
+
+        SignOutCommand = new RelayCommand(() =>
+        {
+            _services.Subscription.SignOut();
+            SubscriptionEmail = string.Empty;
+            SubscriptionPassword = string.Empty;
+            PasswordResetRequested?.Invoke(this, EventArgs.Empty);
+            _services.Notifications.Info("Déconnecté", "Le lancement des contenus est de nouveau verrouillé.");
+            Refresh();
+        });
+
+        CheckSubscriptionCommand = new AsyncRelayCommand(async () =>
+        {
+            var active = await _services.Subscription.VerifyAsync().ConfigureAwait(true);
+            _services.Notifications.Info(active ? "Abonnement actif" : "Abonnement inactif",
+                active ? "Le lancement des contenus est autorisé." : "Aucun abonnement valide pour ce compte.");
+            Refresh();
+        });
+
         PremiumCommand = new RelayCommand(() =>
         {
             ShowPremiumDetails = !ShowPremiumDetails;
@@ -53,9 +87,51 @@ public sealed class AccountViewModel : ObservableObject
         "Le plan affiché est toujours Sirius Free dans cette version.";
 
     public ICommand PremiumCommand { get; }
+    public ICommand SignInCommand { get; }
+    public ICommand SignOutCommand { get; }
+    public ICommand CheckSubscriptionCommand { get; }
+
+    /// <summary>Demande la remise à zéro du champ mot de passe (jamais stocké).</summary>
+    public event EventHandler? PasswordResetRequested;
+
+    public string SubscriptionEmail
+    {
+        get => _services.Settings.Current.SubscriptionEmail;
+        set
+        {
+            if (value == SubscriptionEmail)
+                return;
+
+            _services.Settings.Update(s => s.SubscriptionEmail = value ?? string.Empty);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanSubmit));
+        }
+    }
+
+    /// <summary>Mot de passe en mémoire uniquement, jamais écrit sur le disque.</summary>
+    public string SubscriptionPassword { get; set; } = string.Empty;
+
+    public bool CanSubmit
+        => !string.IsNullOrWhiteSpace(SubscriptionEmail) && !string.IsNullOrWhiteSpace(SubscriptionPassword);
+
+    public bool IsSignedIn => _services.Subscription.IsSignedIn;
+
+    public bool IsSignedOut => !IsSignedIn;
+
+    public string SubscriptionStatusText => _services.Subscription.StatusLabel;
+
+    public string SubscriptionStateText => _services.Subscription.HasActive
+        ? "Abonnement en cours de validité : les contenus téléchargés peuvent être lancés depuis la Bibliothèque."
+        : "Sans abonnement actif, les programmes téléchargés ne peuvent pas être lancés — ni depuis l'Explorateur, ni depuis SIRIUS.";
 
     public void Refresh()
     {
+        OnPropertyChanged(nameof(IsSignedIn));
+        OnPropertyChanged(nameof(IsSignedOut));
+        OnPropertyChanged(nameof(SubscriptionStatusText));
+        OnPropertyChanged(nameof(SubscriptionStateText));
+        OnPropertyChanged(nameof(SubscriptionEmail));
+        OnPropertyChanged(nameof(CanSubmit));
         OnPropertyChanged(nameof(PlanLabel));
         OnPropertyChanged(nameof(IsPremium));
         OnPropertyChanged(nameof(CurrentDownloadLimitText));

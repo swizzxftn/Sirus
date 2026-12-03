@@ -46,6 +46,18 @@ public sealed class AppSettings
     /// <summary>Mode débit maximal : aucune limite Sirius, aucun plafond d'envoi.</summary>
     public bool TurboMode { get; set; }
 
+    /// <summary>Pose un refus d'exécution sur les programmes téléchargés.</summary>
+    public bool ProtegerExecutables { get; set; } = true;
+
+    // --- Abonnement (Supabase Auth + table abonnements) ---
+    public string SubscriptionEmail { get; set; } = string.Empty;
+    public string SubscriptionAccessToken { get; set; } = string.Empty;
+    public string SubscriptionRefreshToken { get; set; } = string.Empty;
+    public string SubscriptionUserId { get; set; } = string.Empty;
+    public DateTime SubscriptionExpiresUtc { get; set; }
+    public DateTime SubscriptionCheckedUtc { get; set; }
+    public bool SubscriptionActive { get; set; }
+
     /// <summary>Catalogue servi par Supabase (ou tout hébergement HTTPS).</summary>
     public bool RemoteCatalogEnabled { get; set; } = true;
     public string RemoteCatalogUrl { get; set; } = SiriusCloud.Url;

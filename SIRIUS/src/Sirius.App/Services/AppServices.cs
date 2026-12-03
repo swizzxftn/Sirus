@@ -26,6 +26,8 @@ public sealed class AppServices : IAsyncDisposable
     public SpeedLimitService SpeedLimit { get; }
     public NotificationHub Notifications { get; }
     public DownloadCoordinator Coordinator { get; }
+    public ContentVault Vault { get; }
+    public SubscriptionService Subscription { get; }
 
     private AppServices()
     {
@@ -47,6 +49,20 @@ public sealed class AppServices : IAsyncDisposable
         SpeedLimit = new SpeedLimitService(Settings, Account, new NetworkReferenceBandwidthProvider());
         Notifications = new NotificationHub();
         Coordinator = new DownloadCoordinator(Engine, Downloads, Library, Settings, Storage, Notifications);
+        Vault = new ContentVault();
+        Subscription = new SubscriptionService(Settings);
+
+        // Chaque contenu terminé est verrouillé : l'Explorateur ne pourra pas
+        // lancer le programme, seul SIRIUS le fera (et seulement avec un
+        // abonnement en cours de validité).
+        Coordinator.DownloadCompleted += (_, snapshot) =>
+        {
+            if (!Settings.Current.ProtegerExecutables)
+                return;
+
+            if (Directory.Exists(snapshot.SavePath))
+                Vault.ProtectFolder(snapshot.SavePath);
+        };
     }
 
     public static AppServices Create() => new();
@@ -86,6 +102,16 @@ public sealed class AppServices : IAsyncDisposable
         await Coordinator.RestoreAsync().ConfigureAwait(true);
 
         cancellationToken.ThrowIfCancellationRequested();
+
+        // 4 bis. Verrouillage des programmes déjà téléchargés.
+        if (Settings.Current.ProtegerExecutables)
+        {
+            foreach (var entry in Library.GetAll())
+            {
+                if (Directory.Exists(entry.Location))
+                    Vault.ProtectFolder(entry.Location);
+            }
+        }
 
         // 5. Accueil.
         progress.Report(new StartupProgress { Step = "Accueil", Percent = 100 });

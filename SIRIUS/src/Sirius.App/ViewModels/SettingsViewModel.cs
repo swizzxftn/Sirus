@@ -215,6 +215,24 @@ public sealed class SettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>Verrouille les programmes téléchargés (lancement via SIRIUS uniquement).</summary>
+    public bool ProtegerExecutables
+    {
+        get => _services.Settings.Current.ProtegerExecutables;
+        set
+        {
+            if (value == ProtegerExecutables)
+                return;
+
+            _services.Settings.Update(s => s.ProtegerExecutables = value);
+            OnPropertyChanged();
+
+            if (!value)
+                _services.Notifications.Warning("Protection désactivée",
+                    "Les programmes téléchargés peuvent de nouveau être lancés depuis l'Explorateur.");
+        }
+    }
+
     /// <summary>Supprime toute limite Sirius et tout plafond d'envoi.</summary>
     public bool TurboMode
     {

@@ -90,3 +90,49 @@ notify pgrst, 'reload schema';
 --   true,
 --   0
 -- );
+
+-- =====================================================================
+--  ABONNEMENTS
+--  La table est lue par le client connecté (Supabase Auth) pour savoir si
+--  le lancement des contenus est autorisé. Une ligne par utilisateur.
+-- =====================================================================
+create table if not exists public.abonnements (
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  email      text,
+  statut     text not null default 'inactif',   -- 'actif' ou 'inactif'
+  fin        timestamptz,                       -- date de fin d'abonnement
+  maj        timestamptz not null default now()
+);
+
+alter table public.abonnements enable row level security;
+
+-- Chaque utilisateur ne voit que sa propre ligne.
+drop policy if exists "abonnement lecture proprietaire" on public.abonnements;
+create policy "abonnement lecture proprietaire"
+  on public.abonnements for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+-- Aucune politique d'écriture : seul le propriétaire du projet (service_role,
+-- SQL Editor ou tableau de bord) peut activer un abonnement.
+
+-- Ligne créée automatiquement à l'inscription (statut inactif).
+create or replace function public.sirius_nouvel_abonne()
+returns trigger
+language plpgsql
+security definer
+as $$
+begin
+  insert into public.abonnements (user_id, email, statut)
+  values (new.id, new.email, 'inactif')
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists sirius_abonnement_creation on auth.users;
+create trigger sirius_abonnement_creation
+  after insert on auth.users
+  for each row execute function public.sirius_nouvel_abonne();
+
+notify pgrst, 'reload schema';

@@ -55,10 +55,17 @@
                                                    Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
 
-                                    <Button Grid.Column="2" Content="Ouvrir le dossier" Style="{StaticResource GhostButton}"
-                                            FontSize="10.5" Padding="14,7" VerticalAlignment="Center"
-                                            Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="LANCER" Style="{StaticResource PrimaryButton}" FontSize="10.5" Padding="16,7"
+                                                Visibility="{Binding CanLaunch, Converter={StaticResource BoolToVis}}"
+                                                ToolTip="{Binding LaunchHint}"
+                                                Command="{Binding DataContext.LaunchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Content="Ouvrir le dossier" Style="{StaticResource GhostButton}" Margin="8,0,0,0"
+                                                FontSize="10.5" Padding="14,7"
+                                                Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
                                 </Grid>
                             </Border>
                         </DataTemplate>
