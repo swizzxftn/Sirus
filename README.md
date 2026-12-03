@@ -97,28 +97,30 @@ L'application est verrouillée : **les programmes téléchargés ne se lancent q
 | 3 | tous les jeux |
 
 - **Compte** : création de compte et connexion par e-mail / mot de passe (Supabase Auth). Le mot de passe n'est jamais stocké par l'application ; le jeton de session est rafraîchi automatiquement.
-- **Paiement SumUp** : les boutons « S'abonner » demandent au service de paiement un checkout au bon montant, puis ouvrent la page SumUp dans le navigateur. À la confirmation, SumUp prévient le webhook, qui active l'abonnement (`statut`, `niveau`, `fin`) — sans jamais faire confiance au navigateur.
+- **Paiement SumUp** : les boutons « S'abonner » ouvrent la page de paiement SumUp du niveau choisi. Après encaissement, l'abonnement s'active côté serveur ; « Vérifier l'abonnement » le constate immédiatement.
 - **Connexion obligatoire** : au démarrage, une page d'authentification plein écran couvre l'application. Le catalogue reste invisible tant que vous n'êtes pas connecté.
 - **Contrôle d'accès** : l'**installation** (accueil) et le **lancement** (bibliothèque) vérifient le niveau du contenu contre celui de l'abonnement. Un niveau insuffisant affiche un message explicite et ne fait rien.
 - **Verrouillage du fichier** : un refus d'**exécution**, d'**écriture** et de **suppression** est posé sur chaque `.exe` téléchargé. L'Explorateur ne peut donc ni le lancer, ni le modifier, ni le déplacer ; SIRIUS lève ces droits le temps du lancement, puis les remet.
 
 ### Mettre le paiement en service (SumUp)
-Le **site public** et le **service de paiement** sont dans [`SIRIUS/site`](SIRIUS/site/README.md) : pages d'accueil, de téléchargement, d'abonnement et d'espace compte, plus les deux fonctions Vercel (`checkout`, webhook SumUp).
+1. Créez trois **liens de paiement** dans votre compte SumUp — un par niveau.
+2. Enregistrez-les dans la table `public.liens_paiement` (exemple fourni en fin de
+   [`SIRIUS/supabase/schema.sql`](SIRIUS/supabase/schema.sql)).
+3. Après chaque paiement encaissé, activez l'abonnement correspondant :
+   ```sql
+   update public.abonnements
+      set statut = 'actif', niveau = 2, fin = now() + interval '30 days'
+    where user_id = (select id from auth.users where email = 'client@exemple.fr');
+   ```
+   Le client le constate via **Paramètres → Vérifier l'abonnement**.
 
-1. Chez SumUp → **Developer settings** : créez une clé API et un webhook pointant sur
-   `https://<votre-projet>.vercel.app/api/sumup-webhook`, puis copiez son secret de signature.
-2. Déployez `SIRIUS/site` (`vercel deploy --prod`) avec les variables de `.env.example` :
-   clés Supabase, clé SumUp, secret du webhook, `PRIX_NIVEAU_1/2/3`, `JOURS_ABONNEMENT`.
-3. Remplacez `SiriusCloud.CheckoutUrl` (`SIRIUS/src/Sirius.Core/Models/AppSettings.cs`) par
-   `https://<votre-projet>.vercel.app/api/checkout`, puis reconstruisez `Sirius.exe`.
-4. Exécutez le SQL mis à jour : il crée `public.paiements` (anti-doublon des webhooks).
-
-**Repli** : si le service n'est pas déployé, l'application ouvre le lien statique du niveau
-stocké dans `public.liens_paiement` (SumUp Payment Links). Dans ce cas l'activation est
-manuelle, car un lien statique ne porte pas l'identité du compte.
-
-> Aucun paiement n'est simulé : sans service ni lien configuré, le bouton répond
-> « paiement indisponible ». Le montant, la devise et les reçus sont gérés par SumUp.
+> Aucun paiement n'est simulé : sans lien renseigné, le bouton répond
+> « paiement indisponible ». L'encaissement et les reçus sont gérés par SumUp ;
+> l'application ne voit ni ne conserve aucune donnée bancaire.
+>
+> **Limite assumée** : avec de simples liens de paiement, SumUp ne transmet pas
+> l'identité du compte. L'activation reste donc manuelle, ou dépend d'un outil
+> serveur que vous branchez vous-même (webhook SumUp).
 
 ## 5. Où vont les fichiers
 

@@ -195,7 +195,7 @@ Une fiche sans source affiche « INSTALLER (source requise) » et explique où l
 
 SIRIUS ne fournit aucun contenu. Utilisez uniquement des fichiers `.torrent` et des liens magnet dont la distribution est autorisée (logiciels libres, médias sous licence libre, données publiques). Un fichier `.torrent` ne contient que des métadonnées : les données sont récupérées auprès des pairs du réseau BitTorrent.
 
-MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les visuels du catalogue et l'icône sont des créations locales générées pour ce projet.
+MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les visuels du catalogue et l'icône appartiennent au projet.
 
 ## 7. Tests
 
@@ -204,14 +204,8 @@ MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs).
 - formatage des tailles, vitesses et ETA ;
 - normalisation et persistance des préférences ;
 - robustesse du stockage JSON (fichier corrompu) ;
-- calcul et application de la limite Sirius Free (60 %), priorité des limites manuelles ;
-- absence de statut Premium / d'authentification ;
+- absence de bridage : `SpeedLimitService` renvoie toujours zéro limite ;
 - lecture réelle des métadonnées d'un `.torrent` construit pour le test ;
-- nature strictement démonstrative du catalogue.
+- lecture du catalogue et des fiches (niveau d'abonnement requis).
 
 Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'interface, le téléchargement d'un torrent légal et la vérification des pièces nécessitent une exécution manuelle sur Windows.
-
-## Site et abonnement
-
-Le site public (accueil, téléchargement, abonnement, espace compte) et le service de
-paiement SumUp sont dans [`site/`](site/README.md).

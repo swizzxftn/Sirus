@@ -169,29 +169,9 @@ create policy "liens paiement lecture publique"
 
 notify pgrst, 'reload schema';
 
--- Paiements encaissés (SumUp) ----------------------------------------------
--- Une ligne par checkout payé : sert d'anti-doublon quand SumUp rejoue une
--- notification. Remplie par le webhook (service_role), jamais par le client.
-create table if not exists public.paiements (
-  checkout_id text primary key,
-  user_id     uuid references auth.users (id) on delete set null,
-  niveau      int,
-  montant     numeric(10, 2),
-  devise      text default 'EUR',
-  cree        timestamptz not null default now()
-);
-
-alter table public.paiements enable row level security;
-
-drop policy if exists "paiements lecture par son porteur" on public.paiements;
-create policy "paiements lecture par son porteur"
-  on public.paiements for select
-  to authenticated
-  using (auth.uid() = user_id);
-
--- Paiement en service : déployez SIRIUS/paiement sur Vercel, puis renseignez
--- SUMUP_API_KEY, SUMUP_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE et les PRIX_NIVEAU_*.
--- Le webhook active l'abonnement ; sans lui, l'activation reste manuelle :
+-- Activation d'un abonnement après paiement SumUp -------------------------
+-- Les liens de paiement sont dans public.liens_paiement ; une fois le paiement
+-- encaissé chez SumUp, l'abonnement s'active ici :
 --   update public.abonnements
 --      set statut = 'actif', niveau = 2, fin = now() + interval '30 days'
 --    where user_id = (select id from auth.users where email = 'client@exemple.fr');
