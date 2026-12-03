@@ -18,7 +18,18 @@ public sealed class LibraryRowViewModel
     /// <summary>Programme à lancer (null si le contenu n'est pas exécutable).</summary>
     public string? ExecutablePath { get; init; }
 
+    /// <summary>Niveau d'abonnement exigé par la fiche d'origine.</summary>
+    public int RequiredTier { get; init; }
+
     public bool CanLaunch => ExecutablePath is not null;
+
+    public string TierBadge => RequiredTier switch
+    {
+        1 => "NIVEAU 1",
+        2 => "NIVEAU 2",
+        3 => "NIVEAU 3",
+        _ => "LIBRE"
+    };
 
     public string LaunchHint => CanLaunch
         ? System.IO.Path.GetFileName(ExecutablePath!)
@@ -56,10 +67,18 @@ public sealed class LibraryViewModel : ObservableObject
             if (!_services.Subscription.HasActive)
                 await _services.Subscription.VerifyAsync().ConfigureAwait(true);
 
-            if (!_services.Subscription.HasActive)
+            if (!_services.Subscription.CanLaunch(row.RequiredTier))
             {
-                _services.Notifications.Warning("Abonnement requis",
-                    "Connectez-vous dans Compte avec un abonnement actif pour lancer ce contenu.");
+                var needed = row.RequiredTier switch
+                {
+                    1 => "le niveau 1 (petits jeux)",
+                    2 => "le niveau 2 (petits et moyens jeux)",
+                    3 => "le niveau 3 (tous les jeux)",
+                    _ => "un abonnement actif"
+                };
+
+                _services.Notifications.Warning("Abonnement insuffisant",
+                    $"Ce contenu demande {needed}. Gérez votre abonnement depuis la page Compte.");
                 return;
             }
 
@@ -94,7 +113,10 @@ public sealed class LibraryViewModel : ObservableObject
                 CompletedUtc = entry.CompletedUtc,
                 Location = entry.Location,
                 InfoHash = entry.InfoHash,
-                ExecutablePath = ContentVault.ExecutablesIn(entry.Location).FirstOrDefault()
+                ExecutablePath = ContentVault.ExecutablesIn(entry.Location).FirstOrDefault(),
+                RequiredTier = string.IsNullOrWhiteSpace(entry.CatalogItemId)
+                    ? 0
+                    : _services.Catalog.Get(entry.CatalogItemId!)?.RequiredTier ?? 0
             });
         }
 

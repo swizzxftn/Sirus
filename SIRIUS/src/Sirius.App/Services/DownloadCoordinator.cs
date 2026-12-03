@@ -264,7 +264,8 @@ public sealed class DownloadCoordinator : IDisposable
                 SizeBytes = info.Length,
                 Location = record.SavePath,
                 CompletedUtc = DateTime.UtcNow,
-                SourceTitle = record.DisplayName
+                SourceTitle = record.DisplayName,
+                CatalogItemId = record.CatalogItemId
             });
 
             Post(() =>
@@ -627,7 +628,8 @@ public sealed class DownloadCoordinator : IDisposable
                 Location = snapshot.SavePath,
                 InfoHash = snapshot.InfoHash,
                 SourceTitle = snapshot.Name,
-                TorrentPath = record?.TorrentFilePath
+                TorrentPath = record?.TorrentFilePath,
+                CatalogItemId = record?.CatalogItemId
             });
 
             _notifications.Success("Téléchargement terminé", $"{snapshot.Name} — données vérifiées.");

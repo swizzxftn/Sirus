@@ -34,6 +34,14 @@ public sealed class SubscriptionService
     private AppSettings Current => _settings.Current;
 
     /// <summary>Abonnement en cours de validité (cache local, revérifié au démarrage).</summary>
+    /// <summary>Niveau d'abonnement en cours de validité : 0 = aucun, sinon 1 à 3.</summary>
+    public int ActiveTier
+        => HasActive ? Math.Clamp(_settings.Current.SubscriptionTier, 0, 3) : 0;
+
+    /// <summary>Un abonnement de niveau N ouvre les contenus de niveau ≤ N.</summary>
+    public bool CanLaunch(int requiredTier)
+        => requiredTier <= 0 || ActiveTier >= requiredTier;
+
     public bool HasActive
         => Current.SubscriptionActive &&
            (!string.IsNullOrWhiteSpace(Current.SubscriptionUserId)) &&
@@ -51,11 +59,94 @@ public sealed class SubscriptionService
             if (!IsSignedIn)
                 return "Non connecté";
 
-            if (HasActive)
-                return "Abonnement actif";
+            if (!HasActive)
+                return "Connecté — aucun abonnement actif";
 
-            return "Connecté — abonnement inactif";
+            return ActiveTier switch
+            {
+                1 => "Niveau 1 — petits jeux",
+                2 => "Niveau 2 — petits et moyens jeux",
+                3 => "Niveau 3 — tous les jeux",
+                _ => "Abonnement actif"
+            };
         }
+    }
+
+    /// <summary>Crée un compte Supabase ; l'abonnement reste inactif jusqu'au paiement.</summary>
+    public async Task<(bool Ok, string Message)> SignUpAsync(string email, string password)
+    {
+        email = (email ?? string.Empty).Trim();
+
+        if (email.Length == 0 || (password ?? string.Empty).Length < 6)
+            return (false, "E-mail requis et mot de passe d'au moins 6 caractères.");
+
+        var body = new JsonObject
+        {
+            ["email"] = email,
+            ["password"] = password
+        };
+
+        using var response = await SendAsync(
+            HttpMethod.Post,
+            $"{SiriusCloud.Url}/auth/v1/signup",
+            body.ToJsonString(),
+            bearer: null,
+            simulateAnon: true).ConfigureAwait(false);
+
+        var text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            AppLog.Write("compte", $"inscription refusée ({(int)response.StatusCode}) : {Shorten(text)}");
+            return (false, "Inscription refusée : adresse déjà utilisée ou mot de passe trop faible.");
+        }
+
+        // Si la confirmation d'e-mail est désactivée, Supabase renvoie un jeton.
+        if (ApplySession(text, email))
+        {
+            await VerifyAsync().ConfigureAwait(false);
+            return (true, "Compte créé. Choisissez maintenant un niveau d'abonnement.");
+        }
+
+        return (true, "Compte créé. Vérifiez votre boîte mail pour confirmer l'adresse, puis connectez-vous.");
+    }
+
+    /// <summary>Liens de paiement (Stripe Checkout, etc.) par niveau.</summary>
+    public async Task<Dictionary<int, string>> PaymentLinksAsync(CancellationToken cancellationToken = default)
+    {
+        var links = new Dictionary<int, string>();
+
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Get,
+                $"{SiriusCloud.Url}/rest/v1/liens_paiement?select=niveau,url",
+                body: null,
+                bearer: null,
+                simulateAnon: true).ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+                return links;
+
+            var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            if (JsonNode.Parse(json) is not JsonArray rows)
+                return links;
+
+            foreach (var row in rows.OfType<JsonObject>())
+            {
+                var level = row["niveau"]?.ToString();
+                var url = row["url"]?.ToString();
+
+                if (int.TryParse(level, out var parsed) && !string.IsNullOrWhiteSpace(url))
+                    links[parsed] = url!;
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("abonnement — liens de paiement", ex);
+        }
+
+        return links;
     }
 
     public async Task<(bool Ok, string Message)> SignInAsync(string email, string password)
@@ -102,6 +193,7 @@ public sealed class SubscriptionService
             s.SubscriptionRefreshToken = string.Empty;
             s.SubscriptionUserId = string.Empty;
             s.SubscriptionActive = false;
+            s.SubscriptionTier = 0;
             s.SubscriptionCheckedUtc = DateTime.MinValue;
         });
 
@@ -125,7 +217,7 @@ public sealed class SubscriptionService
         {
             using var response = await SendAsync(
                 HttpMethod.Get,
-                $"{SiriusCloud.Url}/rest/v1/abonnements?select=statut,fin&user_id=eq.{Current.SubscriptionUserId}",
+                $"{SiriusCloud.Url}/rest/v1/abonnements?select=statut,fin,niveau&user_id=eq.{Current.SubscriptionUserId}",
                 body: null,
                 bearer: token,
                 simulateAnon: true).ConfigureAwait(false);
@@ -137,11 +229,12 @@ public sealed class SubscriptionService
             }
 
             var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            var active = IsActiveRow(json);
+            var (active, tier) = ReadSubscription(json);
 
             _settings.Update(s =>
             {
                 s.SubscriptionActive = active;
+                s.SubscriptionTier = tier;
                 s.SubscriptionCheckedUtc = DateTime.UtcNow;
             });
 
@@ -155,18 +248,19 @@ public sealed class SubscriptionService
         }
     }
 
-    private static bool IsActiveRow(string json)
+    private static (bool Active, int Tier) ReadSubscription(string json)
     {
         try
         {
             var node = JsonNode.Parse(json);
             if (node is not JsonArray rows || rows.Count == 0)
-                return false;
+                return (false, 0);
 
             foreach (var row in rows.OfType<JsonObject>())
             {
                 var status = row["statut"]?.ToString();
                 var end = row["fin"]?.ToString();
+                var tierText = row["niveau"]?.ToString();
 
                 var statusOk = string.Equals(status, "actif", StringComparison.OrdinalIgnoreCase) ||
                                string.Equals(status, "active", StringComparison.OrdinalIgnoreCase) ||
@@ -176,15 +270,18 @@ public sealed class SubscriptionService
                 if (DateTime.TryParse(end, out var endDate))
                     dateOk = endDate.ToUniversalTime() > DateTime.UtcNow;
 
-                if (statusOk && dateOk)
-                    return true;
+                if (!statusOk || !dateOk)
+                    continue;
+
+                var tier = int.TryParse(tierText, out var parsed) ? parsed : 1;
+                return (true, Math.Clamp(tier, 1, 3));
             }
 
-            return false;
+            return (false, 0);
         }
         catch
         {
-            return false;
+            return (false, 0);
         }
     }
 

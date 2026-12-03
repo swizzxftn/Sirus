@@ -42,10 +42,16 @@
                                          PasswordChanged="PasswordEntry_Changed" />
                         </StackPanel>
 
-                        <Button Grid.Column="3" Content="Se connecter" Style="{StaticResource PrimaryButton}"
-                                MinWidth="130" Height="34" Margin="14,20,0,0" VerticalAlignment="Bottom"
-                                Command="{Binding SignInCommand}"
-                                Visibility="{Binding IsSignedOut, Converter={StaticResource BoolToVis}}" />
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="14,0,0,0">
+                            <Button Content="Se connecter" Style="{StaticResource PrimaryButton}"
+                                    MinWidth="130" Height="34"
+                                    Command="{Binding SignInCommand}"
+                                    Visibility="{Binding IsSignedOut, Converter={StaticResource BoolToVis}}" />
+                            <Button Content="Créer un compte" Style="{StaticResource GhostButton}" FontSize="11"
+                                    Padding="14,9" Margin="8,0,0,0"
+                                    Command="{Binding SignUpCommand}"
+                                    Visibility="{Binding IsSignedOut, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
 
                         <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="14,0,0,0">
                             <Button Content="Vérifier" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,9"
@@ -64,6 +70,55 @@
                         <TextBlock Text="{Binding SubscriptionStatusText}" FontSize="11.5" Margin="8,0,0,0"
                                    Foreground="{StaticResource TextSecondaryBrush}" />
                     </StackPanel>
+
+                    <Border Height="1" Background="#14FFFFFF" Margin="0,20,0,18" />
+
+                    <TextBlock Text="NIVEAUX D'ABONNEMENT" Style="{StaticResource Eyebrow}" />
+                    <TextBlock Text="Le niveau choisi détermine les contenus que vous pouvez lancer. Le paiement se règle en ligne, sur le site ; l'activation est immédiate après confirmation."
+                               Style="{StaticResource Caption}" Margin="0,8,0,14" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="14" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Background="#0CFFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" CornerRadius="14" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="NIVEAU 1" Style="{StaticResource Eyebrow}" />
+                                <TextBlock Text="Petits jeux" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                <TextBlock Text="Les contenus légers du catalogue." Style="{StaticResource Caption}" FontSize="10.5" Margin="0,6,0,14" TextWrapping="Wrap" />
+                                <Button Content="S'abonner" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
+                                        HorizontalAlignment="Left" Command="{Binding SubscribeCommand}" CommandParameter="1" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Background="#0CFFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" CornerRadius="14" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="NIVEAU 2" Style="{StaticResource Eyebrow}" />
+                                <TextBlock Text="Petits et moyens jeux" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                <TextBlock Text="Niveaux 1 et 2 réunis." Style="{StaticResource Caption}" FontSize="10.5" Margin="0,6,0,14" TextWrapping="Wrap" />
+                                <Button Content="S'abonner" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
+                                        HorizontalAlignment="Left" Command="{Binding SubscribeCommand}" CommandParameter="2" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="4" Background="#0CFFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1" CornerRadius="14" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="NIVEAU 3" Style="{StaticResource Eyebrow}" />
+                                <TextBlock Text="Tous les jeux" FontSize="15" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                <TextBlock Text="Accès complet au catalogue." Style="{StaticResource Caption}" FontSize="10.5" Margin="0,6,0,14" TextWrapping="Wrap" />
+                                <Button Content="S'abonner" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
+                                        HorizontalAlignment="Left" Command="{Binding SubscribeCommand}" CommandParameter="3" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <TextBlock Text="{Binding TierNowText}" FontSize="11" Margin="0,14,0,0"
+                               Foreground="{StaticResource TextSecondaryBrush}" />
                 </StackPanel>
             </Border>
 

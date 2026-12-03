@@ -58,6 +58,9 @@ public sealed class AppSettings
     public DateTime SubscriptionCheckedUtc { get; set; }
     public bool SubscriptionActive { get; set; }
 
+    /// <summary>Niveau d'abonnement (1 = petits jeux, 2 = + moyens, 3 = tous).</summary>
+    public int SubscriptionTier { get; set; }
+
     /// <summary>Catalogue servi par Supabase (ou tout hébergement HTTPS).</summary>
     public bool RemoteCatalogEnabled { get; set; } = true;
     public string RemoteCatalogUrl { get; set; } = SiriusCloud.Url;
@@ -111,6 +114,9 @@ public sealed class CatalogItem
 
     /// <summary>URL HTTPS du .torrent fourni par le catalogue en ligne (rattrapage à la demande).</summary>
     public string? TorrentUrl { get; set; }
+
+    /// <summary>Niveau d'abonnement requis pour lancer ce contenu (1 à 3, 0 = aucun).</summary>
+    public int RequiredTier { get; set; }
 }
 
 public sealed class TorrentAssociation
@@ -214,6 +220,9 @@ public sealed class LibraryEntry
     public string? InfoHash { get; set; }
     public string? SourceTitle { get; set; }
     public string? TorrentPath { get; set; }
+
+    /// <summary>Fiche du catalogue d'origine (pour connaître le niveau requis).</summary>
+    public string? CatalogItemId { get; set; }
 }
 
 public sealed class StartupProgress

@@ -16,6 +16,7 @@ create table if not exists public.catalogue (
   file_size_bytes bigint,
   size_bytes      bigint,
   featured        boolean default false,
+  niveau          int default 1,
   position        int default 0,
   created_at      timestamptz default now()
 );
@@ -27,6 +28,7 @@ alter table public.catalogue add column if not exists file_url        text;
 alter table public.catalogue add column if not exists file_size_bytes bigint;
 alter table public.catalogue add column if not exists size_bytes      bigint;
 alter table public.catalogue add column if not exists featured        boolean default false;
+alter table public.catalogue add column if not exists niveau          int default 1;
 alter table public.catalogue add column if not exists position        int default 0;
 alter table public.catalogue add column if not exists created_at      timestamptz default now();
 
@@ -100,6 +102,7 @@ create table if not exists public.abonnements (
   user_id    uuid primary key references auth.users (id) on delete cascade,
   email      text,
   statut     text not null default 'inactif',   -- 'actif' ou 'inactif'
+  niveau     int not null default 1,            -- 1 petits jeux, 2 + moyens, 3 tous
   fin        timestamptz,                       -- date de fin d'abonnement
   maj        timestamptz not null default now()
 );
@@ -134,5 +137,34 @@ drop trigger if exists sirius_abonnement_creation on auth.users;
 create trigger sirius_abonnement_creation
   after insert on auth.users
   for each row execute function public.sirius_nouvel_abonne();
+
+notify pgrst, 'reload schema';
+
+-- Liens de paiement par niveau (Stripe Checkout, Payment Links, etc.) ------
+create table if not exists public.liens_paiement (
+  niveau int primary key check (niveau between 1 and 3),
+  url    text not null,
+  libelle text
+);
+
+alter table public.liens_paiement enable row level security;
+
+drop policy if exists "liens paiement lecture publique" on public.liens_paiement;
+create policy "liens paiement lecture publique"
+  on public.liens_paiement for select
+  to anon, authenticated
+  using (true);
+
+-- Renseignez vos liens une fois (remplacez les URL par celles de Stripe) :
+-- insert into public.liens_paiement (niveau, url, libelle) values
+--   (1, 'https://buy.stripe.com/xxxxxxxx', 'Niveau 1 — petits jeux'),
+--   (2, 'https://buy.stripe.com/yyyyyyyy', 'Niveau 2 — petits et moyens jeux'),
+--   (3, 'https://buy.stripe.com/zzzzzzzz', 'Niveau 3 — tous les jeux')
+-- on conflict (niveau) do update set url = excluded.url, libelle = excluded.libelle;
+
+-- Activer un abonnement (à faire par le webhook de paiement, ou à la main) :
+-- update public.abonnements
+--    set statut = 'actif', niveau = 3, fin = now() + interval '1 month'
+--  where email = 'client@exemple.fr';
 
 notify pgrst, 'reload schema';

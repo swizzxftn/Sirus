@@ -14,6 +14,7 @@ public sealed class AdminItem : INotifyPropertyChanged
     private string _torrentPath = string.Empty;
     private string _filePath = string.Empty;
     private bool _featured = true;
+    private int _niveau = 1;
 
     public string Title
     {
@@ -64,6 +65,18 @@ public sealed class AdminItem : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Niveau d'abonnement requis : 1 petits jeux, 2 avec les moyens, 3 tous.</summary>
+    public int Niveau
+    {
+        get => _niveau;
+        set
+        {
+            var clamped = Math.Clamp(value, 1, 3);
+            if (Set(ref _niveau, clamped))
+                OnPropertyChanged(nameof(Summary));
+        }
+    }
+
     public bool Featured
     {
         get => _featured;
@@ -78,7 +91,7 @@ public sealed class AdminItem : INotifyPropertyChanged
                 ? (string.IsNullOrWhiteSpace(FilePath) ? "aucune source" : Path.GetFileName(FilePath))
                 : Path.GetFileName(TorrentPath);
             var cover = string.IsNullOrWhiteSpace(CoverPath) ? "aucun visuel" : Path.GetFileName(CoverPath);
-            return $"{torrent} · {cover}";
+            return $"niveau {Niveau} · {torrent} · {cover}";
         }
     }
 

@@ -91,6 +91,25 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>Le sélecteur suit la fiche sélectionnée.</summary>
+    private void ItemsList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ItemsList.SelectedItem is AdminItem item && NiveauBox is not null)
+            NiveauBox.SelectedIndex = Math.Clamp(item.Niveau, 1, 3) - 1;
+    }
+
+    /// <summary>Le niveau choisi est écrit dans la fiche, puis publié avec elle.</summary>
+    private void Niveau_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (ItemsList?.SelectedItem is AdminItem item &&
+            NiveauBox?.SelectedItem is System.Windows.Controls.ComboBoxItem selected &&
+            selected.Tag is string tag &&
+            int.TryParse(tag, out var niveau))
+        {
+            item.Niveau = niveau;
+        }
+    }
+
     private void BrowseFile_Click(object sender, RoutedEventArgs e)
     {
         if (ItemsList.SelectedItem is not AdminItem item)
@@ -359,7 +378,8 @@ public partial class MainWindow : Window
                             TorrentPath = stored.TorrentPath,
                             FilePath = stored.FilePath ?? string.Empty,
                             CoverPath = stored.CoverPath,
-                            Featured = stored.Featured
+                            Featured = stored.Featured,
+                            Niveau = stored.Niveau <= 0 ? 1 : stored.Niveau
                         });
                     }
                 }
@@ -411,7 +431,8 @@ public partial class MainWindow : Window
                     TorrentPath = i.TorrentPath,
                     FilePath = i.FilePath,
                     CoverPath = i.CoverPath,
-                    Featured = i.Featured
+                    Featured = i.Featured,
+                    Niveau = i.Niveau
                 }).ToList()
             };
 
@@ -452,5 +473,6 @@ public partial class MainWindow : Window
         public string? FilePath { get; set; }
         public string CoverPath { get; set; } = string.Empty;
         public bool Featured { get; set; } = true;
+        public int Niveau { get; set; } = 1;
     }
 }

@@ -40,6 +40,40 @@ public sealed class AccountViewModel : ObservableObject
             Refresh();
         });
 
+        SignUpCommand = new AsyncRelayCommand(async () =>
+        {
+            var (ok, message) = await _services.Subscription.SignUpAsync(SubscriptionEmail, SubscriptionPassword)
+                .ConfigureAwait(true);
+
+            SubscriptionPassword = string.Empty;
+            PasswordResetRequested?.Invoke(this, EventArgs.Empty);
+
+            if (ok)
+                _services.Notifications.Success("Compte créé", message);
+            else
+                _services.Notifications.Warning("Inscription impossible", message);
+
+            Refresh();
+        });
+
+        SubscribeCommand = new AsyncRelayCommand(async parameter =>
+        {
+            var level = int.TryParse(parameter?.ToString(), out var parsed) ? Math.Clamp(parsed, 1, 3) : 1;
+
+            var links = await _services.Subscription.PaymentLinksAsync().ConfigureAwait(true);
+
+            if (!links.TryGetValue(level, out var url) || !Uri.TryCreate(url, UriKind.Absolute, out _))
+            {
+                _services.Notifications.Warning("Paiement indisponible",
+                    $"Aucun lien de paiement n'est encore configuré pour le niveau {level}.");
+                return;
+            }
+
+            ShellService.OpenUrl(url);
+            _services.Notifications.Info("Paiement",
+                "La page de paiement s'ouvre dans votre navigateur. Votre abonnement s'active dès la confirmation.");
+        });
+
         CheckSubscriptionCommand = new AsyncRelayCommand(async () =>
         {
             var active = await _services.Subscription.VerifyAsync().ConfigureAwait(true);
@@ -90,6 +124,16 @@ public sealed class AccountViewModel : ObservableObject
     public ICommand SignInCommand { get; }
     public ICommand SignOutCommand { get; }
     public ICommand CheckSubscriptionCommand { get; }
+    public ICommand SignUpCommand { get; }
+    public ICommand SubscribeCommand { get; }
+
+    public string TierNowText => _services.Subscription.ActiveTier switch
+    {
+        1 => "Niveau 1 — petits jeux",
+        2 => "Niveau 2 — petits et moyens jeux",
+        3 => "Niveau 3 — tous les jeux",
+        _ => "Aucun niveau actif"
+    };
 
     /// <summary>Demande la remise à zéro du champ mot de passe (jamais stocké).</summary>
     public event EventHandler? PasswordResetRequested;
@@ -129,6 +173,7 @@ public sealed class AccountViewModel : ObservableObject
         OnPropertyChanged(nameof(IsSignedIn));
         OnPropertyChanged(nameof(IsSignedOut));
         OnPropertyChanged(nameof(SubscriptionStatusText));
+        OnPropertyChanged(nameof(TierNowText));
         OnPropertyChanged(nameof(SubscriptionStateText));
         OnPropertyChanged(nameof(SubscriptionEmail));
         OnPropertyChanged(nameof(CanSubmit));
