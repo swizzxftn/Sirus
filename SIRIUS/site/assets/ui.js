@@ -50,7 +50,7 @@ export async function rafraichirEntete() {
 
   const stockee = await sessionValide();
   const pastille = zone.querySelector(".dot");
-  const texte = zone.querySelector("span");
+  const texte = zone.querySelector("span:not(.dot)");
 
   zone.classList.toggle("is-live", Boolean(stockee));
 
