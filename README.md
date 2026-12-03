@@ -89,8 +89,8 @@ Version, moteur utilisé, port d'écoute, état du DHT et chemin des données.
 ## 4 bis. Abonnement, niveaux et authentification
 
 **Installation SQL** : dans Supabase → SQL Editor, exécutez
-[`SIRIUS/supabase/abonnements.sql`](SIRIUS/supabase/abonnements.sql) (comptes, abonnements, sécurité).
-Le fichier [`SIRIUS/supabase/schema.sql`](SIRIUS/supabase/schema.sql) ajoute le catalogue et le stockage.
+[`SIRIUS/supabase/installation-complete.sql`](SIRIUS/supabase/installation-complete.sql) : catalogue, stockage, comptes, abonnements et liens de paiement, en un seul passage.
+(Le même contenu est découpé dans [`schema.sql`](SIRIUS/supabase/schema.sql) et [`abonnements.sql`](SIRIUS/supabase/abonnements.sql).)
 Côté tableau de bord : **Authentication → Providers → Email** activé ; pour tester sans e-mail,
 désactivez **Confirm email** (sinon chaque inscription demande un clic dans la boîte mail).
 
