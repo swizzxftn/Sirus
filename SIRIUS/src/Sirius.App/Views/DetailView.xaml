@@ -18,7 +18,19 @@
         <!-- Visuel -->
         <Border CornerRadius="23,0,0,23" ClipToBounds="True">
             <Grid>
-                <Image Source="{Binding CoverPath, Converter={StaticResource Asset}}" Stretch="UniformToFill" />
+                <Border>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#1A2438" Offset="0" />
+                            <GradientStop Color="#0B0B12" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <TextBlock Text="{Binding Initials}" FontFamily="{StaticResource DisplaySemiFont}" FontSize="96"
+                           Foreground="#7F8FB5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Visibility="{Binding HasNoCover, Converter={StaticResource BoolToVis}}" />
+                <Image Source="{Binding CoverPath, Converter={StaticResource Asset}}" Stretch="UniformToFill"
+                       Visibility="{Binding HasCover, Converter={StaticResource BoolToVis}}" />
                 <Border>
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">

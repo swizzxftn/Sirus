@@ -98,7 +98,7 @@ les abonnements et les liens de paiement, et il est relançable sans risque.
 Côté tableau de bord : **Authentication → Providers → Email** activé ; pour tester sans e-mail,
 désactivez **Confirm email** (sinon chaque inscription demande un clic dans la boîte mail).
 
-L'application est verrouillée : **les programmes téléchargés ne se lancent que depuis SIRIUS**, et seulement avec un abonnement en cours de validité. Trois niveaux existent, et **chaque fiche porte son niveau** (choisi dans la console d'administration, colonne `niveau` du catalogue).
+L'application est verrouillée : **les programmes téléchargés ne se lancent que depuis SIRIUS**, et seulement avec un abonnement en cours de validité. Trois niveaux existent, et **chaque fiche porte son niveau** (réglé sur le serveur, colonne `niveau` du catalogue).
 
 | Niveau | Contenu couvert |
 |---|---|
@@ -160,28 +160,36 @@ Si le débit reste à 0 avec des pairs visibles : cliquez sur **Annoncer**, puis
 
 ---
 
-## 7. Administrer le catalogue (console web)
+## 7. Administrer le catalogue (sur le serveur)
 
-Le catalogue est géré depuis une **console web hébergée**, pas depuis un
-exécutable à installer :
+Le catalogue vit **sur Supabase**, et s'administre **depuis Supabase** : aucun
+exécutable à installer, aucun site à déployer. Tout est dans
+[`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql) :
 
-- dossier [`SIRIUS/admin-web`](SIRIUS/admin-web) — site statique (HTML/CSS/JS)
-  déployé sur Vercel ;
-- connexion avec un compte Supabase Auth, puis vérification dans la table
-  `public.admins` : un compte ordinaire ne peut rien écrire ;
-- formulaire complet : titre, catégorie, description, niveau requis, position,
-  « à la une », téléversement du `.torrent`, du visuel et — si besoin — du
-  fichier direct ;
-- **Publier** écrit la ligne dans la table `catalogue` et les fichiers dans le
-  bucket `sirius` : tous les clients voient la fiche au démarrage suivant ;
-- **Supprimer** retire la ligne et purge les fichiers : la fiche disparaît
-  réellement du client, pas seulement de la console.
+1. **Storage → sirius → `<id-du-jeu>/`** : déposez le visuel (`cover.jpg`), le
+   `.torrent` (`source.torrent`) et, si besoin, le fichier direct ;
+2. **SQL Editor**, puis la section 7 :
 
-Mise en route détaillée : [`SIRIUS/admin-web/README.md`](SIRIUS/admin-web/README.md)
-et section 6 de [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql)
-(table `public.admins` + policies d'écriture).
+   ```sql
+   select public.sirius_publier_fiche(
+            p_id => 'mon-jeu', p_titre => 'Mon jeu',
+            p_niveau => 1, p_a_la_une => true);
+   ```
 
-Rien à compiler : le client n'embarque plus d'atelier.
+   La fonction écrit la fiche et construit les URL publiques du visuel et des
+   fichiers ; rappelée avec le même `id`, elle met à jour sans rien perdre.
+3. **Supprimer** :
+
+   ```sql
+   select public.sirius_supprimer_fiche('mon-jeu');
+   ```
+
+   La fiche et ses fichiers disparaissent du serveur : le client ne l'affiche
+   plus au démarrage suivant.
+
+Les comptes et les abonnements se gèrent de la même façon (blocs `b` à `e`) :
+activation, prolongation, coupure, avec la date de fin affichée dans
+*Paramètres*.
 
 ---
 
@@ -194,7 +202,7 @@ Rien à compiler : le client n'embarque plus d'atelier.
 | Débit inférieur à la ligne | le pair-à-pair plafonne selon les sources ; SIRIUS ne bride rien |
 | « Espace disque insuffisant » | libérez de la place, ou changez de dossier de destination |
 | Le catalogue n'affiche qu'une fiche | serveur injoignable : l'application utilise le catalogue embarqué. Vérifiez la connexion puis relancez |
-| Erreur d'écriture dans la console web | le compte n'est pas dans `public.admins`, ou le script [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql) n'a pas été exécuté |
+| Le catalogue reste vide | la fiche n'existe pas côté Supabase : vérifiez `select * from public.catalogue;` puis relancez l'application |
 | L'application ne démarre pas | Windows 10 trop ancien (1809 minimum), ou antivirus bloquant : ajoutez une exception |
 
 Les journaux détaillés se trouvent dans `%APPDATA%\SIRIUS\logs`.
@@ -203,7 +211,7 @@ Les journaux détaillés se trouvent dans `%APPDATA%\SIRIUS\logs`.
 
 ## 9. Légal
 
-SIRIUS ne fournit **aucun contenu**. Il ne contient ni média, ni torrent, ni lien vers des œuvres protégées : le catalogue est alimenté par vous, via la console d'administration ou votre propre serveur.
+SIRIUS ne fournit **aucun contenu**. Il ne contient ni média, ni torrent, ni lien vers des œuvres protégées : le catalogue est alimenté par vous, sur Supabase ou votre propre serveur.
 
 Utilisez uniquement des fichiers `.torrent` et des liens magnet dont la distribution est autorisée : logiciels libres, médias sous licence libre, données publiques. Un fichier `.torrent` ne contient aucune donnée du contenu — seulement les métadonnées et les adresses des pairs.
 

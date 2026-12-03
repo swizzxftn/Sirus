@@ -18,29 +18,35 @@ L'exécutable produit par `BUILD.ps1` dans `FINAL/` est autonome : il embarque l
 
 > **État vérifié** : la solution a été compilée et testée sur un runner **Windows** (GitHub Actions, SDK .NET 8) — compilation Release, tests xunit et publication self-contained single-file réussies. `Sirius.exe` (68,2 Mo), `Sirius-win-x64.zip` (application + notice) et `SHA256SUMS.txt` sont téléchargeables depuis la release [`sirius-v1.0.0`](https://github.com/swizzxftn/SiriuS/releases/tag/sirius-v1.0.0). En local, `BUILD.bat` régénère `FINAL/Sirius.exe` (le binaire n'est pas versionné dans Git).
 
-## 1 bis. Administration en ligne (console web hébergée)
+## 1 bis. Administration — sur le serveur Supabase
 
-Le catalogue n'est plus géré par un exécutable local : l'administration est une
-**console web** hébergée sur Vercel ([`admin-web`](admin-web/README.md)), qui parle
-directement à Supabase.
+Le catalogue s'administre **sur le serveur**, dans Supabase. Aucun exécutable
+local, aucun site web à héberger : les fonctions SQL de
+[`supabase/installation.sql`](supabase/installation.sql) (section 7) font tout.
 
-1. exécutez [`supabase/installation.sql`](supabase/installation.sql) — la section 6
-   crée la table `public.admins` et réserve l'écriture du catalogue et du bucket aux
-   administrateurs ;
-2. créez le compte administrateur dans Supabase → *Authentication* → *Users* ;
-3. autorisez-le :
-   `insert into public.admins (user_id) select id from auth.users where lower(email) = lower('vous@exemple.fr') on conflict (user_id) do nothing;`
-4. ouvrez la console déployée, connectez-vous : la liste des fiches s'affiche ;
-5. **Nouvelle fiche** → titre, catégorie, description, niveau requis, position,
-   « à la une », puis le `.torrent`, le visuel et — si besoin — un fichier direct ;
-6. **Publier** : fichiers dans le bucket `sirius`, ligne dans `catalogue` ; le client
-   affiche la fiche à son prochain démarrage, sans recompilation ;
-7. **Supprimer** : la ligne et les fichiers du contenu sont retirés, la fiche
-   disparaît du client.
+1. exécutez le script une fois dans **SQL Editor** ;
+2. déposez les fichiers dans **Storage → sirius → `<id-du-jeu>/`**
+   (`cover.jpg`, `source.torrent`, et le fichier direct si besoin) ;
+3. publiez :
 
-La console n'utilise que la clé publique `anon` : sans session administrateur, les
-policies RLS refusent toute écriture. Aucune clé `service_role` ne circule dans le
-navigateur et aucun binaire n'est à installer sur un poste.
+   ```sql
+   select public.sirius_publier_fiche(
+            p_id => 'mon-jeu', p_titre => 'Mon jeu', p_niveau => 1);
+   ```
+
+4. supprimez :
+
+   ```sql
+   select public.sirius_supprimer_fiche('mon-jeu');
+   ```
+
+Les URL publiques du visuel, du `.torrent` et du fichier direct sont construites
+par la fonction ; un second appel avec le même `id` met la fiche à jour. La
+suppression retire aussi les fichiers du bucket, donc le client ne voit plus la
+fiche au démarrage suivant.
+
+Les comptes et abonnements se pilotent de la même manière (blocs `b` à `e`) :
+activation, prolongation, coupure, date de fin.
 
 ## 1 ter. Catalogue hébergé sur Supabase
 
@@ -52,9 +58,9 @@ Le catalogue peut aussi vivre **en ligne** : l'application interroge votre proje
 4. **Table editor → catalogue** : ajoutez une ligne par fiche — `id`, `title`, `category`, `description`, `cover_url`, `torrent_url`, `size_bytes`, `featured`.
 5. Dans SIRIUS, **rien à configurer** : l'URL et la clé publique `anon` sont compilées dans l'application et le catalogue se charge au démarrage. Cette configuration n'est **pas exposée dans l'interface** ; pour la changer, modifiez `remoteCatalogUrl` / `remoteCatalogKey` dans `%APPDATA%\SIRIUS\settings.json`.
 
-Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compilées dans `Sirius.exe` et le catalogue en ligne est actif par défaut. La même configuration se retrouve dans `admin-web/assets/config.js`.
+Le projet est **préconfiguré** : l'URL et la clé publique `anon` sont compilées dans `Sirius.exe` et le catalogue en ligne est actif par défaut.
 
-**Publier depuis la console** : la console web téléverse les visuels et les `.torrent` dans le bucket `sirius`, puis écrit les fiches dans la table `catalogue` (upsert sur `id`). Le client affiche les changements au démarrage suivant, sans recompilation. L'écriture est réservée aux comptes listés dans `public.admins` ; un autre compte reçoit `new row violates row-level security policy`. Si votre table date d'avant l'ajout des colonnes `file_url` / `file_size_bytes`, exécutez `alter table public.catalogue add column if not exists file_url text, add column if not exists file_size_bytes bigint;` puis `notify pgrst, 'reload schema';`.
+**Publier depuis Supabase** : les visuels et les `.torrent` sont déposés dans le bucket `sirius`, puis `public.sirius_publier_fiche(...)` écrit la fiche dans `catalogue`. Le client affiche les changements au démarrage suivant, sans recompilation. La clé publique `anon` ne peut pas écrire : seuls l'éditeur SQL et votre compte administrateur le peuvent.
 
 **Flux par défaut (recommandé)** : une fiche n'a besoin que d'un **`.torrent`**. À la publication, il part dans le bucket `sirius`, la ligne `catalogue` reçoit `torrent_url`, et le client le récupère en HTTPS au démarrage avant de confier le téléchargement au moteur embarqué. Si la récupération échoue (réseau coupé), elle est retentée au moment où l'utilisateur clique sur INSTALLER.
 
@@ -223,7 +229,7 @@ Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'inte
 
 ## Administration
 
-L'administration tourne **sur un serveur**, pas sur un poste : la console web
-[`admin-web`](admin-web/README.md), déployée sur Vercel, publie les fiches sur Supabase.
-**Supprimer** une fiche la retire du catalogue en ligne (`public.catalogue`) et purge son
-dossier du bucket, si bien que le client ne l'affiche plus au démarrage suivant.
+L'administration tourne **sur un serveur**, pas sur un poste : elle se fait sur Supabase,
+avec les fonctions de la section 7 de [`supabase/installation.sql`](supabase/installation.sql).
+**Supprimer** une fiche la retire de `public.catalogue` et purge son dossier du bucket,
+si bien que le client ne l'affiche plus au démarrage suivant.

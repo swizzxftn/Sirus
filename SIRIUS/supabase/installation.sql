@@ -196,40 +196,18 @@ notify pgrst, 'reload schema';
 
 
 -- =====================================================================
---  6. ADMINISTRATION EN LIGNE — qui a le droit d'écrire le catalogue
---     Le site d'administration (SIRIUS/admin-web) se connecte avec un
---     compte Supabase normal ; seuls les comptes listés ici peuvent
---     créer, modifier ou supprimer des fiches et téléverser des fichiers.
+--  6. NETTOYAGE DES DROITS D'ÉCRITURE
+--     L'administration se fait sur le serveur (section 7). Aucun rôle
+--     public ne doit pouvoir écrire le catalogue ou le stockage : on
+--     retire les policies d'écriture qui auraient pu être créées par une
+--     version précédente du script.
 -- =====================================================================
-create table if not exists public.admins (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  ajoute  timestamptz not null default now()
-);
-
-alter table public.admins enable row level security;
-
-drop policy if exists "admin se reconnait" on public.admins;
-create policy "admin se reconnait"
-  on public.admins for select
-  to authenticated
-  using (auth.uid() = user_id);
-
-grant select on public.admins to authenticated;
-
--- Écriture du catalogue et du stockage réservée aux administrateurs.
+drop policy if exists "catalogue ecriture anon"  on public.catalogue;
 drop policy if exists "catalogue ecriture admin" on public.catalogue;
-create policy "catalogue ecriture admin"
-  on public.catalogue for all
-  to authenticated
-  using (exists (select 1 from public.admins a where a.user_id = auth.uid()))
-  with check (exists (select 1 from public.admins a where a.user_id = auth.uid()));
-
-drop policy if exists "sirius ecriture admin" on storage.objects;
-create policy "sirius ecriture admin"
-  on storage.objects for all
-  to authenticated
-  using (bucket_id = 'sirius' and exists (select 1 from public.admins a where a.user_id = auth.uid()))
-  with check (bucket_id = 'sirius' and exists (select 1 from public.admins a where a.user_id = auth.uid()));
+drop policy if exists "catalogue ecriture"       on public.catalogue;
+drop policy if exists "sirius ecriture anon"     on storage.objects;
+drop policy if exists "sirius ecriture admin"    on storage.objects;
+drop policy if exists "sirius ecriture"          on storage.objects;
 
 notify pgrst, 'reload schema';
 
@@ -240,8 +218,8 @@ notify pgrst, 'reload schema';
 --  2) Authentication → Providers → Email → « Confirm email » : désactivé
 --     pour tester sans attendre un e-mail (Supabase limite l'envoi direct).
 --  3) Collez vos trois liens SumUp (bloc a ci-dessous).
---  4) Créez votre compte administrateur : Authentication → Add user,
---     puis autorisez-le à écrire le catalogue (bloc j).
+--  4) Créez votre compte administrateur : Authentication → Add user.
+--     L'administration du catalogue se fait sur le serveur (section 7).
 -- =====================================================================
 --
 -- a) LIENS DE PAIEMENT — remplacez les URL par celles de SumUp :
@@ -289,8 +267,9 @@ notify pgrst, 'reload schema';
 --  order by tablename, policyname;
 --
 -- h) ÉCRITURE DU CATALOGUE AVEC LA CLÉ PUBLIQUE « anon » — à n'activer que
---    si vous acceptez que n'importe qui modifie le catalogue. SIRIUS Admin
---    utilise la clé service_role : rien à décommenter pour lui.
+--    si vous acceptez que n'importe qui modifie le catalogue. L'administration
+--    normale passe par la section 7 (fonctions réservées à l'éditeur SQL) :
+--    rien à décommenter pour elle.
 --
 -- drop policy if exists "catalogue ecriture anon" on public.catalogue;
 -- create policy "catalogue ecriture anon"
@@ -305,7 +284,7 @@ notify pgrst, 'reload schema';
 --   using (bucket_id = 'sirius')
 --   with check (bucket_id = 'sirius');
 --
--- i) EXEMPLE DE FICHE (la console web le fait pour vous) :
+-- i) EXEMPLE DE FICHE — équivalent manuel de la section 7 :
 -- insert into public.catalogue
 --   (id, title, category, description, cover_url, torrent_url, featured, niveau, position)
 -- values (
@@ -322,12 +301,156 @@ notify pgrst, 'reload schema';
 -- on conflict (id) do update
 --   set title = excluded.title, niveau = excluded.niveau;
 --
--- j) DONNER LES DROITS D'ADMINISTRATION À UN COMPTE :
--- insert into public.admins (user_id)
--- select id from auth.users where lower(email) = lower('vous@exemple.fr')
--- on conflict (user_id) do nothing;
+-- j) ADMINISTRER LE CATALOGUE : voir la section 7 (fonctions
+--    sirius_publier_fiche / sirius_supprimer_fiche).
+
+
+-- =====================================================================
+--  7. ADMINISTRATION DEPUIS LE SERVEUR (Supabase)
 --
--- k) VOIR LES ADMINISTRATEURS :
--- select a.ajoute, u.email
---   from public.admins a join auth.users u on u.id = a.user_id
---  order by a.ajoute;
+--  Le catalogue s'administre ici, dans l'éditeur SQL de Supabase : c'est
+--  le serveur qui écrit, aucun exécutable et aucun site web ne sont
+--  nécessaires. Les deux fonctions ci-dessous font tout le travail :
+--  elles écrivent la fiche, calculent l'URL publique du visuel, du
+--  .torrent et du fichier direct, et purgent le stockage à la suppression.
+--
+--  Les fonctions sont « security definer » et retirées des rôles anon /
+--  authenticated : seul le propriétaire du projet (vous, dans l'éditeur
+--  SQL) peut les appeler.
+-- =====================================================================
+
+-- a) Publier ou mettre à jour une fiche.
+--    p_dossier : nom du dossier dans le bucket « sirius » (par défaut l'id).
+--    Les fichiers attendus dans ce dossier : cover.jpg/png, source.torrent,
+--    fichier.xxx. Les arguments visuel / torrent / fichier permettent aussi
+--    de coller une URL complète si les fichiers sont ailleurs.
+create or replace function public.sirius_publier_fiche(
+  p_id           text,
+  p_titre        text,
+  p_categorie    text    default 'Jeu vidéo',
+  p_description  text    default '',
+  p_niveau       int     default 1,
+  p_position     int     default 1,
+  p_a_la_une     boolean default false,
+  p_dossier      text    default null,
+  p_visuel       text    default null,
+  p_torrent      text    default null,
+  p_fichier      text    default null,
+  p_taille       bigint  default null
+) returns public.catalogue
+language plpgsql
+security definer
+set search_path = public, storage
+as $$
+declare
+  v_base    text := 'https://bihdcohcjnzdtfeisfwj.supabase.co/storage/v1/object/public/sirius/';
+  v_dossier text := coalesce(nullif(p_dossier, ''), p_id);
+  v_visuel  text;
+  v_torrent text;
+  v_fichier text;
+  v_fiche   public.catalogue;
+begin
+  if coalesce(trim(p_id), '') = '' or coalesce(trim(p_titre), '') = '' then
+    raise exception 'id et titre sont obligatoires';
+  end if;
+
+  -- URL laissée telle quelle si elle commence par http, sinon construite.
+  v_visuel  := case when p_visuel  like 'http%' then p_visuel
+                    when p_visuel  is null then v_base || v_dossier || '/cover.jpg'
+                    else v_base || v_dossier || '/' || p_visuel end;
+  v_torrent := case when p_torrent like 'http%' then p_torrent
+                    when p_torrent is null then v_base || v_dossier || '/source.torrent'
+                    else v_base || v_dossier || '/' || p_torrent end;
+  v_fichier := case when p_fichier like 'http%' then p_fichier
+                    when p_fichier is null then null
+                    else v_base || v_dossier || '/' || p_fichier end;
+
+  insert into public.catalogue as c
+    (id, title, category, description, cover_url, torrent_url, file_url,
+     file_size_bytes, featured, niveau, position)
+  values
+    (p_id, p_titre, coalesce(p_categorie, 'Jeu vidéo'), coalesce(p_description, ''),
+     v_visuel, v_torrent, v_fichier, p_taille, coalesce(p_a_la_une, false),
+     coalesce(p_niveau, 1), coalesce(p_position, 1))
+  on conflict (id) do update
+    set title           = excluded.title,
+        category        = coalesce(excluded.category, c.category),
+        description     = coalesce(excluded.description, c.description),
+        cover_url       = coalesce(excluded.cover_url, c.cover_url),
+        torrent_url     = coalesce(excluded.torrent_url, c.torrent_url),
+        file_url        = coalesce(excluded.file_url, c.file_url),
+        file_size_bytes = coalesce(excluded.file_size_bytes, c.file_size_bytes),
+        featured        = excluded.featured,
+        niveau          = excluded.niveau,
+        position        = excluded.position
+  returning * into v_fiche;
+
+  return v_fiche;
+end $$;
+
+-- b) Supprimer une fiche ET ses fichiers : la prochaine ouverture du
+--    client ne l'affiche plus (le client relit le catalogue au démarrage).
+create or replace function public.sirius_supprimer_fiche(p_id text)
+returns integer
+language plpgsql
+security definer
+set search_path = public, storage
+as $$
+declare
+  v_supprimees integer := 0;
+begin
+  delete from public.catalogue where id = p_id;
+  get diagnostics v_supprimees = row_count;
+
+  delete from storage.objects
+   where bucket_id = 'sirius'
+     and (name = p_id or name like p_id || '/%');
+
+  return v_supprimees;
+end $$;
+
+-- c) Retirer les fonctions des rôles publics : elles restent réservées à
+--    l'éditeur SQL (rôle postgres).
+revoke all on function public.sirius_publier_fiche(
+  text, text, text, text, int, int, boolean, text, text, text, text, bigint
+) from public, anon, authenticated;
+
+revoke all on function public.sirius_supprimer_fiche(text) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- MODE D'EMPLOI (les exemples sont commentés : décommentez et adaptez)
+-- ---------------------------------------------------------------------
+--
+-- 1) Déposez les fichiers du jeu dans Storage → sirius → <id-du-jeu>/
+--      cover.jpg        (visuel, 600 × 900 conseillé)
+--      source.torrent   (fichier BitTorrent)
+--      fichier.xxx      (facultatif : téléchargement direct)
+--
+-- 2) Publiez la fiche :
+--
+-- select public.sirius_publier_fiche(
+--          p_id          => 'mon-jeu',
+--          p_titre       => 'Mon jeu',
+--          p_categorie   => 'Jeu vidéo',
+--          p_description => 'Description affichée dans la fiche.',
+--          p_niveau      => 1,
+--          p_position    => 1,
+--          p_a_la_une    => true
+--        );
+--
+-- 3) Modifier une fiche déjà publiée : rappelez la fonction avec le même
+--    id et seulement les champs à changer (les fichiers déjà publiés sont
+--    conservés).
+--
+-- 4) Supprimer :
+--
+-- select public.sirius_supprimer_fiche('mon-jeu');
+--
+-- 5) Contrôler ce que le client va recevoir :
+--
+-- select id, title, niveau, featured, position,
+--        cover_url is not null as visuel,
+--        torrent_url is not null as torrent,
+--        file_url is not null as fichier_direct
+--   from public.catalogue
+--  order by position, created_at desc;

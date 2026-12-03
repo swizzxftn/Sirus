@@ -149,6 +149,9 @@ public sealed class DetailViewModel : ObservableObject
                 OnPropertyChanged(nameof(Description));
                 OnPropertyChanged(nameof(Category));
                 OnPropertyChanged(nameof(CoverPath));
+                OnPropertyChanged(nameof(HasCover));
+                OnPropertyChanged(nameof(HasNoCover));
+                OnPropertyChanged(nameof(Initials));
                 OnPropertyChanged(nameof(SizeText));
                 OnPropertyChanged(nameof(LicenseText));
                 OnPropertyChanged(nameof(HasSource));
@@ -179,7 +182,17 @@ public sealed class DetailViewModel : ObservableObject
     public string Title => Item?.Title ?? string.Empty;
     public string Description => Item?.Description ?? string.Empty;
     public string Category => Item?.Category ?? string.Empty;
-    public string CoverPath => Item?.CoverPath ?? string.Empty;
+    public string CoverPath => IsLibraryMode
+        ? _libraryRow?.CoverPath ?? string.Empty
+        : Item?.CoverPath ?? string.Empty;
+
+    public bool HasCover => IsLibraryMode ? _libraryRow?.HasCover == true : Item?.HasCover == true;
+
+    public bool HasNoCover => !HasCover;
+
+    public string Initials => IsLibraryMode
+        ? _libraryRow?.Initials ?? "SR"
+        : Item?.Initials ?? "SR";
     public string SizeText => IsLibraryMode
         ? _libraryRow?.SizeText ?? "—"
         : Item?.SizeLabel ?? "—";
