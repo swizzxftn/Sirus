@@ -209,3 +209,9 @@ MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs).
 - lecture du catalogue et des fiches (niveau d'abonnement requis).
 
 Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'interface, le téléchargement d'un torrent légal et la vérification des pièces nécessitent une exécution manuelle sur Windows.
+
+## Administration
+
+SIRIUS Admin publie les fiches sur Supabase. **Supprimer** une fiche la retire de l'atelier
+puis du catalogue en ligne (`public.catalogue`) et de son dossier dans le bucket, si bien
+que le client ne l'affiche plus au démarrage suivant.

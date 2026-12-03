@@ -68,10 +68,14 @@ Un téléchargement interrompu (fermeture, coupure) est **repris automatiquement
 Le catalogue complet, en cartes identiques à celles de la bibliothèque. Un clic ouvre la fiche, d'où part l'**installation**. Sans abonnement couvrant le niveau du jeu, l'installation est refusée avec un message explicite.
 
 ### Bibliothèque — lancer et désinstaller
-Les contenus réellement installés, présentés comme sur l'accueil, avec leur niveau, leur taille et leur date. Chaque carte propose :
-- **LANCER** le jeu (SIRIUS lève le verrou du fichier, démarre le programme, puis le remet en place) ;
-- **DÉSINSTALLER** avec une fenêtre de confirmation, puis suppression réelle du dossier ;
-- **Ouvrir le dossier** pour retrouver les fichiers.
+Les contenus réellement installés, présentés en cartes comme sur l'accueil (visuel de la fiche, nom, taille, niveau).
+
+Un clic sur une carte ouvre **la même fiche que l'accueil**, mais adaptée à un contenu déjà installé :
+- **JOUER** à la place d'INSTALLER (SIRIUS lève le verrou du fichier, démarre le programme, puis le remet en place) ;
+- **DÉSINSTALLER** à la place du dossier de destination, avec fenêtre de confirmation puis suppression réelle ;
+- **RETOUR** pour fermer, et l'icône dossier pour ouvrir l'emplacement.
+
+Sans visuel dans la fiche, la carte affiche les initiales du contenu : jamais une case vide.
 
 ### Paramètres
 Tout ce qui touche au compte se trouve ici :

@@ -180,7 +180,9 @@ public sealed class DetailViewModel : ObservableObject
     public string Description => Item?.Description ?? string.Empty;
     public string Category => Item?.Category ?? string.Empty;
     public string CoverPath => Item?.CoverPath ?? string.Empty;
-    public string SizeText => Item?.SizeLabel ?? "—";
+    public string SizeText => IsLibraryMode
+        ? _libraryRow?.SizeText ?? "—"
+        : Item?.SizeLabel ?? "—";
     public string LicenseText => Item?.License ?? "—";
 
     public bool HasSource => Item is { HasSource: true };
@@ -215,7 +217,7 @@ public sealed class DetailViewModel : ObservableObject
         1 => "Niveau 1 — petits jeux",
         2 => "Niveau 2 — petits et moyens jeux",
         3 => "Niveau 3 — tous les jeux",
-        _ => "Accès libre"
+        _ => IsLibraryMode ? "Contenu hors catalogue" : "Accès libre"
     };
 
     /// <summary>Vrai si l'abonnement en cours ne couvre pas cette fiche.</summary>
@@ -322,6 +324,7 @@ public sealed class DetailViewModel : ObservableObject
         OnPropertyChanged(nameof(HasSource));
         OnPropertyChanged(nameof(TierText));
         OnPropertyChanged(nameof(IsTierLocked));
+        OnPropertyChanged(nameof(SizeText));
     }
 
     public void RefreshItem()
