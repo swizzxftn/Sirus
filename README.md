@@ -81,6 +81,28 @@ Version, moteur utilisé, port d'écoute, état du DHT et chemin des données.
 
 ---
 
+## 4 bis. Abonnement, niveaux et authentification
+
+L'application est verrouillée : **les programmes téléchargés ne se lancent que depuis SIRIUS**, et seulement avec un abonnement en cours de validité. Trois niveaux existent, et **chaque fiche porte son niveau** (choisi dans SIRIUS Admin, colonne `niveau` du catalogue).
+
+| Niveau | Contenu couvert |
+|---|---|
+| 1 | petits jeux |
+| 2 | petits **et** moyens jeux |
+| 3 | tous les jeux |
+
+- **Compte** : création de compte et connexion par e-mail / mot de passe (Supabase Auth). Le mot de passe n'est jamais stocké par l'application ; le jeton de session est rafraîchi automatiquement.
+- **Paiement** : les boutons « S'abonner » ouvrent le lien de paiement du niveau choisi (`public.liens_paiement`). Après confirmation du paiement, l'abonnement est activé côté serveur, et le client le constate au prochain contrôle.
+- **Contrôle d'accès** : Bibliothèque → LANCER vérifie le niveau du contenu contre celui de l'abonnement. Un niveau insuffisant affiche un message explicite et n'ouvre rien.
+- **Verrouillage du fichier** : un refus d'exécution est posé sur chaque `.exe` ; l'Explorateur affiche « accès refusé ». SIRIUS lève le droit le temps du lancement, puis le remet.
+
+### Mettre le paiement en service
+1. Créez trois liens de paiement chez un prestataire (Stripe Payment Links, par exemple) — un par niveau.
+2. Insérez-les dans `public.liens_paiement` (exemple fourni en fin de [`SIRIUS/supabase/schema.sql`](SIRIUS/supabase/schema.sql)).
+3. Branchez le webhook du prestataire sur une fonction qui met à jour la ligne `public.abonnements` (`statut = 'actif'`, `niveau`, `fin`). Cette fonction s'héberge sur Supabase (Edge Function) ou sur Vercel ; sans elle, l'activation reste manuelle via le SQL Editor.
+
+> Aucun paiement n'est simulé dans cette version : tant qu'aucun lien n'est renseigné, le bouton indique qu'aucun paiement n'est configuré. Le montant, la devise et les factures sont gérés par le prestataire, pas par l'application.
+
 ## 5. Où vont les fichiers
 
 | Contenu | Emplacement |
