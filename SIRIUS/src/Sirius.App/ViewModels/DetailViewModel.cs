@@ -24,6 +24,17 @@ public sealed class DetailViewModel : ObservableObject
             if (Item is null)
                 return;
 
+            // L'installation exige un abonnement dont le niveau couvre la fiche.
+            if (!_services.Subscription.HasActive)
+                await _services.Subscription.VerifyAsync().ConfigureAwait(true);
+
+            if (!_services.Subscription.CanLaunch(Item.RequiredTier))
+            {
+                _services.Notifications.Warning("Abonnement insuffisant",
+                    $"« {Item.Title} » demande {TierRequirementText}. Gérez votre abonnement dans Paramètres.");
+                return;
+            }
+
             // Téléchargement direct : le fichier est récupéré en HTTPS, sans torrent.
             if (Item.HasDirectSource)
             {
@@ -110,6 +121,8 @@ public sealed class DetailViewModel : ObservableObject
                 OnPropertyChanged(nameof(SourceHint));
                 OnPropertyChanged(nameof(Destination));
                 OnPropertyChanged(nameof(InstallLabel));
+                OnPropertyChanged(nameof(TierText));
+                OnPropertyChanged(nameof(IsTierLocked));
             }
         }
     }
@@ -134,6 +147,26 @@ public sealed class DetailViewModel : ObservableObject
         : "Aucun fichier .torrent ou lien magnet associé";
 
     public string Destination => Path.Combine(_services.Settings.Current.DownloadDirectory, Sanitize(Item?.Title ?? "SIRIUS"));
+
+    /// <summary>Formulation du niveau manquant, réutilisée par l'interface.</summary>
+    public string TierRequirementText => Item?.RequiredTier switch
+    {
+        1 => "le niveau 1 (petits jeux)",
+        2 => "le niveau 2 (petits et moyens jeux)",
+        3 => "le niveau 3 (tous les jeux)",
+        _ => "un abonnement actif"
+    };
+
+    public string TierText => Item?.RequiredTier switch
+    {
+        1 => "Niveau 1 — petits jeux",
+        2 => "Niveau 2 — petits et moyens jeux",
+        3 => "Niveau 3 — tous les jeux",
+        _ => "Accès libre"
+    };
+
+    /// <summary>Vrai si l'abonnement en cours ne couvre pas cette fiche.</summary>
+    public bool IsTierLocked => Item is not null && !_services.Subscription.CanLaunch(Item.RequiredTier);
 
     public string InstallLabel => Item is { HasDirectSource: true }
         ? "TÉLÉCHARGER"

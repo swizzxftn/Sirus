@@ -33,7 +33,9 @@ public sealed class SubscriptionService
 
     private AppSettings Current => _settings.Current;
 
-    /// <summary>Abonnement en cours de validité (cache local, revérifié au démarrage).</summary>
+    /// <summary>Date de fin de l'abonnement (null si inconnue ou absent).</summary>
+    public DateTime? EndsUtc => _settings.Current.SubscriptionEndUtc;
+
     /// <summary>Niveau d'abonnement en cours de validité : 0 = aucun, sinon 1 à 3.</summary>
     public int ActiveTier
         => HasActive ? Math.Clamp(_settings.Current.SubscriptionTier, 0, 3) : 0;
@@ -194,6 +196,7 @@ public sealed class SubscriptionService
             s.SubscriptionUserId = string.Empty;
             s.SubscriptionActive = false;
             s.SubscriptionTier = 0;
+            s.SubscriptionEndUtc = null;
             s.SubscriptionCheckedUtc = DateTime.MinValue;
         });
 
@@ -229,12 +232,13 @@ public sealed class SubscriptionService
             }
 
             var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-            var (active, tier) = ReadSubscription(json);
+            var (active, tier, end) = ReadSubscription(json);
 
             _settings.Update(s =>
             {
                 s.SubscriptionActive = active;
                 s.SubscriptionTier = tier;
+                s.SubscriptionEndUtc = end;
                 s.SubscriptionCheckedUtc = DateTime.UtcNow;
             });
 
@@ -248,13 +252,13 @@ public sealed class SubscriptionService
         }
     }
 
-    private static (bool Active, int Tier) ReadSubscription(string json)
+    private static (bool Active, int Tier, DateTime? End) ReadSubscription(string json)
     {
         try
         {
             var node = JsonNode.Parse(json);
             if (node is not JsonArray rows || rows.Count == 0)
-                return (false, 0);
+                return (false, 0, null);
 
             foreach (var row in rows.OfType<JsonObject>())
             {
@@ -274,14 +278,15 @@ public sealed class SubscriptionService
                     continue;
 
                 var tier = int.TryParse(tierText, out var parsed) ? parsed : 1;
-                return (true, Math.Clamp(tier, 1, 3));
+                DateTime? end = DateTime.TryParse(end, out var parsedEnd) ? parsedEnd.ToUniversalTime() : null;
+                return (true, Math.Clamp(tier, 1, 3), end);
             }
 
-            return (false, 0);
+            return (false, 0, null);
         }
         catch
         {
-            return (false, 0);
+            return (false, 0, null);
         }
     }
 

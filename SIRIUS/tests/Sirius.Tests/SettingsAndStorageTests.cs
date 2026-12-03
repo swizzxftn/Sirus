@@ -12,18 +12,12 @@ public sealed class SettingsAndStorageTests
         var settings = new AppSettings
         {
             MaxConcurrentDownloads = 99,
-            DownloadLimitKbps = -10,
-            UploadLimitKbps = -5,
-            FreeBandwidthPercent = 200,
             ReferenceBandwidthMbps = -3
         };
 
         settings.Normalize();
 
         Assert.Equal(10, settings.MaxConcurrentDownloads);
-        Assert.Equal(0, settings.DownloadLimitKbps);
-        Assert.Equal(0, settings.UploadLimitKbps);
-        Assert.Equal(100, settings.FreeBandwidthPercent);
         Assert.Equal(0, settings.ReferenceBandwidthMbps);
     }
 
@@ -37,14 +31,12 @@ public sealed class SettingsAndStorageTests
             var first = new SettingsService(path);
             first.Update(s =>
             {
-                s.DownloadLimitKbps = 2048;
                 s.MaxConcurrentDownloads = 4;
                 s.ReducedAnimations = true;
             });
 
             var second = new SettingsService(path);
 
-            Assert.Equal(2048, second.Current.DownloadLimitKbps);
             Assert.Equal(4, second.Current.MaxConcurrentDownloads);
             Assert.True(second.Current.ReducedAnimations);
             Assert.False(string.IsNullOrWhiteSpace(second.Current.DownloadDirectory));

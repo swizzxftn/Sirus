@@ -25,7 +25,7 @@ public sealed class MainViewModel : ObservableObject
         Home = new HomeViewModel(services);
         Downloads = new DownloadsViewModel(services);
         Library = new LibraryViewModel(services);
-        Account = new AccountViewModel(services);
+        Auth = new AuthViewModel(services);
         SettingsPage = new SettingsViewModel(services);
         About = new AboutViewModel(services);
         Detail = new DetailViewModel(services);
@@ -39,9 +39,8 @@ public sealed class MainViewModel : ObservableObject
             // flèche de téléchargement, bibliothèque, contact, engrenage, info.
             new("home", "Accueil", "\uE80F", "Découvrir"),
             new("downloads", "Téléchargements", "\uE896", "Moteur en direct"),
-            new("library", "Bibliothèque", "\uE8F1", "Contenus vérifiés"),
-            new("account", "Compte", "\uE77B", "Sirius Free"),
-            new("settings", "Paramètres", "\uE713", "Préférences"),
+            new("library", "Bibliothèque", "\uE8F1", "Lancer et désinstaller"),
+            new("settings", "Paramètres", "\uE713", "Compte et préférences"),
             new("about", "À propos", "\uE946", "SIRIUS 1.0")
         };
 
@@ -80,8 +79,18 @@ public sealed class MainViewModel : ObservableObject
         _services.Settings.SettingsChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(IsReducedMotion));
-            Account.Refresh();
+            SettingsPage.RefreshAccount();
             SettingsPage.RefreshStorage();
+        };
+
+        // Connexion / déconnexion : la page d'authentification prend ou rend
+        // la main sur toute la surface de l'application.
+        _services.Subscription.Changed += (_, _) =>
+        {
+            Auth.RaiseState();
+            SettingsPage.RefreshAccount();
+            Library.Refresh();
+            Home.Refresh();
         };
 
         Library.Refresh();
@@ -95,7 +104,7 @@ public sealed class MainViewModel : ObservableObject
     public HomeViewModel Home { get; }
     public DownloadsViewModel Downloads { get; }
     public LibraryViewModel Library { get; }
-    public AccountViewModel Account { get; }
+    public AuthViewModel Auth { get; }
     public SettingsViewModel SettingsPage { get; }
     public AboutViewModel About { get; }
     public DetailViewModel Detail { get; }
@@ -144,10 +153,6 @@ public sealed class MainViewModel : ObservableObject
             case "library":
                 Library.Refresh();
                 CurrentPage = Library;
-                break;
-            case "account":
-                Account.Refresh();
-                CurrentPage = Account;
                 break;
             case "settings":
                 SettingsPage.RefreshStorage();

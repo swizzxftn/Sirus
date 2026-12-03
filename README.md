@@ -64,15 +64,20 @@ Chaque ligne affiche l'état réel (connexion, téléchargement, pause, vérific
 
 Un téléchargement interrompu (fermeture, coupure) est **repris automatiquement** au démarrage suivant.
 
-### Bibliothèque
-Les contenus réellement terminés, avec leur taille, leur emplacement et leur date. Le bouton dossier de chaque ligne ouvre l'emplacement ; celui du haut rafraîchit la liste.
+### Accueil — installer
+Le catalogue complet, en cartes identiques à celles de la bibliothèque. Un clic ouvre la fiche, d'où part l'**installation**. Sans abonnement couvrant le niveau du jeu, l'installation est refusée avec un message explicite.
 
-### Compte
-Profil **local** : aucun compte, aucune inscription, aucune authentification, aucun paiement. **Sirius Free** applique par défaut une limite de 60 % du débit de référence ; **Sirius Premium** supprime cette limite. Le bouton Premium est une présentation du produit : le plan reste Sirius Free.
+### Bibliothèque — lancer et désinstaller
+Les contenus réellement installés, présentés comme sur l'accueil, avec leur niveau, leur taille et leur date. Chaque carte propose :
+- **LANCER** le jeu (SIRIUS lève le verrou du fichier, démarre le programme, puis le remet en place) ;
+- **DÉSINSTALLER** avec une fenêtre de confirmation, puis suppression réelle du dossier ;
+- **Ouvrir le dossier** pour retrouver les fichiers.
 
 ### Paramètres
-- **Téléchargements** : dossier de destination, nombre de téléchargements simultanés (1 à 10), limite de téléchargement, limite d'envoi, part de débit allouée à Sirius Free.
-- **Débit maximal (sans limite)** : supprime la limite Sirius Free et le plafond d'envoi, et pousse le moteur à 500 connexions (250 par torrent), 16 slots d'envoi et 64 Mo de cache disque.
+Tout ce qui touche au compte se trouve ici :
+- **Compte et abonnement** : e-mail, mot de passe, connexion, création de compte, vérification, déconnexion ; niveau en cours et **date d'expiration** ; boutons de paiement en ligne pour changer de niveau.
+- **Téléchargements** : dossier de destination, nombre de téléchargements simultanés (1 à 10), verrouillage des programmes téléchargés.
+- **Débit** : aucune limite, aucun pourcentage — le moteur travaille toujours à plein débit (500 connexions, 250 par torrent, 16 slots d'envoi, 64 Mo de cache disque).
 - **Interface et comportement** : démarrage avec Windows, animations, mode animations réduites.
 - **Stockage et moteur** : dossier des données, taille du cache, version du moteur, port d'écoute, état du DHT, bouton pour vider le cache.
 
@@ -93,8 +98,9 @@ L'application est verrouillée : **les programmes téléchargés ne se lancent q
 
 - **Compte** : création de compte et connexion par e-mail / mot de passe (Supabase Auth). Le mot de passe n'est jamais stocké par l'application ; le jeton de session est rafraîchi automatiquement.
 - **Paiement** : les boutons « S'abonner » ouvrent le lien de paiement du niveau choisi (`public.liens_paiement`). Après confirmation du paiement, l'abonnement est activé côté serveur, et le client le constate au prochain contrôle.
-- **Contrôle d'accès** : Bibliothèque → LANCER vérifie le niveau du contenu contre celui de l'abonnement. Un niveau insuffisant affiche un message explicite et n'ouvre rien.
-- **Verrouillage du fichier** : un refus d'exécution est posé sur chaque `.exe` ; l'Explorateur affiche « accès refusé ». SIRIUS lève le droit le temps du lancement, puis le remet.
+- **Connexion obligatoire** : au démarrage, une page d'authentification plein écran couvre l'application. Le catalogue reste invisible tant que vous n'êtes pas connecté.
+- **Contrôle d'accès** : l'**installation** (accueil) et le **lancement** (bibliothèque) vérifient le niveau du contenu contre celui de l'abonnement. Un niveau insuffisant affiche un message explicite et ne fait rien.
+- **Verrouillage du fichier** : un refus d'**exécution**, d'**écriture** et de **suppression** est posé sur chaque `.exe` téléchargé. L'Explorateur ne peut donc ni le lancer, ni le modifier, ni le déplacer ; SIRIUS lève ces droits le temps du lancement, puis les remet.
 
 ### Mettre le paiement en service
 1. Créez trois liens de paiement chez un prestataire (Stripe Payment Links, par exemple) — un par niveau.
@@ -123,8 +129,9 @@ Rien n'est écrit dans le dossier de l'application : vous pouvez déplacer `Siri
 L'application ne peut pas créer de sources. Trois leviers, dans l'ordre d'importance :
 
 1. **Les sources du torrent** — un torrent avec 9 sources plafonne naturellement ; c'est le facteur n°1.
-2. **Le mode débit maximal** — Paramètres → *Débit maximal (sans limite)*.
-3. **Le port d'écoute** — activez l'UPnP sur le routeur (ou redirigez le port affiché dans *Paramètres → Écoute réseau*) pour accepter des connexions entrantes, donc plus de pairs.
+2. **Le port d'écoute** — activez l'UPnP sur le routeur (ou redirigez le port affiché dans *Paramètres → Écoute réseau*) pour accepter des connexions entrantes, donc plus de pairs.
+
+SIRIUS n'applique aucune limite : un débit faible vient toujours des sources, du pair-à-pair ou du réseau, jamais de l'application.
 
 Si le débit reste à 0 avec des pairs visibles : cliquez sur **Annoncer**, puis **Vérifier**. Le résumé des trackers, sous chaque téléchargement, indique si les annonces aboutissent.
 
@@ -149,7 +156,7 @@ L'atelier embarque les sources du client : aucun dépôt à cloner, seul le SDK 
 |---|---|
 | Le pourcentage reste à 0,00 % | torrent volumineux : la première pièce peut prendre plusieurs secondes. Vérifiez le débit et les sources |
 | 0 pair, « sources : 0 » | trackers muets ou torrent ancien : **Annoncer**, vérifier le résumé des trackers, contrôler le pare-feu |
-| Débit bloqué à ~60 % de la ligne | limite Sirius Free : activer **Débit maximal** |
+| Débit inférieur à la ligne | le pair-à-pair plafonne selon les sources ; SIRIUS ne bride rien |
 | « Espace disque insuffisant » | libérez de la place, ou changez de dossier de destination |
 | Le catalogue n'affiche qu'une fiche | serveur injoignable : l'application utilise le catalogue embarqué. Vérifiez la connexion puis relancez |
 | Erreur d'écriture Supabase dans l'atelier | la clé saisie n'est pas la clé `service_role`, ou le script [`SIRIUS/supabase/schema.sql`](SIRIUS/supabase/schema.sql) n'a pas été exécuté |

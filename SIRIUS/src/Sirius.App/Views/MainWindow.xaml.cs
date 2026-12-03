@@ -33,6 +33,15 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         _viewModel.PageChanged += _ => AnimatePageChange();
         _viewModel.Detail.PropertyChanged += Detail_PropertyChanged;
+        _viewModel.Auth.PasswordResetRequested += (_, _) => AuthPassword.Clear();
+        _viewModel.Auth.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(AuthViewModel.IsAppVisible) && _viewModel.Auth.IsAppVisible)
+            {
+                AuthPassword.Clear();
+                _viewModel.Home.Refresh();
+            }
+        };
 
         _services.Notifications.Raised += Notifications_Raised;
 
@@ -48,6 +57,13 @@ public partial class MainWindow : Window
                     "Le moteur n'a pas pu démarrer. Les pages restent consultables mais les téléchargements sont indisponibles.");
             }
         };
+    }
+
+    /// <summary>Le PasswordBox n'est pas bindable : la saisie est recopiée à la main.</summary>
+    private void AuthPassword_Changed(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel viewModel && sender is PasswordBox box)
+            viewModel.Auth.Password = box.Password;
     }
 
     public bool ReducedMotion { get; set; }

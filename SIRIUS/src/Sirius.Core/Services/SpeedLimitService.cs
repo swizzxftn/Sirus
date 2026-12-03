@@ -43,8 +43,8 @@ public sealed class NetworkReferenceBandwidthProvider : IReferenceBandwidthProvi
 }
 
 /// <summary>
-/// Calcule les limites Sirius Free/Premium et les applique à chaud au moteur.
-/// 0 signifie « illimité » côté MonoTorrent.
+/// Le moteur tourne toujours sans limite : SIRIUS n'applique ni plafond, ni
+/// pourcentage de débit. 0 signifie « illimité » côté MonoTorrent.
 /// </summary>
 public sealed class SpeedLimitService
 {
@@ -77,53 +77,12 @@ public sealed class SpeedLimitService
         }
     }
 
-    public int DownloadLimitBytesPerSecond
-    {
-        get
-        {
-            // Mode débit maximal : on ne bride rien, même en Sirius Free.
-            if (_settings.Current.TurboMode)
-                return 0;
+    /// <summary>SIRIUS ne bride jamais le moteur : aucune limite, aucun pourcentage.</summary>
+    public int DownloadLimitBytesPerSecond => 0;
 
-            var manual = _settings.Current.DownloadLimitKbps;
-            if (manual > 0)
-                return checked(manual * 1024);
+    public int UploadLimitBytesPerSecond => 0;
 
-            // Premium supprime la limitation artificielle Sirius.
-            if (_account.Current.IsPremium)
-                return 0;
-
-            var percent = Math.Clamp(_settings.Current.FreeBandwidthPercent, 10, 100);
-            var limit = ReferenceBytesPerSecond * percent / 100;
-            return (int)Math.Clamp(limit, 16 * 1024, int.MaxValue - 1);
-        }
-    }
-
-    public int UploadLimitBytesPerSecond
-    {
-        get
-        {
-            if (_settings.Current.TurboMode)
-                return 0;
-
-            var manual = _settings.Current.UploadLimitKbps;
-            return manual > 0 ? checked(manual * 1024) : 0;
-        }
-    }
-
-    public string DescribeDownloadLimit()
-    {
-        var limit = DownloadLimitBytesPerSecond;
-        if (limit == 0)
-            return "Illimité (capacité réseau disponible)";
-
-        var suffix = _settings.Current.TurboMode
-            ? " — mode débit maximal"
-            : _account.Current.IsPremium
-                ? string.Empty
-                : $" — {_settings.Current.FreeBandwidthPercent} % du débit de référence";
-        return $"{ByteFormatter.FormatSpeed(limit)}{suffix}";
-    }
+    public string DescribeDownloadLimit() => "Aucune limite — débit maximal";
 
     public async Task ApplyAsync()
     {

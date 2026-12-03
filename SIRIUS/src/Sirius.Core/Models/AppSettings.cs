@@ -34,9 +34,6 @@ public sealed class AppSettings
 {
     public string DownloadDirectory { get; set; } = string.Empty;
     public int MaxConcurrentDownloads { get; set; } = 3;
-    public int DownloadLimitKbps { get; set; }
-    public int UploadLimitKbps { get; set; } = 512;
-    public int FreeBandwidthPercent { get; set; } = 60;
     public double ReferenceBandwidthMbps { get; set; }
     public bool StartWithWindows { get; set; }
     public bool AnimationsEnabled { get; set; } = true;
@@ -44,7 +41,6 @@ public sealed class AppSettings
     public bool HasSeenWelcome { get; set; }
 
     /// <summary>Mode débit maximal : aucune limite Sirius, aucun plafond d'envoi.</summary>
-    public bool TurboMode { get; set; }
 
     /// <summary>Pose un refus d'exécution sur les programmes téléchargés.</summary>
     public bool ProtegerExecutables { get; set; } = true;
@@ -61,6 +57,9 @@ public sealed class AppSettings
     /// <summary>Niveau d'abonnement (1 = petits jeux, 2 = + moyens, 3 = tous).</summary>
     public int SubscriptionTier { get; set; }
 
+    /// <summary>Date de fin de l'abonnement, telle que fournie par le serveur.</summary>
+    public DateTime? SubscriptionEndUtc { get; set; }
+
     /// <summary>Catalogue servi par Supabase (ou tout hébergement HTTPS).</summary>
     public bool RemoteCatalogEnabled { get; set; } = true;
     public string RemoteCatalogUrl { get; set; } = SiriusCloud.Url;
@@ -74,9 +73,6 @@ public sealed class AppSettings
     public void Normalize()
     {
         MaxConcurrentDownloads = Math.Clamp(MaxConcurrentDownloads, 1, 10);
-        DownloadLimitKbps = Math.Max(0, DownloadLimitKbps);
-        UploadLimitKbps = Math.Max(0, UploadLimitKbps);
-        FreeBandwidthPercent = Math.Clamp(FreeBandwidthPercent, 10, 100);
         ReferenceBandwidthMbps = Math.Max(0, ReferenceBandwidthMbps);
         // Migration unique : un fichier de réglages antérieur n'avait ni URL ni
         // clé ; on y installe le catalogue hébergé livré avec l'application.

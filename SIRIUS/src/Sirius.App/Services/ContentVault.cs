@@ -65,9 +65,11 @@ public sealed class ContentVault
             if (HasDenyExecute(security, user))
                 return false;
 
+            // Exécution refusée, mais aussi écriture et suppression : le
+            // binaire ne peut être ni lancé, ni modifié, ni déplacé ailleurs.
             security.AddAccessRule(new FileSystemAccessRule(
                 user,
-                FileSystemRights.ExecuteFile,
+                FileSystemRights.ExecuteFile | FileSystemRights.Write | FileSystemRights.Delete,
                 AccessControlType.Deny));
 
             security.SetAccessRuleProtection(isProtected: true, preserveInheritance: true);
@@ -81,7 +83,7 @@ public sealed class ContentVault
         }
     }
 
-    /// <summary>Retire le refus d'exécution (utilisé au lancement et à la suppression).</summary>
+    /// <summary>Retire le refus posé par SIRIUS (lancement, désinstallation).</summary>
     public bool Unprotect(string path)
     {
         try
@@ -96,9 +98,11 @@ public sealed class ContentVault
             foreach (FileSystemAccessRule rule in security.GetAccessRules(true, false, typeof(SecurityIdentifier)))
             {
                 if (rule.AccessControlType == AccessControlType.Deny &&
-                    rule.FileSystemRights.HasFlag(FileSystemRights.ExecuteFile) &&
                     rule.IdentityReference is SecurityIdentifier sid &&
-                    sid == user)
+                    sid == user &&
+                    (rule.FileSystemRights.HasFlag(FileSystemRights.ExecuteFile) ||
+                     rule.FileSystemRights.HasFlag(FileSystemRights.Write) ||
+                     rule.FileSystemRights.HasFlag(FileSystemRights.Delete)))
                 {
                     security.RemoveAccessRule(rule);
                     removed = true;
@@ -192,6 +196,109 @@ public sealed class ContentVault
 
             message = ex.Message;
             AppLog.Error("lancement", ex);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Programme principal d'un contenu : le plus plausible d'abord (racine,
+    /// puis sous-dossiers), en écartant les utilitaires classiques.
+    /// </summary>
+    public static string? FindLaunchExecutable(string folder)
+    {
+        if (!Directory.Exists(folder))
+            return null;
+
+        var candidates = new List<(string Path, int Depth, long Size)>();
+
+        try
+        {
+            var root = new DirectoryInfo(folder);
+            Walk(root, 0);
+
+            void Walk(DirectoryInfo directory, int depth)
+            {
+                if (depth > 3)
+                    return;
+
+                try
+                {
+                    foreach (var file in directory.EnumerateFiles("*", SearchOption.TopDirectoryOnly))
+                    {
+                        if (!IsExecutable(file.FullName))
+                            continue;
+
+                        var name = file.Name.ToLowerInvariant();
+                        if (name.Contains("unins") || name.Contains("uninstall") || name.Contains("setup") ||
+                            name.Contains("vcredist") || name.Contains("dxsetup") || name.Contains("crash") ||
+                            name.Contains("report") || name.Contains("helper") || name.Contains("launcher_"))
+                            continue;
+
+                        candidates.Add((file.FullName, depth, file.Length));
+                    }
+
+                    foreach (var child in directory.EnumerateDirectories())
+                        Walk(child, depth + 1);
+                }
+                catch
+                {
+                    // Dossier inaccessible : on ignore et on continue.
+                }
+            }
+        }
+        catch
+        {
+            return null;
+        }
+
+        return candidates
+            .OrderBy(c => c.Depth)
+            .ThenByDescending(c => c.Size)
+            .Select(c => c.Path)
+            .FirstOrDefault();
+    }
+
+    /// <summary>Désinstalle un contenu : droits rétablis, puis dossier supprimé.</summary>
+    public bool Uninstall(string folder, out string message)
+    {
+        message = string.Empty;
+
+        if (!Directory.Exists(folder) && !File.Exists(folder))
+        {
+            message = "Le dossier n'existe plus sur ce disque.";
+            return true;
+        }
+
+        lock (_sync)
+        {
+            if (_running.Keys.Any(path => path.StartsWith(folder, StringComparison.OrdinalIgnoreCase)))
+            {
+                message = "Fermez le jeu avant de le désinstaller.";
+                return false;
+            }
+        }
+
+        try
+        {
+            if (Directory.Exists(folder))
+            {
+                foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                {
+                    if (IsExecutable(file))
+                        Unprotect(file);
+                }
+
+                Directory.Delete(folder, recursive: true);
+            }
+
+            AppLog.Write("désinstallation", $"« {folder} » supprimé.");
+            message = "Contenu supprimé du disque.";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("désinstallation", ex);
+            message = "Suppression impossible : " + ex.Message;
             return false;
         }
     }

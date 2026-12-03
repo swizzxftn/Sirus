@@ -14,6 +14,85 @@
             <TextBlock Text="Les préférences sont appliquées immédiatement et conservées dans %APPDATA%\SIRIUS"
                        Style="{StaticResource Caption}" Margin="0,6,0,20" />
 
+            <!-- Compte et abonnement -->
+            <Border Style="{StaticResource Card}" Padding="26" Margin="0,0,0,16">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="COMPTE ET ABONNEMENT" Style="{StaticResource Eyebrow}" />
+                        <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" Padding="10,4">
+                            <TextBlock Text="{Binding SubscriptionStatusText}" FontSize="9.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </Border>
+                    </Grid>
+
+                    <Grid Margin="0,18,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel>
+                            <TextBlock Text="Adresse e-mail" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding SubscriptionEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     IsEnabled="{Binding IsSignedOut}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Mot de passe" Style="{StaticResource FieldLabel}" />
+                            <PasswordBox x:Name="PasswordEntry" PasswordChanged="PasswordEntry_Changed" />
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="Se connecter" Style="{StaticResource PrimaryButton}" MinWidth="130" Height="32"
+                                FontSize="11.5" Command="{Binding SignInCommand}"
+                                Visibility="{Binding IsSignedOut, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="Créer un compte" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
+                                Margin="8,0,0,0" Command="{Binding SignUpCommand}"
+                                Visibility="{Binding IsSignedOut, Converter={StaticResource BoolToVis}}" />
+                        <Button Content="Vérifier l'abonnement" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
+                                Command="{Binding CheckSubscriptionCommand}" />
+                        <Button Content="Se déconnecter" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
+                                Margin="8,0,0,0" Command="{Binding SignOutCommand}"
+                                Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVis}}" />
+                    </StackPanel>
+
+                    <Grid Margin="0,18,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Compte" Style="{StaticResource Caption}" FontSize="10" />
+                            <TextBlock Text="{Binding SubscriptionEmailText}" FontSize="11.5" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Niveau" Style="{StaticResource Caption}" FontSize="10" />
+                            <TextBlock Text="{Binding TierNowText}" FontSize="11.5" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Expiration" Style="{StaticResource Caption}" FontSize="10" />
+                            <TextBlock Text="{Binding ExpirationText}" FontSize="11.5" Margin="0,3,0,0"
+                                       Foreground="{StaticResource SuccessBrush}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="#14FFFFFF" Margin="0,20,0,16" />
+
+                    <TextBlock Text="Changer de niveau — paiement en ligne" Style="{StaticResource FieldLabel}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Niveau 1 — petits jeux" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="14,8"
+                                Command="{Binding SubscribeCommand}" CommandParameter="1" />
+                        <Button Content="Niveau 2 — petits et moyens" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="14,8"
+                                Margin="8,0,0,0" Command="{Binding SubscribeCommand}" CommandParameter="2" />
+                        <Button Content="Niveau 3 — tous les jeux" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="14,8"
+                                Margin="8,0,0,0" Command="{Binding SubscribeCommand}" CommandParameter="3" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Téléchargements -->
             <Border Style="{StaticResource Card}" Padding="26" Margin="0,0,0,16">
                 <StackPanel>
@@ -46,50 +125,14 @@
 
                     <Grid Margin="0,20,0,0">
                         <StackPanel>
-                            <TextBlock Text="Débit maximal (sans limite)" Style="{StaticResource FieldLabel}" />
-                            <TextBlock Text="Supprime la limite Sirius Free et le plafond d'envoi : le moteur prend toute la bande passante. La vitesse réelle dépend ensuite des sources du torrent."
-                                       Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" />
-                        </StackPanel>
-                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding TurboMode, Mode=TwoWay}"
-                                  HorizontalAlignment="Right" VerticalAlignment="Center" />
-                    </Grid>
-
-                    <Grid Margin="0,20,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="16" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel>
                             <TextBlock Text="Téléchargements simultanés" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding MaxConcurrentDownloads, Mode=TwoWay}" />
-                            <TextBlock Text="Entre 1 et 10" Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="Limite de téléchargement (Ko/s)" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding DownloadLimitKbps, Mode=TwoWay}" />
-                            <TextBlock Text="0 = utiliser la limite Sirius Free" Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" />
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="4">
-                            <TextBlock Text="Limite d'envoi (Ko/s)" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding UploadLimitKbps, Mode=TwoWay}" />
-                            <TextBlock Text="0 = illimité" Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" />
+                            <TextBox Text="{Binding MaxConcurrentDownloads, Mode=TwoWay}" MaxWidth="180" HorizontalAlignment="Left" />
+                            <TextBlock Text="Entre 1 et 10 — le débit n'est jamais bridé" Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" />
                         </StackPanel>
                     </Grid>
 
-                    <Grid Margin="0,22,0,0">
-                        <TextBlock Text="Part du débit de référence allouée à Sirius Free" Style="{StaticResource FieldLabel}" />
-                        <TextBlock Text="{Binding FreeBandwidthPercent, StringFormat={}{0} %}" FontSize="11"
-                                   HorizontalAlignment="Right" Foreground="{StaticResource TextSecondaryBrush}" />
-                    </Grid>
-                    <Slider Minimum="10" Maximum="100" Value="{Binding FreeBandwidthPercent, Mode=TwoWay, Delay=250}" TickFrequency="5" IsSnapToTickEnabled="True" />
-                    <TextBlock Text="{Binding FreeAllowanceHelp}" Style="{StaticResource Caption}" FontSize="10" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding DownloadLimitHelp}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,0" />
+                    <TextBlock Text="Débit : aucune limite, aucun pourcentage — le moteur utilise toute la bande passante disponible."
+                               Style="{StaticResource Caption}" FontSize="10" Margin="0,18,0,0" TextWrapping="Wrap" HorizontalAlignment="Left" MaxWidth="560" />
                 </StackPanel>
             </Border>
 
