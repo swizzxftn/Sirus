@@ -102,24 +102,36 @@ public sealed class SettingsViewModel : ObservableObject
             RefreshAccount();
         });
 
-        // Paiement en ligne : le navigateur ouvre la page du prestataire, qui
-        // active l'abonnement côté serveur après encaissement.
+        // Paiement en ligne (SumUp) : la fonction de paiement crée un checkout
+        // rattaché au compte, le navigateur l'ouvre, et l'abonnement s'active
+        // côté serveur dès que SumUp confirme l'encaissement.
         SubscribeCommand = new AsyncRelayCommand(async parameter =>
         {
             var level = int.TryParse(parameter?.ToString(), out var parsed) ? Math.Clamp(parsed, 1, 3) : 1;
 
+            var checkout = await _services.Subscription.CreateCheckoutAsync(level).ConfigureAwait(true);
+
+            if (checkout.Ok)
+            {
+                ShellService.OpenUrl(checkout.Url);
+                _services.Notifications.Info("Paiement SumUp",
+                    "La page de paiement s'ouvre dans votre navigateur. L'abonnement s'active dès la confirmation, puis « Vérifier l'abonnement » le constate.");
+                return;
+            }
+
+            // Repli : lien de paiement statique SumUp enregistré côté serveur.
             var links = await _services.Subscription.PaymentLinksAsync().ConfigureAwait(true);
 
             if (!links.TryGetValue(level, out var url) || !Uri.TryCreate(url, UriKind.Absolute, out _))
             {
                 _services.Notifications.Warning("Paiement indisponible",
-                    $"Aucun lien de paiement n'est configuré pour le niveau {level}.");
+                    $"Aucun moyen de paiement n'est configuré pour le niveau {level} — {checkout.Message}");
                 return;
             }
 
             ShellService.OpenUrl(url);
-            _services.Notifications.Info("Paiement",
-                "La page de paiement s'ouvre dans votre navigateur. L'abonnement s'active dès la confirmation.");
+            _services.Notifications.Info("Paiement SumUp",
+                "La page de paiement s'ouvre dans votre navigateur. L'abonnement s'active après confirmation.");
         });
 
         RefreshStorage();

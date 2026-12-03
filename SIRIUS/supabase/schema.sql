@@ -140,7 +140,7 @@ create trigger sirius_abonnement_creation
 
 notify pgrst, 'reload schema';
 
--- Liens de paiement par niveau (Stripe Checkout, Payment Links, etc.) ------
+-- Liens de paiement statiques par niveau (SumUp Payment Links, en secours) --
 create table if not exists public.liens_paiement (
   niveau int primary key check (niveau between 1 and 3),
   url    text not null,
@@ -157,14 +157,43 @@ create policy "liens paiement lecture publique"
 
 -- Renseignez vos liens une fois (remplacez les URL par celles de Stripe) :
 -- insert into public.liens_paiement (niveau, url, libelle) values
---   (1, 'https://buy.stripe.com/xxxxxxxx', 'Niveau 1 — petits jeux'),
---   (2, 'https://buy.stripe.com/yyyyyyyy', 'Niveau 2 — petits et moyens jeux'),
---   (3, 'https://buy.stripe.com/zzzzzzzz', 'Niveau 3 — tous les jeux')
+--   (1, 'https://pay.sumup.com/b2c/XXXXXXXX', 'Niveau 1 — petits jeux'),
+--   (2, 'https://pay.sumup.com/b2c/YYYYYYYY', 'Niveau 2 — petits et moyens jeux'),
+--   (3, 'https://pay.sumup.com/b2c/ZZZZZZZZ', 'Niveau 3 — tous les jeux')
 -- on conflict (niveau) do update set url = excluded.url, libelle = excluded.libelle;
 
 -- Activer un abonnement (à faire par le webhook de paiement, ou à la main) :
 -- update public.abonnements
 --    set statut = 'actif', niveau = 3, fin = now() + interval '1 month'
 --  where email = 'client@exemple.fr';
+
+notify pgrst, 'reload schema';
+
+-- Paiements encaissés (SumUp) ----------------------------------------------
+-- Une ligne par checkout payé : sert d'anti-doublon quand SumUp rejoue une
+-- notification. Remplie par le webhook (service_role), jamais par le client.
+create table if not exists public.paiements (
+  checkout_id text primary key,
+  user_id     uuid references auth.users (id) on delete set null,
+  niveau      int,
+  montant     numeric(10, 2),
+  devise      text default 'EUR',
+  cree        timestamptz not null default now()
+);
+
+alter table public.paiements enable row level security;
+
+drop policy if exists "paiements lecture par son porteur" on public.paiements;
+create policy "paiements lecture par son porteur"
+  on public.paiements for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+-- Paiement en service : déployez SIRIUS/paiement sur Vercel, puis renseignez
+-- SUMUP_API_KEY, SUMUP_WEBHOOK_SECRET, SUPABASE_SERVICE_ROLE et les PRIX_NIVEAU_*.
+-- Le webhook active l'abonnement ; sans lui, l'activation reste manuelle :
+--   update public.abonnements
+--      set statut = 'actif', niveau = 2, fin = now() + interval '30 days'
+--    where user_id = (select id from auth.users where email = 'client@exemple.fr');
 
 notify pgrst, 'reload schema';

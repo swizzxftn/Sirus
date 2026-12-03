@@ -9,6 +9,12 @@ public static class SiriusCloud
 {
     public const string Url = "https://bihdcohcjnzdtfeisfwj.supabase.co";
 
+    /// <summary>
+    /// Point d'entrée de paiement (fonction déployée à côté de Supabase).
+    /// Remplacez le domaine par celui de votre projet Vercel une fois déployé.
+    /// </summary>
+    public const string CheckoutUrl = "https://sirius-paiement.vercel.app/api/checkout";
+
     public const string AnonKey =
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpaGRjb2hjam56ZHRmZWlzZndqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTY1MTUsImV4cCI6MjExMTc5MjUxNX0.E3QoD6BDk738880VtZ-9U-2QpJqewtVJRGH8g08O1q0";
 }

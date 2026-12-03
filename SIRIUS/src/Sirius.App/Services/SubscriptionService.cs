@@ -113,7 +113,61 @@ public sealed class SubscriptionService
         return (true, "Compte créé. Vérifiez votre boîte mail pour confirmer l'adresse, puis connectez-vous.");
     }
 
-    /// <summary>Liens de paiement (Stripe Checkout, etc.) par niveau.</summary>
+    /// <summary>
+    /// Ouvre un paiement SumUp pour le niveau demandé : la fonction de paiement
+    /// crée le checkout côté serveur (montant du niveau, référence liée au compte)
+    /// et renvoie l'URL hébergée à ouvrir dans le navigateur.
+    /// </summary>
+    public async Task<(bool Ok, string Url, string Message)> CreateCheckoutAsync(
+        int level, CancellationToken cancellationToken = default)
+    {
+        level = Math.Clamp(level, 1, 3);
+
+        if (!IsSignedIn)
+            return (false, string.Empty, "Connectez-vous avant de souscrire un abonnement.");
+
+        if (Current.SubscriptionExpiresUtc <= DateTime.UtcNow.AddMinutes(2))
+            await TryRefreshAsync().ConfigureAwait(false);
+
+        var token = Current.SubscriptionAccessToken;
+        if (string.IsNullOrWhiteSpace(token))
+            return (false, string.Empty, "Session expirée : reconnectez-vous.");
+
+        try
+        {
+            var body = new JsonObject { ["niveau"] = level };
+
+            using var response = await SendAsync(
+                HttpMethod.Post,
+                SiriusCloud.CheckoutUrl,
+                body.ToJsonString(),
+                token,
+                simulateAnon: false).ConfigureAwait(false);
+
+            var text = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                AppLog.Write("paiement", $"checkout refusé ({(int)response.StatusCode}) : {Shorten(text)}");
+                return (false, string.Empty, "Le paiement n'est pas disponible pour le moment.");
+            }
+
+            var node = JsonNode.Parse(text);
+            var url = node?["url"]?.ToString();
+
+            if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out _))
+                return (false, string.Empty, "Le serveur de paiement n'a pas renvoyé d'adresse valide.");
+
+            return (true, url!, "Paiement ouvert dans votre navigateur.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("paiement — création du checkout", ex);
+            return (false, string.Empty, "Le serveur de paiement est injoignable.");
+        }
+    }
+
+    /// <summary>Liens de paiement statiques (SumUp, etc.) par niveau, en secours.</summary>
     public async Task<Dictionary<int, string>> PaymentLinksAsync(CancellationToken cancellationToken = default)
     {
         var links = new Dictionary<int, string>();

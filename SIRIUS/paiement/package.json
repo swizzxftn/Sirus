@@ -1,0 +1,7 @@
+{
+  "name": "sirius-paiement",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Paiement des abonnements SIRIUS via SumUp (checkouts + webhook d'activation)",
+  "engines": { "node": ">=18" }
+}
