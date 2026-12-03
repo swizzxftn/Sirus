@@ -15,6 +15,60 @@ public sealed class AdminItem : INotifyPropertyChanged
     private string _filePath = string.Empty;
     private bool _featured = true;
     private int _niveau = 1;
+    private string? _publishedId;
+    private string? _coverUrl;
+    private string? _torrentUrl;
+    private string? _fileUrl;
+
+    /// <summary>Identifiant de la ligne publiée (slug) : sert à la supprimer en ligne.</summary>
+    public string? PublishedId
+    {
+        get => _publishedId;
+        set
+        {
+            if (Set(ref _publishedId, value))
+            {
+                OnPropertyChanged(nameof(IsPublished));
+                OnPropertyChanged(nameof(Summary));
+            }
+        }
+    }
+
+    /// <summary>Visuel actuellement en ligne (bucket « sirius »).</summary>
+    public string? CoverUrl
+    {
+        get => _coverUrl;
+        set
+        {
+            if (Set(ref _coverUrl, value))
+                OnPropertyChanged(nameof(Summary));
+        }
+    }
+
+    /// <summary>.torrent actuellement en ligne.</summary>
+    public string? TorrentUrl
+    {
+        get => _torrentUrl;
+        set
+        {
+            if (Set(ref _torrentUrl, value))
+                OnPropertyChanged(nameof(Summary));
+        }
+    }
+
+    /// <summary>Fichier direct actuellement en ligne.</summary>
+    public string? FileUrl
+    {
+        get => _fileUrl;
+        set
+        {
+            if (Set(ref _fileUrl, value))
+                OnPropertyChanged(nameof(Summary));
+        }
+    }
+
+    /// <summary>Vrai si la fiche existe déjà sur le serveur.</summary>
+    public bool IsPublished => !string.IsNullOrWhiteSpace(_publishedId);
 
     public string Title
     {
@@ -87,11 +141,18 @@ public sealed class AdminItem : INotifyPropertyChanged
     {
         get
         {
-            var torrent = string.IsNullOrWhiteSpace(TorrentPath)
-                ? (string.IsNullOrWhiteSpace(FilePath) ? "aucune source" : Path.GetFileName(FilePath))
-                : Path.GetFileName(TorrentPath);
-            var cover = string.IsNullOrWhiteSpace(CoverPath) ? "aucun visuel" : Path.GetFileName(CoverPath);
-            return $"niveau {Niveau} · {torrent} · {cover}";
+            var torrent = !string.IsNullOrWhiteSpace(TorrentPath) ? Path.GetFileName(TorrentPath)
+                : !string.IsNullOrWhiteSpace(FilePath) ? Path.GetFileName(FilePath)
+                : !string.IsNullOrWhiteSpace(TorrentUrl) ? "source en ligne"
+                : !string.IsNullOrWhiteSpace(FileUrl) ? "fichier direct en ligne"
+                : "aucune source";
+
+            var cover = !string.IsNullOrWhiteSpace(CoverPath) ? Path.GetFileName(CoverPath)
+                : !string.IsNullOrWhiteSpace(CoverUrl) ? "visuel en ligne"
+                : "aucun visuel";
+
+            var etat = IsPublished ? "publiée" : "brouillon";
+            return $"{etat} · niveau {Niveau} · {torrent} · {cover}";
         }
     }
 

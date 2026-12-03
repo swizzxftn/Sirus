@@ -31,6 +31,7 @@ public sealed class MainViewModel : ObservableObject
         Detail = new DetailViewModel(services);
 
         Home.Attach(this);
+        Library.Attach(this);
         Detail.Attach(this);
 
         Menu = new ObservableCollection<MenuEntry>
@@ -88,6 +89,8 @@ public sealed class MainViewModel : ObservableObject
         _services.Subscription.Changed += (_, _) =>
         {
             Auth.RaiseState();
+            OnPropertyChanged(nameof(AccountChipText));
+            OnPropertyChanged(nameof(AccountChipActive));
             SettingsPage.RefreshAccount();
             Library.Refresh();
             Home.Refresh();
@@ -126,6 +129,26 @@ public sealed class MainViewModel : ObservableObject
     public int ActiveDownloads { get => _activeDownloads; private set => SetProperty(ref _activeDownloads, value); }
 
     public string EngineStatusText => _services.Engine.IsReady ? "MOTEUR ACTIF" : "MOTEUR INDISPONIBLE";
+
+    /// <summary>Puce de la barre supérieure : état du compte en un mot.</summary>
+    public string AccountChipText
+    {
+        get
+        {
+            if (!_services.Subscription.IsSignedIn)
+                return "NON CONNECTÉ";
+
+            return _services.Subscription.ActiveTier switch
+            {
+                1 => "NIVEAU 1",
+                2 => "NIVEAU 2",
+                3 => "NIVEAU 3",
+                _ => "SANS ABONNEMENT"
+            };
+        }
+    }
+
+    public bool AccountChipActive => _services.Subscription.HasActive;
 
     public ICommand NavigateCommand { get; }
     public ICommand ToggleDrawerCommand { get; }
@@ -173,5 +196,11 @@ public sealed class MainViewModel : ObservableObject
     public void OpenDetail(CatalogItemViewModel item)
     {
         Detail.Open(item);
+    }
+
+    /// <summary>Fiche d'un contenu installé : JOUER + DÉSINSTALLER.</summary>
+    public void OpenLibraryItem(LibraryRowViewModel row)
+    {
+        Detail.OpenLibrary(row);
     }
 }

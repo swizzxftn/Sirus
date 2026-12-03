@@ -11,6 +11,7 @@ namespace Sirius.Admin;
 public partial class MainWindow : Window
 {
     private readonly string _statePath;
+    private SupabaseSession? _session;
     private bool _building;
 
     public MainWindow()
@@ -27,7 +28,9 @@ public partial class MainWindow : Window
             ItemsList.SelectedIndex = 0;
 
         AppendLog("SIRIUS Admin prêt.");
-        AppendLog("1) Choisissez une fiche, 2) renseignez le .torrent et le visuel, 3) compilez.");
+        AppendLog("1) Connectez-vous avec votre compte administrateur.");
+        AppendLog("2) Le catalogue en ligne se charge : ajoutez, modifiez ou supprimez une fiche.");
+        AppendLog("3) Cliquez sur « Publier sur Supabase » : le client l'affiche au démarrage suivant.");
     }
 
     public ObservableCollection<AdminItem> Items { get; } = new();
@@ -43,10 +46,54 @@ public partial class MainWindow : Window
         ItemsList.SelectedItem = item;
     }
 
-    private void Remove_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// Supprime la fiche : d'abord dans l'atelier, puis sur le catalogue en
+    /// ligne, pour que le client ne l'affiche plus.
+    /// </summary>
+    private async void Remove_Click(object sender, RoutedEventArgs e)
     {
-        if (ItemsList.SelectedItem is AdminItem item)
-            Items.Remove(item);
+        if (ItemsList.SelectedItem is not AdminItem item)
+            return;
+
+        var confirmation = MessageBox.Show(
+            $"Supprimer « {item.Title} » ?\n\n" +
+            "La fiche sera retirée du catalogue en ligne : le client ne l'affichera plus.\n" +
+            "Les fichiers déjà téléchargés sur les postes clients ne sont pas touchés.",
+            "SIRIUS Admin", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+        if (confirmation != MessageBoxResult.Yes)
+            return;
+
+        Items.Remove(item);
+        SaveState();
+
+        if (_session is null)
+        {
+            AppendLog($"« {item.Title} » retiré de l'atelier. Non connecté : rien n'a été supprimé en ligne.");
+            return;
+        }
+
+        PublishButton.IsEnabled = false;
+        BuildButton.IsEnabled = false;
+
+        try
+        {
+            AppendLog($"=== Suppression de « {item.Title} » ===");
+            await SupabasePublisher.DeleteAsync(_session!, item, new Progress<string>(AppendLog));
+            AppendLog("Suppression terminée : le client ne verra plus cette fiche.");
+        }
+        catch (Exception ex)
+        {
+            AppendLog("ERREUR : " + ex.Message);
+            MessageBox.Show(
+                ex.Message + "\n\nLa fiche a bien été retirée de l'atelier, mais reste en ligne.",
+                "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            PublishButton.IsEnabled = true;
+            BuildButton.IsEnabled = true;
+        }
     }
 
     private void BrowseTorrent_Click(object sender, RoutedEventArgs e)
@@ -65,30 +112,110 @@ public partial class MainWindow : Window
             item.TorrentPath = dialog.FileName;
     }
 
-    /// <summary>Affiche en clair le droit réellement porté par la clé saisie.</summary>
-    private void CloudKeyBox_PasswordChanged(object sender, RoutedEventArgs e)
-        => RefreshCloudRole();
+    // ------------------------------------------------------------------
+    // Compte administrateur
+    // ------------------------------------------------------------------
 
-    private void RevealCloudKey_Changed(object sender, RoutedEventArgs e)
+    private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
     {
-        // PasswordChar = 0 affiche la clé réelle ; par défaut elle reste masquée.
-        CloudKeyBox.PasswordChar = RevealCloudKey.IsChecked == true ? '\0' : '●';
+        // Rien à faire : le mot de passe n'est lu qu'au moment de la connexion.
     }
 
-    private void RefreshCloudRole()
+    private void RevealPassword_Changed(object sender, RoutedEventArgs e)
     {
-        if (CloudRoleText is null)
+        PasswordBox.PasswordChar = RevealPassword.IsChecked == true ? '\0' : '●';
+    }
+
+    /// <summary>
+    /// Connexion au compte Supabase puis vérification du droit d'administration
+    /// (table public.admins). Le jeton obtenu signe ensuite toutes les écritures.
+    /// </summary>
+    private async void Login_Click(object sender, RoutedEventArgs e)
+    {
+        LoginButton.IsEnabled = false;
+        AccountText.Text = "Connexion…";
+
+        try
+        {
+            var session = await SupabaseAuth.SignInAsync(
+                CloudUrlBox.Text, SiriusCloud.AnonKey, EmailBox.Text, PasswordBox.Password);
+
+            if (!await SupabaseAuth.IsAdminAsync(session))
+            {
+                _session = null;
+                AccountText.Text = "Ce compte n'est pas administrateur. Ajoutez-le à public.admins " +
+                                   "(section 6 de supabase/installation.sql), puis reconnectez-vous.";
+                AppendLog("Connexion refusée : le compte n'est pas dans public.admins.");
+                return;
+            }
+
+            _session = session;
+            PasswordBox.Clear();
+            AccountText.Text = $"Connecté : {session.Email} — administrateur.";
+            AppendLog($"Connecté en tant que {session.Email}.");
+            SaveState();
+
+            await LoadCloudAsync();
+        }
+        catch (Exception ex)
+        {
+            _session = null;
+            AccountText.Text = ex.Message;
+            AppendLog("ERREUR : " + ex.Message);
+        }
+        finally
+        {
+            LoginButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>Relit le catalogue en ligne : c'est exactement ce que voit le client.</summary>
+    private async void Refresh_Click(object sender, RoutedEventArgs e)
+    {
+        if (!await EnsureSessionAsync())
             return;
 
-        var role = SupabasePublisher.InspectRole(CloudKeyBox.Password);
+        await LoadCloudAsync();
+    }
 
-        CloudRoleText.Text = role switch
+    private async Task LoadCloudAsync()
+    {
+        if (_session is null)
+            return;
+
+        try
         {
-            "service_role" => "Rôle détecté : service_role — écriture autorisée.",
-            "anon" => "Rôle détecté : anon (clé publique) — écriture refusée par les règles RLS. Collez la clé service_role.",
-            null => "Rôle détecté : clé absente ou illisible.",
-            _ => $"Rôle détecté : {role}."
-        };
+            var fiches = await SupabasePublisher.FetchAsync(_session!, new Progress<string>(AppendLog));
+
+            Items.Clear();
+            foreach (var fiche in fiches)
+                Items.Add(fiche);
+
+            if (Items.Count > 0)
+                ItemsList.SelectedIndex = 0;
+
+            AppendLog($"{Items.Count} fiche(s) dans le catalogue en ligne.");
+        }
+        catch (Exception ex)
+        {
+            AppendLog("ERREUR : " + ex.Message);
+        }
+    }
+
+    private async Task<bool> EnsureSessionAsync()
+    {
+        if (_session is not null && !_session.IsExpired)
+            return true;
+
+        if (_session is not null)
+        {
+            AppendLog("Session expirée : reconnectez-vous.");
+            _session = null;
+        }
+
+        AccountText.Text = "Connectez-vous pour agir sur le catalogue en ligne.";
+        await Task.CompletedTask;
+        return false;
     }
 
     /// <summary>Le sélecteur suit la fiche sélectionnée.</summary>
@@ -259,48 +386,39 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (!await EnsureSessionAsync())
+        {
+            MessageBox.Show(
+                "Connectez-vous d'abord avec votre compte administrateur : c'est ce compte qui " +
+                "autorise l'écriture du catalogue.",
+                "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
         PublishButton.IsEnabled = false;
         BuildButton.IsEnabled = false;
+        RefreshButton.IsEnabled = false;
 
-        var role = SupabasePublisher.InspectRole(CloudKeyBox.Password);
-        AppendLog($"Clé utilisée : {role ?? "non reconnue"}");
-
-        if (role is not "service_role")
-        {
-            var proceed = MessageBox.Show(
-                "La clé saisie n'est pas une clé « service_role » : elle n'a pas le droit d'écrire tant que " +
-                "les politiques RLS ne l'autorisent pas.\n\n" +
-                "• collez la clé service_role (Project Settings → API → service_role), ou\n" +
-                "• activez le bloc « écriture » de supabase/schema.sql dans Supabase.\n\n" +
-                "Continuer malgré tout ?",
-                "SIRIUS Admin", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-
-            if (proceed != MessageBoxResult.Yes)
-            {
-                PublishButton.IsEnabled = true;
-                BuildButton.IsEnabled = true;
-                return;
-            }
-        }
+        var session = _session!;
 
         try
         {
             LogBox.Clear();
             AppendLog("=== Publication sur Supabase ===");
+            AppendLog($"Compte : {session.Email}");
 
-            await SupabasePublisher.EnsureBucketAsync(CloudUrlBox.Text, CloudKeyBox.Password);
+            await SupabasePublisher.EnsureBucketAsync(session);
             AppendLog("Bucket « sirius » accessible.");
 
             var progress = new Progress<string>(AppendLog);
-            var count = await SupabasePublisher.PublishAsync(
-                CloudUrlBox.Text, CloudKeyBox.Password, items, progress);
+            var count = await SupabasePublisher.PublishAsync(session, items, progress);
 
             SaveState();
 
             AppendLog($"Terminé : {count} fiche(s) publiée(s).");
             MessageBox.Show(
                 $"{count} fiche(s) publiée(s) sur le catalogue en ligne.\n\n" +
-                "Le client les affichera au prochain démarrage (ou via Paramètres → Synchroniser).",
+                "Le client les affichera au prochain démarrage.",
                 "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
@@ -312,6 +430,7 @@ public partial class MainWindow : Window
         {
             PublishButton.IsEnabled = true;
             BuildButton.IsEnabled = true;
+            RefreshButton.IsEnabled = true;
         }
     }
 
@@ -379,14 +498,14 @@ public partial class MainWindow : Window
                             FilePath = stored.FilePath ?? string.Empty,
                             CoverPath = stored.CoverPath,
                             Featured = stored.Featured,
-                            Niveau = stored.Niveau <= 0 ? 1 : stored.Niveau
+                            Niveau = stored.Niveau <= 0 ? 1 : stored.Niveau,
+                            PublishedId = stored.PublishedId
                         });
                     }
                 }
             }
 
             CloudUrlBox.Text = SiriusCloud.Url;
-            CloudKeyBox.Password = SiriusCloud.AnonKey;
 
             if (File.Exists(_statePath))
             {
@@ -397,12 +516,14 @@ public partial class MainWindow : Window
                     if (!string.IsNullOrWhiteSpace(state.CloudUrl))
                         CloudUrlBox.Text = state.CloudUrl;
 
-                    // La clé n'est volontairement pas restaurée depuis le disque.
+                    if (!string.IsNullOrWhiteSpace(state.Email))
+                        EmailBox.Text = state.Email;
+
+                    // Le mot de passe n'est jamais enregistré.
                 }
             }
 
             UpdateOutputDefault();
-            RefreshCloudRole();
         }
         catch (Exception ex)
         {
@@ -423,6 +544,7 @@ public partial class MainWindow : Window
                 ProjectRoot = ProjectBox.Text,
                 OutputPath = OutputBox.Text,
                 CloudUrl = CloudUrlBox.Text,
+                Email = EmailBox.Text,
                 Items = Items.Select(i => new AdminItemState
                 {
                     Title = i.Title,
@@ -432,7 +554,8 @@ public partial class MainWindow : Window
                     FilePath = i.FilePath,
                     CoverPath = i.CoverPath,
                     Featured = i.Featured,
-                    Niveau = i.Niveau
+                    Niveau = i.Niveau,
+                    PublishedId = i.PublishedId
                 }).ToList()
             };
 
@@ -461,12 +584,14 @@ public partial class MainWindow : Window
         public string? ProjectRoot { get; set; }
         public string? OutputPath { get; set; }
         public string? CloudUrl { get; set; }
+        public string? Email { get; set; }
         public List<AdminItemState> Items { get; set; } = new();
     }
 
     private sealed class AdminItemState
     {
         public string Title { get; set; } = string.Empty;
+        public string? PublishedId { get; set; }
         public string Category { get; set; } = "Jeu vidéo";
         public string Description { get; set; } = string.Empty;
         public string TorrentPath { get; set; } = string.Empty;

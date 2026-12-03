@@ -19,6 +19,44 @@ public sealed class CatalogItemViewModel : ObservableObject
     public string Description => Item.Description;
     public string Category => Item.Category;
     public string CoverPath => Item.CoverPath;
+
+    /// <summary>Visuel réellement affichable (fichier local ou URL distante).</summary>
+    public bool HasCover
+    {
+        get
+        {
+            var path = CoverPath;
+            if (string.IsNullOrWhiteSpace(path))
+                return false;
+
+            if (path.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            if (path.StartsWith("pack://", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return System.IO.File.Exists(path);
+        }
+    }
+
+    public bool HasNoCover => !HasCover;
+
+    /// <summary>Repli typographique quand aucun visuel n'est disponible.</summary>
+    public string Initials
+    {
+        get
+        {
+            var mots = Title.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (mots.Length == 0)
+                return "SR";
+
+            if (mots.Length == 1)
+                return mots[0].Length >= 2 ? mots[0][..2].ToUpperInvariant() : mots[0].ToUpperInvariant();
+
+            return $"{char.ToUpperInvariant(mots[0][0])}{char.ToUpperInvariant(mots[^1][0])}";
+        }
+    }
     public string? License => Item.License;
     public bool IsDemo => Item.IsDemo;
     public bool IsFeatured => Item.IsFeatured;

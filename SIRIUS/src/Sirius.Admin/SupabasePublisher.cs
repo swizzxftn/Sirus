@@ -3,194 +3,299 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using Sirius.Core.Models;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Sirius.Admin;
 
 /// <summary>
-/// Publie les fiches de l'atelier sur le projet Supabase : les visuels et les
-/// fichiers <c>.torrent</c> partent dans le bucket <c>sirius</c>, les lignes
-/// dans la table <c>public.catalogue</c>. Le client, qui interroge ce même
-/// projet, voit alors les modifications sans être recompilé.
+/// Écrit le catalogue sur le projet Supabase : les visuels, les <c>.torrent</c>
+/// et les fichiers directs partent dans le bucket <c>sirius</c>, les fiches
+/// dans <c>public.catalogue</c>. Le client, qui lit ce même projet au
+/// démarrage, affiche donc exactement ce que l'atelier a publié.
+///
+/// Toutes les requêtes utilisent la session de l'administrateur connecté : les
+/// politiques RLS du projet décident de ce qui est permis, aucune clé secrète
+/// ne circule dans l'application.
 /// </summary>
 public static class SupabasePublisher
 {
     public const string Bucket = "sirius";
     private const string Table = "catalogue";
 
-    /// <summary>Retourne le nombre de fiches publiées.</summary>
+    private const string Columns =
+        "id,title,category,description,cover_url,torrent_url,file_url,file_size_bytes,niveau,featured,position";
+
+    // ------------------------------------------------------------------
+    // Lecture du catalogue en ligne
+    // ------------------------------------------------------------------
+
+    /// <summary>Récupère les fiches déjà publiées pour les éditer dans l'atelier.</summary>
+    public static async Task<List<AdminItem>> FetchAsync(
+        SupabaseSession session,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        using var http = CreateClient(session, TimeSpan.FromSeconds(30));
+
+        using var response = await http
+            .GetAsync($"{session.BaseUrl}/rest/v1/{Table}?select={Columns}&order=position.asc,created_at.asc", cancellationToken)
+            .ConfigureAwait(false);
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                $"Lecture du catalogue refusée ({(int)response.StatusCode}) : {Shorten(body)}");
+
+        var fiches = new List<AdminItem>();
+        var array = JsonNode.Parse(string.IsNullOrWhiteSpace(body) ? "[]" : body) as JsonArray;
+
+        if (array is null)
+            return fiches;
+
+        foreach (var row in array.OfType<JsonObject>())
+        {
+            var item = new AdminItem
+            {
+                PublishedId = Text(row, "id"),
+                Title = Text(row, "title") ?? "Sans titre",
+                Category = Text(row, "category") ?? "Jeu vidéo",
+                Description = Text(row, "description") ?? string.Empty,
+                CoverUrl = Text(row, "cover_url"),
+                TorrentUrl = Text(row, "torrent_url"),
+                FileUrl = Text(row, "file_url"),
+                Niveau = (int)(Number(row, "niveau") ?? 1),
+                Featured = Flag(row, "featured")
+            };
+
+            fiches.Add(item);
+        }
+
+        progress?.Report($"{fiches.Count} fiche(s) lue(s) sur le serveur.");
+        return fiches;
+    }
+
+    // ------------------------------------------------------------------
+    // Publication
+    // ------------------------------------------------------------------
+
+    /// <summary>Publie (ou met à jour) toutes les fiches valides. Retourne le nombre envoyé.</summary>
     public static async Task<int> PublishAsync(
-        string projectUrl,
-        string key,
+        SupabaseSession session,
         IReadOnlyList<AdminItem> items,
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        var baseUrl = (projectUrl ?? string.Empty).Trim().TrimEnd('/');
+        var valides = items.Where(i => i.IsValid).ToList();
 
-        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri) ||
-            baseUri.Scheme != Uri.UriSchemeHttps)
-        {
-            throw new InvalidOperationException("URL du projet Supabase invalide (elle doit commencer par https://).");
-        }
-
-        if (string.IsNullOrWhiteSpace(key))
-            throw new InvalidOperationException("Clé Supabase manquante.");
-
-        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
-        ApplyKey(http, key);
-
-        var rows = new List<Dictionary<string, object?>>();
-        var position = 0;
-
-        foreach (var item in items.Where(i => i.IsValid))
-        {
-            position++;
-            var slug = Slugify(item.Title, position);
-
-            string? coverUrl = null;
-            string? torrentUrl = null;
-
-            if (!string.IsNullOrWhiteSpace(item.CoverPath) && File.Exists(item.CoverPath))
-            {
-                coverUrl = await UploadAsync(http, baseUri, $"{slug}/cover{Path.GetExtension(item.CoverPath).ToLowerInvariant()}",
-                    item.CoverPath, cancellationToken).ConfigureAwait(false);
-                progress?.Report($"visuel envoyé : {slug}/cover{Path.GetExtension(item.CoverPath).ToLowerInvariant()}");
-            }
-
-            if (!string.IsNullOrWhiteSpace(item.TorrentPath) && File.Exists(item.TorrentPath))
-            {
-                torrentUrl = await UploadAsync(http, baseUri, $"{slug}/source.torrent",
-                    item.TorrentPath, cancellationToken).ConfigureAwait(false);
-                progress?.Report($"torrent envoyé : {slug}/source.torrent");
-            }
-
-            string? fileUrl = null;
-            long? fileSize = null;
-
-            if (!string.IsNullOrWhiteSpace(item.FilePath) && File.Exists(item.FilePath))
-            {
-                var extension = Path.GetExtension(item.FilePath);
-                var name = string.IsNullOrWhiteSpace(extension) ? "fichier" : "fichier" + extension.ToLowerInvariant();
-
-                fileUrl = await UploadAsync(http, baseUri, $"{slug}/{name}", item.FilePath, cancellationToken)
-                    .ConfigureAwait(false);
-                fileSize = new FileInfo(item.FilePath).Length;
-
-                progress?.Report($"fichier envoyé : {slug}/{name} ({fileSize / 1024 / 1024} Mo)");
-            }
-
-            rows.Add(new Dictionary<string, object?>
-            {
-                ["id"] = slug,
-                ["title"] = item.Title.Trim(),
-                ["category"] = item.Category?.Trim() ?? string.Empty,
-                ["description"] = item.Description?.Trim() ?? string.Empty,
-                ["cover_url"] = coverUrl,
-                ["torrent_url"] = torrentUrl,
-                ["file_url"] = fileUrl,
-                ["file_size_bytes"] = fileSize,
-                ["featured"] = item.Featured,
-                ["niveau"] = Math.Clamp(item.Niveau, 1, 3),
-                ["position"] = position
-            });
-
-            progress?.Report($"fiche préparée : {item.Title}");
-        }
-
-        if (rows.Count == 0)
+        if (valides.Count == 0)
             throw new InvalidOperationException("Aucune fiche valide à publier.");
 
-        // Une table créée avant l'ajout de certaines colonnes (file_url, …)
-        // déclenche PGRST204. On retire la colonne fautive et on réessaie :
-        // la publication passe sur un schéma plus ancien.
+        using var http = CreateClient(session, TimeSpan.FromMinutes(5));
+
+        var position = 0;
+
+        foreach (var item in valides)
+        {
+            position++;
+            await SaveAsync(http, session, item, position, progress, cancellationToken).ConfigureAwait(false);
+        }
+
+        progress?.Report($"{position} fiche(s) publiée(s) dans {Table}.");
+        return position;
+    }
+
+    /// <summary>Publie une seule fiche : création si elle n'a jamais été publiée, sinon mise à jour.</summary>
+    private static async Task SaveAsync(
+        HttpClient http,
+        SupabaseSession session,
+        AdminItem item,
+        int position,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        var creation = string.IsNullOrWhiteSpace(item.PublishedId);
+        var slug = creation ? Slugify(item.Title, position) : item.PublishedId!;
+
+        string? coverUrl = null;
+        string? torrentUrl = null;
+        string? fileUrl = null;
+        long? fileSize = null;
+
+        if (!string.IsNullOrWhiteSpace(item.CoverPath) && File.Exists(item.CoverPath))
+        {
+            var name = $"cover{Path.GetExtension(item.CoverPath).ToLowerInvariant()}";
+            coverUrl = await UploadAsync(http, session, $"{slug}/{name}", item.CoverPath, progress, cancellationToken)
+                .ConfigureAwait(false);
+            item.CoverUrl = coverUrl;
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.TorrentPath) && File.Exists(item.TorrentPath))
+        {
+            torrentUrl = await UploadAsync(http, session, $"{slug}/source.torrent", item.TorrentPath, progress, cancellationToken)
+                .ConfigureAwait(false);
+            item.TorrentUrl = torrentUrl;
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.FilePath) && File.Exists(item.FilePath))
+        {
+            var extension = Path.GetExtension(item.FilePath).ToLowerInvariant();
+            var name = string.IsNullOrWhiteSpace(extension) ? "fichier" : "fichier" + extension;
+
+            fileUrl = await UploadAsync(http, session, $"{slug}/{name}", item.FilePath, progress, cancellationToken)
+                .ConfigureAwait(false);
+            fileSize = new FileInfo(item.FilePath).Length;
+            item.FileUrl = fileUrl;
+        }
+
+        // Champs toujours envoyés : le reste n'est transmis que s'il change, pour
+        // ne jamais effacer un visuel ou un fichier déjà publié.
+        var row = new Dictionary<string, object?>
+        {
+            ["title"] = item.Title.Trim(),
+            ["category"] = item.Category?.Trim() ?? string.Empty,
+            ["description"] = item.Description?.Trim() ?? string.Empty,
+            ["featured"] = item.Featured,
+            ["niveau"] = Math.Clamp(item.Niveau, 1, 3),
+            ["position"] = position
+        };
+
+        if (coverUrl is not null)
+            row["cover_url"] = coverUrl;
+
+        if (torrentUrl is not null)
+            row["torrent_url"] = torrentUrl;
+
+        if (fileUrl is not null)
+        {
+            row["file_url"] = fileUrl;
+            row["file_size_bytes"] = fileSize;
+        }
+
+        if (creation)
+            row["id"] = slug;
+
         for (var attempt = 0; attempt < 6; attempt++)
         {
-            var payload = JsonSerializer.Serialize(rows);
+            var payload = JsonSerializer.Serialize(new[] { row });
+            var methode = creation ? HttpMethod.Post : HttpMethod.Patch;
+            var url = creation
+                ? $"{session.BaseUrl}/rest/v1/{Table}?on_conflict=id"
+                : $"{session.BaseUrl}/rest/v1/{Table}?id=eq.{Uri.EscapeDataString(slug)}";
 
-            using var request = new HttpRequestMessage(
-                HttpMethod.Post,
-                $"{baseUrl}/rest/v1/{Table}?on_conflict=id")
+            using var request = new HttpRequestMessage(methode, url)
             {
                 Content = new StringContent(payload, Encoding.UTF8, "application/json")
             };
 
-            request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+            if (creation)
+                request.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+            else
+                request.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
 
             using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
             var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
             if (response.IsSuccessStatusCode)
             {
-                progress?.Report($"{rows.Count} fiche(s) publiée(s) dans {Table}.");
-                return rows.Count;
+                item.PublishedId = slug;
+                progress?.Report($"{(creation ? "fiche publiée" : "fiche mise à jour")} : {item.Title}");
+                return;
             }
 
             var missing = MissingColumn(body);
-            if (missing is not null)
+            if (missing is not null && row.Remove(missing))
             {
-                foreach (var row in rows)
-                    row.Remove(missing);
-
-                progress?.Report($"colonne « {missing} » absente du schéma : ignorée (ajoutez-la avec supabase/schema.sql).");
+                progress?.Report($"colonne « {missing} » absente du schéma : ignorée (voir supabase/installation.sql).");
                 continue;
             }
 
             var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
-                ? "Clé publique (« anon ») : l'écriture de la table est bloquée par les RLS. Utilisez la clé « service_role »."
-                : "Vérifiez les politiques d'écriture de la table catalogue.";
+                ? "Ce compte n'est pas administrateur : ajoutez-le à public.admins (section 6 de supabase/installation.sql)."
+                : "Vérifiez que supabase/installation.sql a bien été exécuté sur ce projet.";
 
             throw new InvalidOperationException(
                 $"Écriture refusée par Supabase ({(int)response.StatusCode}). {hint} Détail : {Shorten(body)}");
         }
 
         throw new InvalidOperationException(
-            "Le schéma de la table catalogue ne correspond pas. Exécutez supabase/schema.sql pour la mettre à jour.");
+            "Le schéma de la table catalogue ne correspond pas : exécutez supabase/installation.sql.");
     }
 
+    // ------------------------------------------------------------------
+    // Suppression
+    // ------------------------------------------------------------------
+
     /// <summary>
-    /// Lit le rôle inscrit dans le JWT de la clé : <c>anon</c> (publique, soumise
-    /// aux RLS) ou <c>service_role</c> (écriture totale, à garder sur le poste).
+    /// Supprime une fiche du catalogue en ligne et son dossier de stockage :
+    /// le client ne la voit plus au démarrage suivant.
     /// </summary>
-    public static string? InspectRole(string? key)
+    public static async Task DeleteAsync(
+        SupabaseSession session,
+        AdminItem item,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
     {
-        var raw = (key ?? string.Empty).Trim();
+        using var http = CreateClient(session, TimeSpan.FromSeconds(40));
 
-        // Nouvelles clés Supabase (2025) : préfixe explicite, pas de JWT.
-        if (raw.StartsWith("sb_secret_", StringComparison.Ordinal))
-            return "service_role";
+        var identifiant = item.PublishedId;
+        var titre = item.Title.Trim();
 
-        if (raw.StartsWith("sb_publishable_", StringComparison.Ordinal))
-            return "anon";
-
-        try
+        if (string.IsNullOrWhiteSpace(identifiant) && string.IsNullOrWhiteSpace(titre))
         {
-            var parts = raw.Split('.');
-            if (parts.Length < 2)
-                return null;
-
-            var payload = parts[1].Replace('-', '+').Replace('_', '/');
-            payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
-
-            using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
-            return document.RootElement.TryGetProperty("role", out var role) ? role.GetString() : null;
+            progress?.Report("Rien à supprimer : cette fiche n'a jamais été publiée.");
+            return;
         }
-        catch
+
+        var filtre = !string.IsNullOrWhiteSpace(identifiant)
+            ? $"id=eq.{Uri.EscapeDataString(identifiant!)}"
+            : $"title=eq.{Uri.EscapeDataString(titre)}";
+
+        using (var request = new HttpRequestMessage(HttpMethod.Delete, $"{session.BaseUrl}/rest/v1/{Table}?{filtre}"))
+        using (var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false))
         {
-            return null;
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                throw new InvalidOperationException(
+                    $"Suppression refusée par Supabase ({(int)response.StatusCode}) : {Shorten(body)}");
+            }
         }
+
+        progress?.Report($"fiche supprimée du catalogue : {titre}");
+
+        if (!string.IsNullOrWhiteSpace(identifiant))
+        {
+            var corps = JsonSerializer.Serialize(new { prefixes = new[] { $"{identifiant}/" } });
+
+            using var request = new HttpRequestMessage(HttpMethod.Delete, $"{session.BaseUrl}/storage/v1/object/{Bucket}")
+            {
+                Content = new StringContent(corps, Encoding.UTF8, "application/json")
+            };
+
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+
+            progress?.Report(response.IsSuccessStatusCode
+                ? $"fichiers supprimés du bucket : {identifiant}/"
+                : "fichiers du bucket conservés (suppression facultative).");
+        }
+
+        item.PublishedId = null;
+        item.CoverUrl = null;
+        item.TorrentUrl = null;
+        item.FileUrl = null;
     }
 
     /// <summary>Vérifie que le bucket existe, avec un message utile s'il manque.</summary>
-    public static async Task EnsureBucketAsync(string projectUrl, string key, CancellationToken cancellationToken = default)
+    public static async Task EnsureBucketAsync(
+        SupabaseSession session,
+        CancellationToken cancellationToken = default)
     {
-        var baseUrl = (projectUrl ?? string.Empty).Trim().TrimEnd('/');
-
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        ApplyKey(http, key);
+        using var http = CreateClient(session, TimeSpan.FromSeconds(20));
 
         using var response = await http
-            .GetAsync($"{baseUrl}/storage/v1/bucket/{Bucket}", cancellationToken)
+            .GetAsync($"{session.BaseUrl}/storage/v1/bucket/{Bucket}", cancellationToken)
             .ConfigureAwait(false);
 
         if (response.IsSuccessStatusCode)
@@ -200,21 +305,34 @@ public static class SupabasePublisher
 
         throw new InvalidOperationException(
             $"Le bucket « {Bucket} » est introuvable ({(int)response.StatusCode}). " +
-            "Exécutez supabase/schema.sql dans Supabase (SQL Editor) : il crée la table, le bucket et les droits de lecture. " +
+            "Exécutez supabase/installation.sql dans Supabase (SQL Editor). " +
             $"Détail : {Shorten(body)}");
+    }
+
+    // ------------------------------------------------------------------
+    // HTTP
+    // ------------------------------------------------------------------
+
+    private static HttpClient CreateClient(SupabaseSession session, TimeSpan timeout)
+    {
+        var http = new HttpClient { Timeout = timeout };
+        session.Apply(http);
+        return http;
     }
 
     private static async Task<string> UploadAsync(
         HttpClient http,
-        Uri baseUri,
+        SupabaseSession session,
         string path,
         string file,
+        IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
         var bytes = await File.ReadAllBytesAsync(file, cancellationToken).ConfigureAwait(false);
 
-        var url = new Uri(baseUri, $"/storage/v1/object/{Bucket}/{path}");
-        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            $"{session.BaseUrl}/storage/v1/object/{Bucket}/{path}")
         {
             Content = new ByteArrayContent(bytes)
         };
@@ -228,27 +346,16 @@ public static class SupabasePublisher
         if (!response.IsSuccessStatusCode)
         {
             var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
-                ? "La clé utilisée est publique (« anon ») : l'écriture est bloquée par les règles RLS. " +
-                  "Saisissez la clé « service_role » dans le champ Clé, ou activez le bloc « écriture » de supabase/schema.sql."
+                ? "Ce compte n'est pas administrateur : ajoutez-le à public.admins (section 6 de supabase/installation.sql)."
                 : $"Le bucket « {Bucket} » doit exister et accepter l'écriture.";
 
             throw new InvalidOperationException(
                 $"Envoi de « {Path.GetFileName(file)} » refusé ({(int)response.StatusCode}). {hint} Détail : {Shorten(body)}");
         }
 
-        return $"{baseUri.GetLeftPart(UriPartial.Authority)}/storage/v1/object/public/{Bucket}/{path}";
-    }
+        progress?.Report($"envoyé : {path}");
 
-    /// <summary>
-    /// Une clé JWT s'envoie en « apikey » + « Authorization: Bearer » ; les
-    /// nouvelles clés (sb_secret_ / sb_publishable_) uniquement en « apikey ».
-    /// </summary>
-    private static void ApplyKey(HttpClient http, string key)
-    {
-        http.DefaultRequestHeaders.TryAddWithoutValidation("apikey", key);
-
-        if (key.Count(c => c == '.') == 2)
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", key);
+        return $"{session.BaseUrl}/storage/v1/object/public/{Bucket}/{path}";
     }
 
     /// <summary>Extrait le nom de colonne d'une erreur PostgREST « PGRST204 ».</summary>
@@ -257,9 +364,7 @@ public static class SupabasePublisher
         if (string.IsNullOrWhiteSpace(body) || !body.Contains("PGRST204", StringComparison.OrdinalIgnoreCase))
             return null;
 
-        var match = System.Text.RegularExpressions.Regex.Match(
-            body, @"Could not find the '([^']+)' column");
-
+        var match = Regex.Match(body, @"Could not find the '([^']+)' column");
         return match.Success ? match.Groups[1].Value : null;
     }
 
@@ -292,6 +397,15 @@ public static class SupabasePublisher
 
         return slug.Length > 48 ? slug[..48].Trim('-') : slug;
     }
+
+    private static string? Text(JsonObject row, string key)
+        => row[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    private static double? Number(JsonObject row, string key)
+        => row[key] is JsonValue value && value.TryGetValue<double>(out var number) ? number : null;
+
+    private static bool Flag(JsonObject row, string key)
+        => row[key] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
 
     private static string Shorten(string? body)
         => string.IsNullOrWhiteSpace(body) ? "(aucun détail)" :

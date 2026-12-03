@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Input;
 using Sirius.App.Services;
+using Sirius.App.Views;
 using Sirius.Core.Common;
 using Sirius.Core.Models;
 
@@ -11,6 +12,7 @@ public sealed class DetailViewModel : ObservableObject
     private readonly AppServices _services;
     private MainViewModel? _shell;
     private CatalogItemViewModel? _item;
+    private LibraryRowViewModel? _libraryRow;
     private bool _isOpen;
 
     public DetailViewModel(AppServices services)
@@ -19,8 +21,14 @@ public sealed class DetailViewModel : ObservableObject
 
         BackCommand = new RelayCommand(Close);
 
-        InstallCommand = new AsyncRelayCommand(async () =>
+        PrimaryCommand = new AsyncRelayCommand(async () =>
         {
+            if (IsLibraryMode)
+            {
+                LaunchInstalled();
+                return;
+            }
+
             if (Item is null)
                 return;
 
@@ -93,6 +101,34 @@ public sealed class DetailViewModel : ObservableObject
             _shell?.Navigate("downloads");
         });
 
+        UninstallCommand = new AsyncRelayCommand(async () =>
+        {
+            if (LibraryRow is null)
+                return;
+
+            var confirme = ConfirmDialog.Ask(
+                "Désinstaller ce contenu ?",
+                $"« {LibraryRow.Name} » sera supprimé du disque ({LibraryRow.SizeText}). Cette action est définitive.",
+                "DÉSINSTALLER");
+
+            if (!confirme)
+                return;
+
+            var dossier = LibraryRow.Location;
+            var ok = await Task.Run(() => _services.Vault.Uninstall(dossier, out _)).ConfigureAwait(true);
+
+            if (!ok)
+            {
+                _services.Notifications.Error("Désinstallation impossible", "Fermez le programme puis réessayez.");
+                return;
+            }
+
+            _services.Library.Remove(LibraryRow.Id);
+            _services.Notifications.Success("Désinstallé", $"« {LibraryRow.Name} » a été supprimé.");
+            Close();
+            _shell?.Library.Refresh();
+        });
+
         OpenDestinationCommand = new RelayCommand(() =>
         {
             var folder = Path.Combine(_services.Settings.Current.DownloadDirectory, Sanitize(Item?.Title ?? "SIRIUS"));
@@ -113,6 +149,9 @@ public sealed class DetailViewModel : ObservableObject
                 OnPropertyChanged(nameof(Description));
                 OnPropertyChanged(nameof(Category));
                 OnPropertyChanged(nameof(CoverPath));
+                OnPropertyChanged(nameof(HasCover));
+                OnPropertyChanged(nameof(HasNoCover));
+                OnPropertyChanged(nameof(Initials));
                 OnPropertyChanged(nameof(SizeText));
                 OnPropertyChanged(nameof(LicenseText));
                 OnPropertyChanged(nameof(HasSource));
@@ -129,24 +168,53 @@ public sealed class DetailViewModel : ObservableObject
 
     public bool IsOpen { get => _isOpen; private set => SetProperty(ref _isOpen, value); }
 
+    public LibraryRowViewModel? LibraryRow => _libraryRow;
+
+    /// <summary>Fiche ouverte depuis la bibliothèque (contenu installé).</summary>
+    public bool IsLibraryMode => _libraryRow is not null;
+
+    public string HeaderEyebrow => IsLibraryMode ? "CONTENU INSTALLÉ" : "DÉTAIL DU CATALOGUE";
+
+    public string PrimaryActionText => IsLibraryMode ? "JOUER" : InstallLabel;
+
+    public bool PrimaryActionEnabled => IsLibraryMode ? _libraryRow?.CanLaunch == true : HasSource;
+
     public string Title => Item?.Title ?? string.Empty;
     public string Description => Item?.Description ?? string.Empty;
     public string Category => Item?.Category ?? string.Empty;
-    public string CoverPath => Item?.CoverPath ?? string.Empty;
-    public string SizeText => Item?.SizeLabel ?? "—";
+    public string CoverPath => IsLibraryMode
+        ? _libraryRow?.CoverPath ?? string.Empty
+        : Item?.CoverPath ?? string.Empty;
+
+    public bool HasCover => IsLibraryMode ? _libraryRow?.HasCover == true : Item?.HasCover == true;
+
+    public bool HasNoCover => !HasCover;
+
+    public string Initials => IsLibraryMode
+        ? _libraryRow?.Initials ?? "SR"
+        : Item?.Initials ?? "SR";
+    public string SizeText => IsLibraryMode
+        ? _libraryRow?.SizeText ?? "—"
+        : Item?.SizeLabel ?? "—";
     public string LicenseText => Item?.License ?? "—";
 
     public bool HasSource => Item is { HasSource: true };
 
-    public string SourceStatus => HasSource ? "Source BitTorrent associée" : "Aucune source associée";
+    public string SourceStatus => IsLibraryMode
+        ? "Installé sur ce disque"
+        : HasSource ? "Source BitTorrent associée" : "Aucune source associée";
 
-    public string SourceDetail => Item?.Association is { } association
+    public string SourceDetail => IsLibraryMode
+        ? _libraryRow?.Location ?? "—"
+        : Item?.Association is { } association
         ? string.IsNullOrWhiteSpace(association.TorrentFilePath)
             ? (association.MagnetUri ?? "—")
             : Path.GetFileName(association.TorrentFilePath)
         : "Aucun fichier .torrent ou lien magnet associé";
 
-    public string Destination => Path.Combine(_services.Settings.Current.DownloadDirectory, Sanitize(Item?.Title ?? "SIRIUS"));
+    public string Destination => IsLibraryMode
+        ? _libraryRow?.Location ?? "—"
+        : Path.Combine(_services.Settings.Current.DownloadDirectory, Sanitize(Item?.Title ?? "SIRIUS"));
 
     /// <summary>Formulation du niveau manquant, réutilisée par l'interface.</summary>
     public string TierRequirementText => Item?.RequiredTier switch
@@ -162,7 +230,7 @@ public sealed class DetailViewModel : ObservableObject
         1 => "Niveau 1 — petits jeux",
         2 => "Niveau 2 — petits et moyens jeux",
         3 => "Niveau 3 — tous les jeux",
-        _ => "Accès libre"
+        _ => IsLibraryMode ? "Contenu hors catalogue" : "Accès libre"
     };
 
     /// <summary>Vrai si l'abonnement en cours ne couvre pas cette fiche.</summary>
@@ -173,7 +241,9 @@ public sealed class DetailViewModel : ObservableObject
         : HasSource ? "INSTALLER" : "INSTALLER (source requise)";
 
     /// <summary>Explication affichée dans la fiche : plus aucune association manuelle.</summary>
-    public string SourceHint => Item is { HasDirectSource: true }
+    public string SourceHint => IsLibraryMode
+        ? "Ce contenu est installé. Utilisez JOUER : le programme ne démarre jamais depuis l'Explorateur."
+        : Item is { HasDirectSource: true }
         ? "Fichier servi directement par votre serveur (HTTPS) : le bouton lance un téléchargement classique, sans BitTorrent."
         : HasSource
             ? "Source BitTorrent fournie par le catalogue : le bouton lance ce téléchargement réel."
@@ -182,16 +252,93 @@ public sealed class DetailViewModel : ObservableObject
 
     public ICommand BackCommand { get; }
     public ICommand InstallCommand { get; }
+    public ICommand PrimaryCommand { get; }
+    public ICommand UninstallCommand { get; }
     public ICommand OpenDestinationCommand { get; }
 
     public void Open(CatalogItemViewModel item)
     {
+        _libraryRow = null;
         _services.Recent.MarkViewed(item.Id);
         Item = item;
+        RaiseMode();
+        IsOpen = true;
+    }
+
+    /// <summary>
+    /// Ouvre un contenu installé dans la même fiche : le bouton principal
+    /// devient JOUER, et la désinstallation prend la place du dossier cible.
+    /// </summary>
+    public void OpenLibrary(LibraryRowViewModel row)
+    {
+        _libraryRow = row;
+
+        var item = new CatalogItem
+        {
+            Id = $"biblio-{row.Id}",
+            Title = row.Name,
+            Category = string.IsNullOrWhiteSpace(row.Category) ? "Contenu installé" : row.Category,
+            Description = $"Installé le {row.CompletedUtc.ToLocalTime():dd MMMM yyyy à HH:mm}. " +
+                          $"{row.SizeText} sur le disque. Le programme se lance uniquement depuis SIRIUS.",
+            CoverPath = row.CoverPath,
+            RequiredTier = row.RequiredTier
+        };
+
+        Item = new CatalogItemViewModel(item, null);
+        RaiseMode();
         IsOpen = true;
     }
 
     public void Close() => IsOpen = false;
+
+    /// <summary>Joue le contenu installé, après contrôle de l'abonnement.</summary>
+    private async void LaunchInstalled()
+    {
+        var row = _libraryRow;
+        if (row?.ExecutablePath is null)
+        {
+            _services.Notifications.Warning("Lancement impossible", "Aucun programme dans ce contenu.");
+            return;
+        }
+
+        if (!_services.Subscription.HasActive)
+            await _services.Subscription.VerifyAsync().ConfigureAwait(true);
+
+        if (!_services.Subscription.CanLaunch(row.RequiredTier))
+        {
+            _services.Notifications.Warning("Abonnement insuffisant",
+                $"Ce contenu demande {TierRequirementText}. Gérez votre abonnement dans Paramètres.");
+            return;
+        }
+
+        if (_services.Vault.Launch(row.ExecutablePath, out var message))
+        {
+            _services.Notifications.Success("Lancement", $"{message} démarré depuis SIRIUS.");
+            Close();
+        }
+        else
+        {
+            _services.Notifications.Error("Lancement impossible", message);
+        }
+    }
+
+    private void RaiseMode()
+    {
+        OnPropertyChanged(nameof(IsLibraryMode));
+        OnPropertyChanged(nameof(LibraryRow));
+        OnPropertyChanged(nameof(HeaderEyebrow));
+        OnPropertyChanged(nameof(PrimaryActionText));
+        OnPropertyChanged(nameof(PrimaryActionEnabled));
+        OnPropertyChanged(nameof(SourceStatus));
+        OnPropertyChanged(nameof(SourceDetail));
+        OnPropertyChanged(nameof(SourceHint));
+        OnPropertyChanged(nameof(Destination));
+        OnPropertyChanged(nameof(InstallLabel));
+        OnPropertyChanged(nameof(HasSource));
+        OnPropertyChanged(nameof(TierText));
+        OnPropertyChanged(nameof(IsTierLocked));
+        OnPropertyChanged(nameof(SizeText));
+    }
 
     public void RefreshItem()
     {

@@ -46,6 +46,7 @@ jobs:
           $exe = Get-Item SIRIUS/publish/Sirius.exe
           if ($exe.Length -lt 10MB) { throw "Sirius.exe trop petit ($($exe.Length) octets)" }
 
+
       - name: Publish admin single-file
         run: >
           dotnet publish SIRIUS/src/Sirius.Admin/Sirius.Admin.csproj
@@ -70,7 +71,9 @@ jobs:
           Compress-Archive -Path SIRIUS/publish/Sirius.exe, SIRIUS/publish/README.md `
                            -DestinationPath SIRIUS/publish/Sirius-win-x64.zip -Force
           $hash = (Get-FileHash SIRIUS/publish/Sirius.exe -Algorithm SHA256).Hash.ToLower()
-          "SHA256 (Sirius.exe) = $hash" | Out-File SIRIUS/publish/SHA256SUMS.txt -Encoding ascii
+          $hashAdmin = (Get-FileHash SIRIUS/publish/SiriusAdmin.exe -Algorithm SHA256).Hash.ToLower()
+          @("SHA256 (Sirius.exe) = $hash", "SHA256 (SiriusAdmin.exe) = $hashAdmin") |
+            Out-File SIRIUS/publish/SHA256SUMS.txt -Encoding ascii
           Get-ChildItem SIRIUS/publish | Select-Object Name, Length
 
       - name: Upload artifact

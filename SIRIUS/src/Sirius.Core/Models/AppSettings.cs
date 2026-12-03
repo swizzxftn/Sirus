@@ -2,7 +2,7 @@ namespace Sirius.Core.Models;
 
 /// <summary>
 /// Point d'accès du catalogue hébergé, livré en valeurs par défaut dans le
-/// client et dans l'atelier. La clé <c>anon</c> de Supabase est publique par
+/// client. La clé <c>anon</c> est publique par
 /// conception : ce sont les politiques RLS du projet qui limitent la lecture.
 /// </summary>
 public static class SiriusCloud

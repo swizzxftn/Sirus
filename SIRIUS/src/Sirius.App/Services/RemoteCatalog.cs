@@ -28,7 +28,8 @@ public static class RemoteCatalog
     private const string DefaultTable = "catalogue";
 
     private const string SelectColumns =
-        "id,title,category,description,cover_url,torrent_url,size_bytes,featured";
+        "id,title,category,description,cover_url,torrent_url,size_bytes,featured," +
+        "file_url,file_size_bytes,niveau";
 
     /// <summary>Construit l'URL interrogée à partir des préférences.</summary>
     public static string BuildEndpoint(AppSettings settings)
@@ -104,6 +105,14 @@ public static class RemoteCatalog
                     DirectSizeBytes = Number(row, "file_size_bytes", "fileSizeBytes", "taille_fichier"),
                     RequiredTier = (int)(Number(row, "niveau", "level", "tier") ?? 0)
                 };
+
+                item.CoverPath = await CacheCoverAsync(http, item.Id, item.CoverPath, cancellationToken)
+                    .ConfigureAwait(false);
+
+                // Aucun visuel en ligne utilisable : on retombe sur un visuel
+                // livré avec l'application, plutôt que sur un cadre vide.
+                if (item.CoverPath.Length == 0)
+                    item.CoverPath = EmbeddedCover(item.Id, item.Title);
 
                 var torrent = await AssociateTorrentAsync(http, baseUri, row, item, links, cancellationToken)
                     .ConfigureAwait(false);
@@ -230,6 +239,149 @@ public static class RemoteCatalog
 
         AppLog.Write("catalogue en ligne", $"HTTP {(int)response.StatusCode} sur {endpoint}");
         return null;
+    }
+
+    /// <summary>
+    /// Récupère le visuel une fois pour toutes dans <c>%APPDATA%\SIRIUS\covers</c>.
+    /// WPF ne sait pas afficher une image distante de façon fiable (et le cache
+    /// d'images ignore les échecs réseau) : en local, le visuel s'affiche
+    /// immédiatement et reste disponible hors ligne.
+    /// </summary>
+    private static async Task<string> CacheCoverAsync(
+        HttpClient http,
+        string id,
+        string url,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return string.Empty;
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            // Chemin déjà local (ou ressource embarquée) : rien à télécharger.
+            return url;
+        }
+
+        var safeId = new string(id.Select(c => char.IsLetterOrDigit(c) ? c : '-').ToArray());
+        if (safeId.Length > 80)
+            safeId = safeId[..80];
+
+        var target = Path.Combine(AppPaths.CoversDirectory, $"fiche-{safeId}{CoverExtension(uri)}");
+
+        try
+        {
+            // Le visuel est retéléchargé à chaque démarrage : remplacer
+            // cover.jpg sur le serveur suffit donc à changer l'affiche,
+            // sans attendre l'expiration d'un cache.
+            Directory.CreateDirectory(AppPaths.CoversDirectory);
+
+            var bytes = await http.GetByteArrayAsync(uri, cancellationToken).ConfigureAwait(false);
+
+            if (bytes.Length == 0)
+            {
+                AppLog.Write("catalogue en ligne", $"visuel vide pour « {id} »");
+                return File.Exists(target) ? target : string.Empty;
+            }
+
+            await File.WriteAllBytesAsync(target, bytes, cancellationToken).ConfigureAwait(false);
+            return target;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error($"catalogue en ligne — visuel « {id} »", ex);
+
+            // Réseau coupé : la copie locale de la dernière ouverture suffit.
+            return File.Exists(target) ? target : string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Visuel de secours embarqué dans l'exécutable. Les noms essayés sont
+    /// l'identifiant de la fiche, son titre en tirets et ses initiales
+    /// (« grand-theft-auto-vi » → « gta-vi »).
+    /// </summary>
+    private static string EmbeddedCover(string id, string title)
+    {
+        foreach (var candidat in CoverCandidates(id, title))
+        {
+            var chemin = $"Assets/Covers/{candidat}";
+
+            foreach (var extension in new[] { ".jpg", ".jpeg", ".png" })
+            {
+                var ressource = $"{chemin}{extension}";
+
+                try
+                {
+                    if (System.Windows.Application.GetResourceStream(
+                            new Uri($"pack://application:,,,/{ressource}", UriKind.Absolute)) is not null)
+                        return ressource;
+                }
+                catch
+                {
+                    // Ressource absente : on essaie le candidat suivant.
+                }
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private static IEnumerable<string> CoverCandidates(string id, string title)
+    {
+        var vus = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var source in new[] { id, title })
+        {
+            var slug = Slug(source);
+            if (slug.Length > 0 && vus.Add(slug))
+                yield return slug;
+        }
+
+        var mots = Slug(title).Split('-', StringSplitOptions.RemoveEmptyEntries);
+        if (mots.Length > 1)
+        {
+            var initiales = new string(mots.Select(m => m[0]).ToArray());
+            if (vus.Add(initiales))
+                yield return initiales;
+        }
+    }
+
+    private static string Slug(string texte)
+    {
+        if (string.IsNullOrWhiteSpace(texte))
+            return string.Empty;
+
+        var normalise = texte.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(normalise.Length);
+
+        foreach (var c in normalise)
+        {
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) ==
+                System.Globalization.UnicodeCategory.NonSpacingMark)
+                continue;
+
+            sb.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : '-');
+        }
+
+        var resultat = sb.ToString();
+
+        while (resultat.Contains("--", StringComparison.Ordinal))
+            resultat = resultat.Replace("--", "-", StringComparison.Ordinal);
+
+        return resultat.Trim('-');
+    }
+
+    private static string CoverExtension(Uri uri)
+    {
+        var extension = Path.GetExtension(uri.AbsolutePath).ToLowerInvariant();
+
+        return extension switch
+        {
+            ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" => extension,
+            ".webp" => ".webp",
+            _ => ".jpg"
+        };
     }
 
     private static async Task<bool> AssociateTorrentAsync(

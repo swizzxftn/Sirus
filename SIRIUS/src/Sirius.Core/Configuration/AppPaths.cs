@@ -15,6 +15,7 @@ public static class AppPaths
     public static string CacheDirectory { get; }
     public static string TorrentCacheDirectory { get; }
     public static string ImportedTorrentsDirectory { get; }
+    public static string CoversDirectory { get; }
     public static string EngineStateFile { get; }
 
     static AppPaths()
@@ -32,6 +33,7 @@ public static class AppPaths
         CacheDirectory = Path.Combine(Root, "cache");
         TorrentCacheDirectory = Path.Combine(CacheDirectory, "torrent-engine");
         ImportedTorrentsDirectory = Path.Combine(Root, "torrents");
+        CoversDirectory = Path.Combine(Root, "covers");
         EngineStateFile = Path.Combine(Root, "engine-state.benc");
     }
 
@@ -41,6 +43,7 @@ public static class AppPaths
         Directory.CreateDirectory(CacheDirectory);
         Directory.CreateDirectory(TorrentCacheDirectory);
         Directory.CreateDirectory(ImportedTorrentsDirectory);
+        Directory.CreateDirectory(CoversDirectory);
     }
 
     public static string DefaultDownloadDirectory

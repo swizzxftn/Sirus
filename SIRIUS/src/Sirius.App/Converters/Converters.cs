@@ -31,6 +31,19 @@ public sealed class AssetUriConverter : IValueConverter
                 return remote;
             }
 
+            // Visuel déjà téléchargé par le catalogue (fichier local).
+            if (Path.IsPathRooted(path) && File.Exists(path))
+            {
+                var local = new BitmapImage();
+                local.BeginInit();
+                local.UriSource = new Uri(path, UriKind.Absolute);
+                local.CacheOption = BitmapCacheOption.OnLoad;
+                local.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+                local.EndInit();
+                local.Freeze();
+                return local;
+            }
+
             var uri = path.StartsWith("pack://", StringComparison.OrdinalIgnoreCase)
                 ? new Uri(path, UriKind.Absolute)
                 : new Uri($"pack://application:,,,/{path.TrimStart('/', '\\')}", UriKind.Absolute);
