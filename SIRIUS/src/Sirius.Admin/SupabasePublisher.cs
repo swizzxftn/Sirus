@@ -95,6 +95,7 @@ public static class SupabasePublisher
                 ["position"] = position
             });
 
+            item.PublishedId = slug;
             progress?.Report($"fiche préparée : {item.Title}");
         }
 
@@ -146,6 +147,75 @@ public static class SupabasePublisher
 
         throw new InvalidOperationException(
             "Le schéma de la table catalogue ne correspond pas. Exécutez supabase/schema.sql pour la mettre à jour.");
+    }
+
+    /// <summary>
+    /// Supprime une fiche du catalogue en ligne (et son dossier de stockage).
+    /// Le client ne la voit plus au démarrage suivant.
+    /// </summary>
+    public static async Task DeleteAsync(
+        string projectUrl,
+        string key,
+        AdminItem item,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var baseUrl = (projectUrl ?? string.Empty).Trim().TrimEnd('/');
+
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out _))
+            throw new InvalidOperationException("URL du projet Supabase invalide.");
+
+        if (string.IsNullOrWhiteSpace(key))
+            throw new InvalidOperationException("Clé Supabase manquante.");
+
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(40) };
+        ApplyKey(http, key);
+
+        var identifiant = item.PublishedId;
+        var titre = item.Title.Trim();
+
+        if (string.IsNullOrWhiteSpace(identifiant) && string.IsNullOrWhiteSpace(titre))
+            return;
+
+        // 1. Ligne du catalogue : par identifiant publié, sinon par titre exact.
+        var filtre = !string.IsNullOrWhiteSpace(identifiant)
+            ? $"id=eq.{Uri.EscapeDataString(identifiant!)}"
+            : $"title=eq.{Uri.EscapeDataString(titre)}";
+
+        using (var request = new HttpRequestMessage(HttpMethod.Delete, $"{baseUrl}/rest/v1/{Table}?{filtre}"))
+        {
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                throw new InvalidOperationException(
+                    $"Suppression refusée par Supabase ({(int)response.StatusCode}) : {Shorten(body)}");
+            }
+        }
+
+        progress?.Report($"fiche supprimée du catalogue : {titre}");
+
+        // 2. Fichiers du dossier de stockage (visuel, .torrent, fichier).
+        if (!string.IsNullOrWhiteSpace(identifiant))
+        {
+            var corps = JsonSerializer.Serialize(new { prefixes = new[] { $"{identifiant}/" } });
+
+            using var request = new HttpRequestMessage(
+                HttpMethod.Delete,
+                $"{baseUrl}/storage/v1/object/{Bucket}")
+            {
+                Content = new StringContent(corps, Encoding.UTF8, "application/json")
+            };
+
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+
+            progress?.Report(response.IsSuccessStatusCode
+                ? $"fichiers supprimés du bucket : {identifiant}/"
+                : "fichiers du bucket conservés (suppression facultative).");
+        }
+
+        item.PublishedId = null;
     }
 
     /// <summary>

@@ -31,6 +31,7 @@ public sealed class MainViewModel : ObservableObject
         Detail = new DetailViewModel(services);
 
         Home.Attach(this);
+        Library.Attach(this);
         Detail.Attach(this);
 
         Menu = new ObservableCollection<MenuEntry>
@@ -195,5 +196,11 @@ public sealed class MainViewModel : ObservableObject
     public void OpenDetail(CatalogItemViewModel item)
     {
         Detail.Open(item);
+    }
+
+    /// <summary>Fiche d'un contenu installé : JOUER + DÉSINSTALLER.</summary>
+    public void OpenLibraryItem(LibraryRowViewModel row)
+    {
+        Detail.OpenLibrary(row);
     }
 }

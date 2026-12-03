@@ -15,6 +15,14 @@ public sealed class AdminItem : INotifyPropertyChanged
     private string _filePath = string.Empty;
     private bool _featured = true;
     private int _niveau = 1;
+    private string? _publishedId;
+
+    /// <summary>Identifiant de la ligne publiée (slug) : sert à la supprimer en ligne.</summary>
+    public string? PublishedId
+    {
+        get => _publishedId;
+        set => Set(ref _publishedId, value);
+    }
 
     public string Title
     {

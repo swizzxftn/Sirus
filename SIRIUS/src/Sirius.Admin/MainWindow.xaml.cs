@@ -43,10 +43,58 @@ public partial class MainWindow : Window
         ItemsList.SelectedItem = item;
     }
 
-    private void Remove_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// Supprime la fiche : d'abord dans l'atelier, puis sur le catalogue en
+    /// ligne, pour que le client ne l'affiche plus.
+    /// </summary>
+    private async void Remove_Click(object sender, RoutedEventArgs e)
     {
-        if (ItemsList.SelectedItem is AdminItem item)
-            Items.Remove(item);
+        if (ItemsList.SelectedItem is not AdminItem item)
+            return;
+
+        var confirmation = MessageBox.Show(
+            $"Supprimer « {item.Title} » ?\n\n" +
+            "La fiche sera retirée du catalogue en ligne : le client ne l'affichera plus.\n" +
+            "Les fichiers déjà téléchargés sur les postes clients ne sont pas touchés.",
+            "SIRIUS Admin", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+
+        if (confirmation != MessageBoxResult.Yes)
+            return;
+
+        var url = CloudUrlBox.Text;
+        var cle = CloudKeyBox.Password;
+        var enLigne = !string.IsNullOrWhiteSpace(url) && !string.IsNullOrWhiteSpace(cle);
+
+        Items.Remove(item);
+        SaveState();
+
+        if (!enLigne)
+        {
+            AppendLog($"« {item.Title} » retiré de l'atelier. Aucun projet Supabase configuré : rien à supprimer en ligne.");
+            return;
+        }
+
+        PublishButton.IsEnabled = false;
+        BuildButton.IsEnabled = false;
+
+        try
+        {
+            AppendLog($"=== Suppression de « {item.Title} » ===");
+            await SupabasePublisher.DeleteAsync(url, cle, item, new Progress<string>(AppendLog));
+            AppendLog("Suppression terminée : le client ne verra plus cette fiche.");
+        }
+        catch (Exception ex)
+        {
+            AppendLog("ERREUR : " + ex.Message);
+            MessageBox.Show(
+                ex.Message + "\n\nLa fiche a bien été retirée de l'atelier, mais reste en ligne.",
+                "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            PublishButton.IsEnabled = true;
+            BuildButton.IsEnabled = true;
+        }
     }
 
     private void BrowseTorrent_Click(object sender, RoutedEventArgs e)
@@ -379,7 +427,8 @@ public partial class MainWindow : Window
                             FilePath = stored.FilePath ?? string.Empty,
                             CoverPath = stored.CoverPath,
                             Featured = stored.Featured,
-                            Niveau = stored.Niveau <= 0 ? 1 : stored.Niveau
+                            Niveau = stored.Niveau <= 0 ? 1 : stored.Niveau,
+                            PublishedId = stored.PublishedId
                         });
                     }
                 }
@@ -432,7 +481,8 @@ public partial class MainWindow : Window
                     FilePath = i.FilePath,
                     CoverPath = i.CoverPath,
                     Featured = i.Featured,
-                    Niveau = i.Niveau
+                    Niveau = i.Niveau,
+                    PublishedId = i.PublishedId
                 }).ToList()
             };
 
@@ -467,6 +517,7 @@ public partial class MainWindow : Window
     private sealed class AdminItemState
     {
         public string Title { get; set; } = string.Empty;
+        public string? PublishedId { get; set; }
         public string Category { get; set; } = "Jeu vidéo";
         public string Description { get; set; } = string.Empty;
         public string TorrentPath { get; set; } = string.Empty;

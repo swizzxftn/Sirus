@@ -46,7 +46,7 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,14">
                 <StackPanel>
                     <Grid>
-                        <TextBlock Text="DÉTAIL DU CATALOGUE" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding HeaderEyebrow}" Style="{StaticResource Eyebrow}" VerticalAlignment="Center" />
                         <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" VerticalAlignment="Top"
                                 Command="{Binding BackCommand}" ToolTip="Retour">
                             <TextBlock Text="✕" FontSize="12" />
@@ -127,16 +127,21 @@
 
             <Grid Grid.Row="1">
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="{Binding InstallLabel}" Style="{StaticResource PrimaryButton}" MinWidth="150"
-                            Command="{Binding InstallCommand}" IsEnabled="{Binding HasSource}"
-                            ToolTip="Lance le téléchargement réel de la source associée" />
+                    <Button Content="{Binding PrimaryActionText}" Style="{StaticResource PrimaryButton}" MinWidth="150"
+                            Command="{Binding PrimaryCommand}" IsEnabled="{Binding PrimaryActionEnabled}"
+                            ToolTip="Lance le téléchargement, ou démarre le contenu installé" />
                     <Button Content="RETOUR" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Command="{Binding BackCommand}" />
                 </StackPanel>
 
-                <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Command="{Binding OpenDestinationCommand}" ToolTip="Ouvrir le dossier de destination">
-                    <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource SymbolFont}" FontSize="15" />
-                </Button>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="DÉSINSTALLER" Style="{StaticResource GhostButton}" FontSize="11" Padding="16,9"
+                            Margin="0,0,10,0" Command="{Binding UninstallCommand}"
+                            Visibility="{Binding IsLibraryMode, Converter={StaticResource BoolToVis}}" />
+                    <Button Style="{StaticResource IconButton}" VerticalAlignment="Center"
+                            Command="{Binding OpenDestinationCommand}" ToolTip="Ouvrir le dossier">
+                        <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource SymbolFont}" FontSize="15" />
+                    </Button>
+                </StackPanel>
             </Grid>
         </Grid>
     </Grid>

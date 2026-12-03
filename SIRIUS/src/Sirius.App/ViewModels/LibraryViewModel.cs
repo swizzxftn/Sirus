@@ -27,7 +27,22 @@ public sealed class LibraryRowViewModel
 
     public string Category { get; init; } = string.Empty;
 
-    public bool HasCover => !string.IsNullOrWhiteSpace(CoverPath);
+    public bool HasCover => !string.IsNullOrWhiteSpace(CoverPath) && System.IO.File.Exists(CoverPath);
+
+    /// <summary>Deux lettres affichées quand aucun visuel n'est disponible.</summary>
+    public string Initials
+    {
+        get
+        {
+            var mots = Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (mots.Length == 0)
+                return "SIRIUS";
+
+            return mots.Length == 1
+                ? mots[0][..Math.Min(2, mots[0].Length)].ToUpperInvariant()
+                : $"{char.ToUpperInvariant(mots[0][0])}{char.ToUpperInvariant(mots[1][0])}";
+        }
+    }
 
     public bool CanLaunch => ExecutablePath is not null;
 
@@ -50,10 +65,19 @@ public sealed class LibraryRowViewModel
 public sealed class LibraryViewModel : ObservableObject
 {
     private readonly AppServices _services;
+    private MainViewModel? _shell;
 
     public LibraryViewModel(AppServices services)
     {
         _services = services;
+
+        // Un clic sur une carte ouvre la même fiche que l'accueil, avec
+        // JOUER à la place d'INSTALLER et DÉSINSTALLER à la place du dossier.
+        OpenCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is LibraryRowViewModel row)
+                _shell?.OpenLibraryItem(row);
+        });
 
         OpenFolderCommand = new RelayCommand(parameter =>
         {
@@ -123,7 +147,10 @@ public sealed class LibraryViewModel : ObservableObject
         });
     }
 
+    public void Attach(MainViewModel shell) => _shell = shell;
+
     public ObservableCollection<LibraryRowViewModel> Items { get; } = new();
+    public ICommand OpenCommand { get; }
     public ICommand OpenFolderCommand { get; }
     public ICommand RefreshCommand { get; }
     public ICommand LaunchCommand { get; }
@@ -153,7 +180,7 @@ public sealed class LibraryViewModel : ObservableObject
                 InfoHash = entry.InfoHash,
                 ExecutablePath = ContentVault.FindLaunchExecutable(entry.Location),
                 RequiredTier = item?.RequiredTier ?? 0,
-                CoverPath = item?.CoverPath ?? string.Empty,
+                CoverPath = ResolveCover(entry, item),
                 Category = item?.Category ?? string.Empty
             });
         }
@@ -161,5 +188,68 @@ public sealed class LibraryViewModel : ObservableObject
         OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(CountText));
+    }
+
+    /// <summary>
+    /// Visuel d'un contenu installé : celui de la fiche d'origine, sinon une
+    /// correspondance par titre, sinon une image présente dans le dossier.
+    /// </summary>
+    private string ResolveCover(Sirius.Core.Models.LibraryEntry entry, Sirius.Core.Models.CatalogItem? item)
+    {
+        if (item is not null && !string.IsNullOrWhiteSpace(item.CoverPath))
+            return item.CoverPath;
+
+        var titre = entry.Name;
+
+        var correspondance = _services.Catalog.GetAll().FirstOrDefault(i =>
+            !string.IsNullOrWhiteSpace(i.Title) &&
+            !string.IsNullOrWhiteSpace(i.CoverPath) &&
+            (titre.Contains(i.Title, StringComparison.OrdinalIgnoreCase) ||
+             i.Title.Contains(titre, StringComparison.OrdinalIgnoreCase)));
+
+        if (correspondance is not null)
+            return correspondance.CoverPath;
+
+        return FindLocalCover(entry.Location);
+    }
+
+    private static string FindLocalCover(string dossier)
+    {
+        if (string.IsNullOrWhiteSpace(dossier) || !System.IO.Directory.Exists(dossier))
+            return string.Empty;
+
+        try
+        {
+            var images = System.IO.Directory
+                .EnumerateFiles(dossier, "*", System.IO.SearchOption.TopDirectoryOnly)
+                .Where(f =>
+                {
+                    var extension = System.IO.Path.GetExtension(f);
+                    return extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                           extension.Equals(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+                           extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+                           extension.Equals(".webp", StringComparison.OrdinalIgnoreCase);
+                })
+                .ToList();
+
+            if (images.Count == 0)
+                return string.Empty;
+
+            var preferee = images.FirstOrDefault(f =>
+            {
+                var nom = System.IO.Path.GetFileNameWithoutExtension(f);
+                return nom.Equals("cover", StringComparison.OrdinalIgnoreCase) ||
+                       nom.Equals("jaquette", StringComparison.OrdinalIgnoreCase) ||
+                       nom.Equals("folder", StringComparison.OrdinalIgnoreCase) ||
+                       nom.Equals("logo", StringComparison.OrdinalIgnoreCase) ||
+                       nom.Equals("icon", StringComparison.OrdinalIgnoreCase);
+            });
+
+            return preferee ?? images[0];
+        }
+        catch
+        {
+            return string.Empty;
+        }
     }
 }
