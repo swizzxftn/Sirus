@@ -55,6 +55,8 @@
 
                         <Button Content="{Binding ActionText}" Style="{StaticResource BtnSmall}" Height="32"
                                 Margin="0,12,0,0" HorizontalAlignment="Stretch"
+                                IsEnabled="{Binding IsUnlocked}"
+                                ToolTip="{Binding ActionTooltip}"
                                 Command="{Binding DataContext.CardActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}" />
                     </StackPanel>

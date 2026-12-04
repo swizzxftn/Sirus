@@ -181,7 +181,22 @@ public sealed class DetailViewModel : ObservableObject
 
     public string PrimaryActionText => IsLibraryMode ? "JOUER" : InstallLabel;
 
-    public bool PrimaryActionEnabled => IsLibraryMode ? _libraryRow?.CanLaunch == true : HasSource;
+    /// <summary>
+    /// Le bouton principal n'est actif que si le contenu a une source **et** si
+    /// l'abonnement couvre son niveau : sinon il reste grisé et ne réagit pas.
+    /// </summary>
+    public bool PrimaryActionEnabled => IsLibraryMode
+        ? _libraryRow?.CanLaunch == true && _services.Subscription.CanLaunch(_libraryRow?.RequiredTier ?? 0)
+        : HasSource && _services.Subscription.CanLaunch(Item?.RequiredTier ?? 0);
+
+    public string? PrimaryActionTooltip => IsMissingTier
+        ? $"Abonnement niveau {Item?.RequiredTier} requis : rendez-vous dans Paramètres → Abonnement"
+        : null;
+
+    /// <summary>Vrai quand seul l'abonnement bloque (la source, elle, existe).</summary>
+    public bool IsMissingTier => !IsLibraryMode
+        ? Item is not null && HasSource && !_services.Subscription.CanLaunch(Item.RequiredTier)
+        : _libraryRow is not null && !_services.Subscription.CanLaunch(_libraryRow.RequiredTier);
 
     public string Title => Item?.Title ?? string.Empty;
     public string Description => Item?.Description ?? string.Empty;
@@ -335,6 +350,8 @@ public sealed class DetailViewModel : ObservableObject
         OnPropertyChanged(nameof(HeaderEyebrow));
         OnPropertyChanged(nameof(PrimaryActionText));
         OnPropertyChanged(nameof(PrimaryActionEnabled));
+        OnPropertyChanged(nameof(PrimaryActionTooltip));
+        OnPropertyChanged(nameof(IsMissingTier));
         OnPropertyChanged(nameof(SourceStatus));
         OnPropertyChanged(nameof(SourceDetail));
         OnPropertyChanged(nameof(SourceHint));

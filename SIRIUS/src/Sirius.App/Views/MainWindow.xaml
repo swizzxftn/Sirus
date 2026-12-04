@@ -85,7 +85,9 @@
                     CommandParameter="{Binding Key}">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="20" />
+                        <!-- Colonne « Auto » : sinon la marge de 13 px rognait
+                             les 19 px de l'icône, qui tombait à 6 px. -->
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
@@ -99,6 +101,7 @@
                     </Viewbox>
 
                     <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="11.5" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center"
                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
 

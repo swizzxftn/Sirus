@@ -88,6 +88,19 @@ public sealed class GameCardViewModel
     public bool IsDownloading { get; init; }
     public double Progress { get; init; }
 
+    /// <summary>Niveau d'abonnement demandé par la fiche (0 = contenu libre).</summary>
+    public int RequiredTier { get; init; }
+
+    /// <summary>
+    /// Faux quand l'abonnement en cours ne couvre pas le niveau de la fiche :
+    /// le bouton Installer / Jouer est alors désactivé, il ne réagit plus au clic.
+    /// </summary>
+    public bool IsUnlocked { get; init; } = true;
+
+    public string? ActionTooltip => IsUnlocked
+        ? null
+        : $"Abonnement niveau {RequiredTier} requis pour installer ou jouer à ce jeu";
+
     public string SizeText => Installed?.SizeText is { Length: > 0 } taille && taille != "0 o"
         ? taille
         : Item?.SizeLabel ?? "—";
@@ -251,10 +264,15 @@ public sealed class LibraryViewModel : ObservableObject
                 ? null
                 : new CatalogItemViewModel(fiche, _services.CatalogLinks.Get(fiche.Id));
 
+            var row = ToRow(entry, item);
+            var niveau = item?.RequiredTier ?? row.RequiredTier;
+
             cards.Add(new GameCardViewModel
             {
                 Item = item,
-                Installed = ToRow(entry, item)
+                Installed = row,
+                RequiredTier = niveau,
+                IsUnlocked = _services.Subscription.CanLaunch(niveau)
             });
         }
 
@@ -299,12 +317,16 @@ public sealed class LibraryViewModel : ObservableObject
             ? 0
             : Math.Clamp(record.DownloadedBytes * 100.0 / record.TotalBytes, 0, 100);
 
+        var niveau = item?.RequiredTier ?? row?.RequiredTier ?? 0;
+
         return new GameCardViewModel
         {
             Item = item,
             Installed = row,
             IsDownloading = record is not null,
-            Progress = progress
+            Progress = progress,
+            RequiredTier = niveau,
+            IsUnlocked = _services.Subscription.CanLaunch(niveau)
         };
     }
 

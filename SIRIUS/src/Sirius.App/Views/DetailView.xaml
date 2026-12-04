@@ -143,7 +143,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Button Content="{Binding PrimaryActionText}" Style="{StaticResource PrimaryButton}" MinWidth="150"
                             Command="{Binding PrimaryCommand}" IsEnabled="{Binding PrimaryActionEnabled}"
-                            ToolTip="Lance le téléchargement, ou démarre le contenu installé" />
+                            ToolTip="{Binding PrimaryActionTooltip, TargetNullValue='Lance le téléchargement, ou démarre le contenu installé'}" />
                     <Button Content="RETOUR" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Command="{Binding BackCommand}" />
                 </StackPanel>
 

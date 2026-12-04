@@ -127,7 +127,11 @@ public sealed class AdminItem : INotifyPropertyChanged
         {
             var clamped = Math.Clamp(value, 1, 3);
             if (Set(ref _niveau, clamped))
+            {
                 OnPropertyChanged(nameof(Summary));
+                OnPropertyChanged(nameof(LevelText));
+                OnPropertyChanged(nameof(LevelBadge));
+            }
         }
     }
 
@@ -136,6 +140,21 @@ public sealed class AdminItem : INotifyPropertyChanged
         get => _featured;
         set => Set(ref _featured, value);
     }
+
+    /// <summary>Niveau d'abonnement, écrit en clair pour la liste et le formulaire.</summary>
+    public string LevelText => Niveau switch
+    {
+        3 => "Niveau 3 — tous les jeux",
+        2 => "Niveau 2 — petits et moyens jeux",
+        _ => "Niveau 1 — petits jeux"
+    };
+
+    public string LevelBadge => Niveau switch
+    {
+        3 => "NIVEAU 3",
+        2 => "NIVEAU 2",
+        _ => "NIVEAU 1"
+    };
 
     public string Summary
     {

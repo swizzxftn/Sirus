@@ -54,6 +54,8 @@
 
                         <Button Content="{Binding ActionText}" Style="{StaticResource BtnSmall}"
                                 Margin="0,12,0,0" Height="32" HorizontalAlignment="Stretch"
+                                IsEnabled="{Binding IsUnlocked}"
+                                ToolTip="{Binding ActionTooltip}"
                                 Command="{Binding DataContext.CardActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}" />
                     </StackPanel>
@@ -209,7 +211,9 @@
 
                         <StackPanel Orientation="Horizontal">
                             <Button Content="{Binding HeroActionText}" Style="{StaticResource PrimaryButton}"
-                                    Height="36" MinWidth="124" Padding="20,0" Command="{Binding PlayHeroCommand}" />
+                                    Height="36" MinWidth="124" Padding="20,0" Command="{Binding PlayHeroCommand}"
+                                    IsEnabled="{Binding HeroActionEnabled}"
+                                    ToolTip="{Binding HeroActionTooltip}" />
                             <Button Content="DÉTAILS" Style="{StaticResource GhostButton}" Height="36"
                                     Margin="10,0,0,0" Padding="16,0"
                                     Command="{Binding DetailCommand}" CommandParameter="{Binding Hero}" />

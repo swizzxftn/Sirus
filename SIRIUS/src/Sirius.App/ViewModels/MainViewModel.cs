@@ -117,6 +117,15 @@ public sealed class MainViewModel : ObservableObject
             Library.Refresh();
         };
 
+        // Connexion, déconnexion, vérification d'abonnement : les niveaux
+        // autorisés changent, donc les boutons Installer / Jouer aussi.
+        _services.Subscription.Changed += (_, _) =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                Home.Refresh();
+                Library.Refresh();
+            }));
+
         _services.Coordinator.SnapshotsUpdated += (_, snapshots) =>
         {
             DownloadSpeedText = ByteFormatter.FormatSpeed(snapshots.Sum(s => s.DownloadRate));

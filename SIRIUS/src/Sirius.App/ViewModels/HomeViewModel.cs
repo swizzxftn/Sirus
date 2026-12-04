@@ -177,6 +177,13 @@ public sealed class HomeViewModel : ObservableObject
 
     public string HeroActionText => Hero is null ? "Aucun jeu" : HeroInstalled ? "JOUER" : "INSTALLER";
 
+    /// <summary>Sans le niveau requis, le bouton de la vedette est grisé.</summary>
+    public bool HeroActionEnabled => Hero is not null && _services.Subscription.CanLaunch(Hero.RequiredTier);
+
+    public string? HeroActionTooltip => HeroActionEnabled
+        ? null
+        : $"Abonnement niveau {Hero?.RequiredTier} requis : Paramètres → Abonnement";
+
     /// <summary>Pastille en haut à droite de la bannière (maquette : « Disponible… »).</summary>
     public string HeroAvailability => Hero is null
         ? "Catalogue vide"
@@ -270,6 +277,8 @@ public sealed class HomeViewModel : ObservableObject
         OnPropertyChanged(nameof(HeroTier));
         OnPropertyChanged(nameof(HeroInstalled));
         OnPropertyChanged(nameof(HeroActionText));
+        OnPropertyChanged(nameof(HeroActionEnabled));
+        OnPropertyChanged(nameof(HeroActionTooltip));
         OnPropertyChanged(nameof(HeroAvailability));
         OnPropertyChanged(nameof(HasCatalog));
         OnPropertyChanged(nameof(ShowFeatured));

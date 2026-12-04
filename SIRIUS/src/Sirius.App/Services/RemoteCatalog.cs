@@ -103,7 +103,10 @@ public static class RemoteCatalog
                     TorrentUrl = Absolute(baseUri, Text(row, "torrent_url", "torrentUrl", "torrent")),
                     DirectUrl = Absolute(baseUri, Text(row, "file_url", "fileUrl", "fichier_url", "download_url", "lien_direct")),
                     DirectSizeBytes = Number(row, "file_size_bytes", "fileSizeBytes", "taille_fichier"),
-                    RequiredTier = (int)(Number(row, "niveau", "level", "tier") ?? 0)
+                    // Une colonne « niveau » absente ou nulle vaut 1 : une fiche
+                    // du catalogue n'est jamais « libre » par accident. Le 0
+                    // explicite reste possible pour un contenu gratuit.
+                    RequiredTier = Math.Clamp((int)(Number(row, "niveau", "level", "tier") ?? 1), 0, 3)
                 };
 
                 item.CoverPath = await CacheCoverAsync(http, item.Id, item.CoverPath, cancellationToken)
