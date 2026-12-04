@@ -149,7 +149,12 @@
                     ClipToBounds="True" Margin="0,0,0,36"
                     Visibility="{Binding ShowFeatured, Converter={StaticResource BoolToVis}}">
                 <Grid>
-                    <Border>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.ColumnSpan="2">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                 <GradientStop Color="#FF161616" Offset="0" />
@@ -157,11 +162,6 @@
                             </LinearGradientBrush>
                         </Border.Background>
                     </Border>
-
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
 
                     <!-- Vignette : 118 × 158, ratio 3/4, jamais étirée -->
                     <Border Width="118" Height="158" CornerRadius="12" Margin="19,0,0,0"
