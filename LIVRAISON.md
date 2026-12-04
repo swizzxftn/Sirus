@@ -1,0 +1,88 @@
+# LIVRAISON — à télécharger / à exécuter
+
+Tout ce qui a été fait est dans le dépôt, sur `main`. Voici les quatre
+fichiers qui comptent, les liens directs, et les gestes à faire de votre côté.
+
+## 1. Les fichiers à récupérer
+
+| Fichier | Lien direct (clic droit → « Enregistrer ») | Rôle |
+| --- | --- | --- |
+| `index.html` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/site/index.html` | **Le site complet, en un seul fichier** : 436 Ko, les 4 captures du launcher sont dedans (base64). Double-clic → il s'ouvre. Aucun autre fichier nécessaire. |
+| `installation.sql` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/supabase/installation.sql` | Tout le backend Supabase : tables, sécurité, profils, abonnements, catalogue, paiement. |
+| `checkout.js` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/site/api/checkout.js` | Crée le paiement SumUp (clé secrète, prix fixé côté serveur). |
+| `checkout-status.js` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/site/api/checkout-status.js` | Vérifie le paiement auprès de SumUp, puis active l'abonnement. |
+| `SITE-ET-APPLICATION.md` | `https://github.com/swizzxftn/SiriuS/blob/main/SIRIUS/docs/SITE-ET-APPLICATION.md` | Le mode d'emploi détaillé. |
+
+## 2. Le SQL (une seule fois)
+
+Supabase → **SQL Editor** → coller tout `installation.sql` → **Run**.
+Le script peut être relancé sans risque.
+
+Ensuite, votre compte administrateur :
+
+```sql
+update public.profils set role = 'admin'
+ where id = (select id from auth.users where lower(email) = lower('lukapagnoux3@gmail.com'));
+```
+
+## 3. La clé publique (pour partager les comptes avec l'application)
+
+Supabase → Settings → API → **anon public** (commence par `eyJ…`).
+Elle se colle dans le site, ligne `supabaseAnonKey`, dans `CONFIG`.
+Sans elle : mode démonstration (comptes stockés dans le navigateur).
+C'est la **seule** clé qui a le droit d'être dans une page web.
+
+## 4. Le paiement par carte
+
+Le site affiche : récapitulatif de commande (plan, compte, renouvellement,
+TVA 20 %, total) puis le bloc carte.
+
+- **Sans clé SumUp** : formulaire de démonstration, vérifié sur place
+  (`4242 4242 4242 4242`, `12/30`, `123`). Rien n'est débité, rien n'est envoyé.
+- **Avec les clés** (Vercel → Settings → Environment Variables) :
+
+| Variable | Valeur |
+| --- | --- |
+| `SUMUP_API_KEY` | clé secrète SumUp |
+| `SUMUP_MERCHANT_CODE` | code marchand à 8 caractères |
+| `SITE_URL` | l'adresse publique du site |
+| `SUPABASE_URL` | `https://bihdcohcjnzdtfeisfwj.supabase.co` |
+| `SUPABASE_ANON_KEY` | la clé publique `anon` |
+| `SUPABASE_SERVICE_KEY` | la clé `service_role` — **uniquement ici** |
+
+Le module SumUp remplace alors les champs : les numéros de carte sont saisis
+dans son cadre sécurisé, jamais chez nous (c'est ce qui évite une
+certification PCI-DSS lourde). Voir la section 8 de `SITE-ET-APPLICATION.md`.
+
+## 5. Publier sur Vercel (30 secondes, à la main)
+
+Le déploiement automatique est bloqué côté Vercel : leur service répond
+« GitHub API rate limit exceeded » (429) à chaque tentative, depuis
+plusieurs heures. Ce n'est pas une erreur du site.
+
+1. Vercel → **Add New… → Project** → importer `swizzxftn/SiriuS`.
+2. **Root Directory** : `SIRIUS/site`.
+3. Framework : *Other* — aucune commande de build, aucun dossier de sortie.
+4. **Deploy**.
+
+Le projet `sirius-admin` est déjà réglé sur `SIRIUS/site` ; il suffit de
+l'importer. Ensuite chaque `git push` sur `main` redéploie tout seul.
+
+## 6. Où en sont les comptes
+
+| Élément | État |
+| --- | --- |
+| Inscription / connexion | Fait. Sans clé `anon` : local ; avec la clé : les mêmes comptes que l'application. |
+| Rôle administrateur | Fait. Le rôle est lu dans `profils`, jamais dans la page. |
+| Un client peut-il se donner un Max ? | Non. Le statut ne peut passer à `actif` que par un paiement vérifié ou par vous (RLS + fonction révoquée). |
+| Panneau admin | Fait : plan, activer/couper, prolonger 30 jours, rôle, supprimer, réglages (Discord, lien de téléchargement, visuel, prix). |
+| Abonnement partagé avec l'application | Prévu par le SQL (`abonnements.niveau` 1/2/3, `statut`, `fin`). Non testé sur votre vrai Supabase : il me manque la clé `anon`. |
+| Paiement réel | Branché, mais pas testé avec un vrai compte SumUp (aucune clé fournie). |
+
+## 7. Ce qui a été vérifié ici
+
+Chromium, sur le fichier livré : les 4 captures s'affichent en base64, la
+galerie s'ouvre en grand, la connexion fonctionne, le récapitulatif affiche le
+bon total, le formatage de la carte (`4242 4242 4242 4242`, `12/30`) est
+correct, le paiement de démonstration va au bout, et aucune erreur JS ni
+requête en échec n'apparaît — en local comme servi en HTTP.
