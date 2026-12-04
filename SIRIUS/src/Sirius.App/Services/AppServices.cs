@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading;
 using Sirius.App.Configuration;
 using Sirius.Core.Configuration;
 using Sirius.Core.Models;
@@ -126,6 +127,27 @@ public sealed class AppServices : IAsyncDisposable
         // 5. Accueil.
         progress.Report(new StartupProgress { Step = "Accueil", Percent = 100 });
         Directory.CreateDirectory(AppPaths.ImportedTorrentsDirectory);
+    }
+
+    /// <summary>
+    /// Recharge le catalogue depuis le serveur et remplace la liste locale.
+    /// Utilisé au démarrage, au retour sur la fenêtre et par le bouton
+    /// « Rafraîchir » : une fiche ajoutée ou supprimée dans SIRIUSAdmin apparaît
+    /// donc sans redémarrer le client.
+    /// </summary>
+    public async Task<(bool Ok, int Count, string Message)> RefreshCatalogAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var remote = await RemoteCatalog.LoadAsync(Settings.Current, CatalogLinks, cancellationToken)
+            .ConfigureAwait(true);
+
+        if (remote is null)
+            return (false, 0, "Serveur injoignable — le catalogue affiché est conservé.");
+
+        Catalog.Replace(remote);
+        return (true, remote.Count, remote.Count == 0
+            ? "Le catalogue en ligne est vide."
+            : $"{remote.Count} fiche(s) à jour.");
     }
 
     private static void EnsureAssetsAvailable()

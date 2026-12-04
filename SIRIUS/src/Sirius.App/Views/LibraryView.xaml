@@ -129,6 +129,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <Border Height="42" Background="{StaticResource SurfaceBrush}" BorderBrush="#12FFFFFF"
@@ -160,7 +161,19 @@
                             Command="{Binding SetFilterCommand}" CommandParameter="missing" />
                 </StackPanel>
 
-                <ComboBox Grid.Column="2" Width="200" Margin="14,0,0,0" VerticalAlignment="Center"
+                <Button Grid.Column="2" Style="{StaticResource IconButtonSmall}" Margin="14,0,0,0"
+                        VerticalAlignment="Center" Command="{Binding RefreshFromServerCommand}"
+                        ToolTip="Relire le catalogue du serveur (jeux ajoutés ou supprimés dans SIRIUSAdmin)">
+                    <Viewbox Width="14" Height="14">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="M20 12a8 8 0 1 1-2.6-5.9 M20 4v4.5h-4.5"
+                                  Stroke="#FFFFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+
+                <ComboBox Grid.Column="3" Width="200" Margin="10,0,0,0" VerticalAlignment="Center"
                           SelectedValue="{Binding Sort, Mode=TwoWay}" SelectedValuePath="Tag">
                     <ComboBoxItem Content="Nom A–Z" Tag="name" />
                     <ComboBoxItem Content="Taille" Tag="size" />

@@ -72,6 +72,16 @@ Précisions utiles :
 - le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que la table `catalogue`) — dans ce cas, la clé n'est pas nécessaire ;
 - `size_bytes` est facultatif : il sert à afficher la taille avant le téléchargement.
 
+## 1 bis ter. Ajouter / supprimer des jeux
+
+Procédure complète, diagnostic et délais de relecture côté client :
+[`docs/AJOUTER-SUPPRIMER.md`](docs/AJOUTER-SUPPRIMER.md).
+
+En résumé : clé **service_role** dans l'atelier → `Nouvelle fiche` (titre,
+`.torrent` ou fichier, jaquette) → `Publier sur Supabase` ; `Supprimer` retire la
+ligne **et** les fichiers du bucket. Le client relit le catalogue au démarrage,
+toutes les 60 s, au retour sur la fenêtre et via le bouton ↻ de la Bibliothèque.
+
 ## 1 ter. Aperçu de l'interface
 
 | Accueil | Bibliothèque |

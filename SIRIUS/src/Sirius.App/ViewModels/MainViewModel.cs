@@ -90,8 +90,32 @@ public sealed class MainViewModel : ObservableObject
         CloseDetailCommand = new RelayCommand(() => Detail.Close());
         AccountCommand = new RelayCommand(() => AccountRequested?.Invoke());
 
+        RefreshCatalogCommand = new AsyncRelayCommand(async () =>
+        {
+            var (ok, _, message) = await _services.RefreshCatalogAsync();
+
+            if (ok)
+                _services.Notifications.Success("Catalogue actualisé", message);
+            else
+                _services.Notifications.Warning("Catalogue en ligne", message);
+        });
+
+        // Le catalogue en ligne est relu toutes les minutes : un jeu publié ou
+        // supprimé dans SIRIUSAdmin apparaît/disparaît sans redémarrer le client.
+        var veille = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(60)
+        };
+
+        veille.Tick += async (_, _) => await _services.RefreshCatalogAsync();
+        veille.Start();
+
         // Une synchronisation du catalogue en ligne rafraîchit l'accueil.
-        _services.Catalog.Changed += (_, _) => Home.Refresh();
+        _services.Catalog.Changed += (_, _) =>
+        {
+            Home.Refresh();
+            Library.Refresh();
+        };
 
         _services.Coordinator.SnapshotsUpdated += (_, snapshots) =>
         {
@@ -230,6 +254,8 @@ public sealed class MainViewModel : ObservableObject
     public ICommand NavigateCommand { get; }
 
     public ICommand AccountCommand { get; }
+
+    public ICommand RefreshCatalogCommand { get; }
     public ICommand ToggleDrawerCommand { get; }
     public ICommand CloseDrawerCommand { get; }
     public ICommand CloseDetailCommand { get; }

@@ -167,6 +167,16 @@ public sealed class LibraryViewModel : ObservableObject
         });
 
         RefreshCommand = new RelayCommand(Refresh);
+
+        RefreshFromServerCommand = new AsyncRelayCommand(async () =>
+        {
+            var (ok, _, message) = await _services.RefreshCatalogAsync();
+
+            if (ok)
+                _services.Notifications.Success("Catalogue actualisé", message);
+            else
+                _services.Notifications.Warning("Catalogue en ligne", message);
+        });
         SetFilterCommand = new RelayCommand(parameter =>
         {
             if (parameter is not string filtre)
@@ -188,6 +198,9 @@ public sealed class LibraryViewModel : ObservableObject
     public ICommand InstallCommand { get; }
     public ICommand ManageCommand { get; }
     public ICommand RefreshCommand { get; }
+
+    /// <summary>Relit le catalogue du serveur (jeux ajoutés ou supprimés ailleurs).</summary>
+    public ICommand RefreshFromServerCommand { get; }
 
     public ICommand CardActionCommand { get; }
 

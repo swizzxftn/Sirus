@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly AppServices _services;
     private readonly MainViewModel _viewModel;
     private bool _detailAnimating;
+    private DateTime _lastCatalogRefresh = DateTime.MinValue;
 
     public MainWindow(AppServices services)
     {
@@ -45,6 +46,17 @@ public partial class MainWindow : Window
         _services.Notifications.Raised += Notifications_Raised;
 
         StateChanged += (_, _) => UpdateWindowChromeState();
+
+        // Retour sur la fenêtre (alt-tab, sortie de veille) : le catalogue est
+        // relu, avec un délai minimal pour ne pas marteler le serveur.
+        Activated += async (_, _) =>
+        {
+            if (DateTime.UtcNow - _lastCatalogRefresh < TimeSpan.FromSeconds(20))
+                return;
+
+            _lastCatalogRefresh = DateTime.UtcNow;
+            await _services.RefreshCatalogAsync();
+        };
         PreviewKeyDown += MainWindow_PreviewKeyDown;
 
         Loaded += (_, _) =>
