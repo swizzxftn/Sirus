@@ -133,7 +133,59 @@ peut aussi changer l'image de l'accueil depuis le panneau Admin du site
 
 Aperçus du site livré : `SIRIUS/docs/apercu/site/`.
 
-## 8. Ce qui reste à faire de votre côté
+## 8. Paiement par carte (SumUp, intégré au site)
+
+Le parcours : **Choisir Plus / Choisir Max** → un récapitulatif de commande
+(plan, compte, date de renouvellement, TVA, total) → un bloc « Paiement par
+carte » → le paiement, puis la confirmation.
+
+Deux fonctionnements, automatiques :
+
+| Situation | Ce qui s'affiche |
+| --- | --- |
+| Clés SumUp absentes | Formulaire de démonstration. Le numéro est vérifié sur place (Luhn), jamais transmis. Rien n'est débité. |
+| `SUMUP_API_KEY` + `SUMUP_MERCHANT_CODE` présents | Le module **SumUp Card Widget** remplace le formulaire : les champs de carte sont ceux de SumUp, dans un cadre sécurisé. Le numéro ne passe jamais par le site. |
+
+### Pour encaisser réellement
+
+1. Créer un compte SumUp Business, puis demander une **clé API** (SumUp →
+   Settings → API keys) et relever le **code marchand** (8 caractères).
+2. Vercel → projet `sirius-admin` → Settings → Environment Variables :
+
+| Variable | Valeur |
+| --- | --- |
+| `SUMUP_API_KEY` | la clé secrète SumUp (`sup_sk_…`) |
+| `SUMUP_MERCHANT_CODE` | le code marchand (`MH…`) |
+| `SITE_URL` | l'URL publique, ex. `https://sirius-admin.vercel.app` |
+| `SUPABASE_URL` | `https://bihdcohcjnzdtfeisfwj.supabase.co` |
+| `SUPABASE_ANON_KEY` | la clé publique `anon` (la même que dans le site) |
+| `SUPABASE_SERVICE_KEY` | la clé `service_role` — **uniquement ici**, jamais dans une page |
+
+3. Redéployer. Le bouton « Payer » ouvre alors le vrai paiement SumUp.
+
+### Ce qui se passe côté serveur
+
+- `api/checkout.js` crée le paiement avec la clé secrète. **Le prix est fixé
+  ici**, côté serveur : impossible de payer 0,01 € un abonnement Max.
+- `api/checkout-status.js` redemande l'état à SumUp (le navigateur n'est jamais
+  cru sur parole). Si le paiement est `PAID`, il appelle la fonction SQL
+  `sirius_activer_abonnement()` avec la clé service : l'abonnement passe à
+  `actif`, au bon niveau, pour 31 jours.
+- Cette fonction SQL n'est exécutable ni par `anon` ni par `authenticated` :
+  un visiteur ne peut pas s'offrir un Max depuis la console du navigateur.
+
+> **Conformité.** Collecter soi-même un numéro de carte oblige à une
+> certification PCI-DSS lourde. C'est pour cela que les champs affichés sont
+> ceux de SumUp : la carte est saisie dans leur cadre, pas dans une page qui
+> enregistrerait les numéros. Ne remplacez jamais ce bloc par des champs
+> « maison » envoyés à Supabase.
+
+### Tester sans argent
+
+Utilisez le formulaire de démonstration avec `4242 4242 4242 4242`, `12/30`,
+`123` : la validation passe et le plan est enregistré comme demandé.
+
+## 9. Ce qui reste à faire de votre côté
 
 - `adminEmail` dans `CONFIG` : c'est l'adresse qui reçoit le rôle administrateur
   par défaut côté affichage ; le rôle réel vient de la table `profils`, donc
