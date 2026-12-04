@@ -688,6 +688,64 @@ notify pgrst, 'reload schema';
 
 
 -- =====================================================================
+--  10. PAIEMENT PAR CARTE — activation automatique après encaissement
+-- =====================================================================
+--  Appelée UNIQUEMENT par la fonction Vercel api/checkout-status.js, avec la
+--  clé service_role, après vérification du paiement auprès de SumUp.
+--  Elle est révoquée pour anon et authenticated : un visiteur ne peut donc
+--  pas s'ouvrir un abonnement depuis la console du navigateur.
+-- =====================================================================
+create or replace function public.sirius_activer_abonnement(
+  p_user  uuid,
+  p_plan  text,
+  p_jours int default 31
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $fonction$
+declare
+  v_niveau int := case lower(coalesce(p_plan, 'basic'))
+                    when 'max'  then 3
+                    when 'plus' then 2
+                    else 1
+                  end;
+begin
+  if p_user is null then
+    raise exception 'compte manquant';
+  end if;
+
+  insert into public.abonnements (user_id, email, statut, niveau, fin)
+  select p_user,
+         u.email,
+         'actif',
+         v_niveau,
+         case when v_niveau > 1
+              then now() + make_interval(days => greatest(coalesce(p_jours, 31), 1))
+              else null
+         end
+    from auth.users u
+   where u.id = p_user
+  on conflict (user_id) do update
+     set statut = 'actif',
+         niveau = excluded.niveau,
+         fin    = excluded.fin,
+         email  = coalesce(excluded.email, public.abonnements.email),
+         maj    = now();
+end;
+$fonction$;
+
+revoke all on function public.sirius_activer_abonnement(uuid, text, int) from public;
+revoke all on function public.sirius_activer_abonnement(uuid, text, int) from anon, authenticated;
+grant execute on function public.sirius_activer_abonnement(uuid, text, int) to service_role;
+
+-- Vérification rapide après un paiement de test :
+--   select a.email, a.statut, a.niveau, a.fin
+--     from public.abonnements a order by a.maj desc limit 5;
+
+
+-- =====================================================================
 --  APRÈS L'EXÉCUTION — gestes uniques
 --
 --  1) Authentication → Providers → Email : activé.
