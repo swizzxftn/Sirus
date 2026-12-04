@@ -236,7 +236,8 @@ public sealed class LibraryViewModel : ObservableObject
             if (entry is not null)
                 utilisés.Add(entry.Id);
 
-            cards.Add(BuildCard(item, entry));
+            var fiche = new CatalogItemViewModel(item, _services.CatalogLinks.Get(item.Id));
+            cards.Add(BuildCard(fiche, entry));
         }
 
         // 2. Les contenus installés qui n'ont plus de fiche en ligne
