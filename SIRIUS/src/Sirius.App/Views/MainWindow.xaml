@@ -471,7 +471,7 @@
                                      Margin="0,0,0,14" />
 
                             <TextBlock Text="ADRESSE E-MAIL" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding SubscriptionEmailText}" IsReadOnly="True"
+                            <TextBox Text="{Binding SubscriptionEmailText, Mode=OneWay}" IsReadOnly="True"
                                      Foreground="{StaticResource TextSecondaryBrush}" />
                         </StackPanel>
 
