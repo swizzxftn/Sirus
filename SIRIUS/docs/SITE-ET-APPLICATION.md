@@ -135,55 +135,69 @@ Aperçus du site livré : `SIRIUS/docs/apercu/site/`.
 
 ## 8. Paiement par carte (SumUp, intégré au site)
 
-Le parcours : **Choisir Plus / Choisir Max** → un récapitulatif de commande
-(plan, compte, date de renouvellement, TVA, total) → un bloc « Paiement par
-carte » → le paiement, puis la confirmation.
+**Tarifs** : Basic 1 €/mois · Plus 3 €/mois · Max 5 €/mois (modifiables dans
+le panneau Admin du site). Le launcher, lui, reste gratuit à télécharger.
 
-Deux fonctionnements, automatiques :
+Le parcours : **Choisir Basic / Plus / Max** → récapitulatif de commande (plan,
+compte, renouvellement, TVA 20 %, total) → paiement → confirmation.
 
-| Situation | Ce qui s'affiche |
-| --- | --- |
-| Clés SumUp absentes | Formulaire de démonstration. Le numéro est vérifié sur place (Luhn), jamais transmis. Rien n'est débité. |
-| `SUMUP_API_KEY` + `SUMUP_MERCHANT_CODE` présents | Le module **SumUp Card Widget** remplace le formulaire : les champs de carte sont ceux de SumUp, dans un cadre sécurisé. Le numéro ne passe jamais par le site. |
+### Trois façons d'encaisser, dans cet ordre de priorité
 
-### Pour encaisser réellement
+| Priorité | Ce qu'il faut | Ce qui s'affiche | Encaissement |
+| --- | --- | --- | --- |
+| 1 | `CONFIG.payment.links` rempli (3 liens SumUp) | La page SumUp est **intégrée dans la page de commande** (cadre) | **Réel**, sans serveur |
+| 2 | `SUMUP_API_KEY` + `SUMUP_MERCHANT_CODE` sur Vercel | Les champs carte du **module SumUp**, dans notre page | **Réel**, automatique |
+| 3 | Rien | Formulaire de démonstration (Luhn, rien n'est envoyé) | Aucun |
 
-1. Créer un compte SumUp Business, puis demander une **clé API** (SumUp →
-   Settings → API keys) et relever le **code marchand** (8 caractères).
-2. Vercel → projet `sirius-admin` → Settings → Environment Variables :
+### Option 1 — sans serveur, dans le HTML seul
+
+1. SumUp → *Payment links* → créer trois liens : 1 €, 3 €, 5 €.
+2. Les coller dans le fichier, tout en bas de `CONFIG` :
+
+```js
+payment: {
+  links: {
+    basic: 'https://pay.sumup.com/b2c/XXXXXXXX',
+    plus:  'https://pay.sumup.com/b2c/YYYYYYYY',
+    max:   'https://pay.sumup.com/b2c/ZZZZZZZZ'
+  }
+}
+```
+
+Le client saisit sa carte dans le cadre SumUp affiché **dans la page**. Vous
+activez ensuite l'abonnement depuis l'admin (ou par SQL).
+
+### Option 2 — automatique (recommandé)
+
+Créer une clé API SumUp (*Settings → API keys*) et relever le code marchand,
+puis Vercel → Settings → Environment Variables :
 
 | Variable | Valeur |
 | --- | --- |
-| `SUMUP_API_KEY` | la clé secrète SumUp (`sup_sk_…`) |
-| `SUMUP_MERCHANT_CODE` | le code marchand (`MH…`) |
-| `SITE_URL` | l'URL publique, ex. `https://sirius-admin.vercel.app` |
+| `SUMUP_API_KEY` | `sup_sk_…` |
+| `SUMUP_MERCHANT_CODE` | `MH…` (8 caractères) |
+| `SITE_URL` | l'adresse publique du site |
 | `SUPABASE_URL` | `https://bihdcohcjnzdtfeisfwj.supabase.co` |
-| `SUPABASE_ANON_KEY` | la clé publique `anon` (la même que dans le site) |
-| `SUPABASE_SERVICE_KEY` | la clé `service_role` — **uniquement ici**, jamais dans une page |
+| `SUPABASE_ANON_KEY` | la clé publique `anon` |
+| `SUPABASE_SERVICE_KEY` | la clé `service_role` — **jamais dans une page** |
 
-3. Redéployer. Le bouton « Payer » ouvre alors le vrai paiement SumUp.
+`api/sumup.js` fait tout : création du paiement (prix fixé côté serveur),
+vérification auprès de SumUp, puis activation de l'abonnement par la fonction
+SQL `sirius_activer_abonnement()`. Après un paiement `PAID`, l'accès s'ouvre
+seul pour 31 jours.
 
-### Ce qui se passe côté serveur
+> **Pourquoi une clé ne peut pas être dans le HTML.** Une clé SumUp permet
+> d'encaisser *et* de rembourser : publiée dans une page, elle est lisible par
+> n'importe qui. C'est la seule raison pour laquelle il reste un fichier côté
+> serveur. Le site, lui, tient bien dans un seul HTML.
 
-- `api/checkout.js` crée le paiement avec la clé secrète. **Le prix est fixé
-  ici**, côté serveur : impossible de payer 0,01 € un abonnement Max.
-- `api/checkout-status.js` redemande l'état à SumUp (le navigateur n'est jamais
-  cru sur parole). Si le paiement est `PAID`, il appelle la fonction SQL
-  `sirius_activer_abonnement()` avec la clé service : l'abonnement passe à
-  `actif`, au bon niveau, pour 31 jours.
-- Cette fonction SQL n'est exécutable ni par `anon` ni par `authenticated` :
-  un visiteur ne peut pas s'offrir un Max depuis la console du navigateur.
-
-> **Conformité.** Collecter soi-même un numéro de carte oblige à une
-> certification PCI-DSS lourde. C'est pour cela que les champs affichés sont
-> ceux de SumUp : la carte est saisie dans leur cadre, pas dans une page qui
-> enregistrerait les numéros. Ne remplacez jamais ce bloc par des champs
-> « maison » envoyés à Supabase.
+> **Conformité.** Les numéros de carte ne doivent pas transiter par un
+> serveur que vous exploitez sans certification PCI-DSS. Dans les deux
+> options ci-dessus, la carte est saisie chez SumUp.
 
 ### Tester sans argent
 
-Utilisez le formulaire de démonstration avec `4242 4242 4242 4242`, `12/30`,
-`123` : la validation passe et le plan est enregistré comme demandé.
+Formulaire de démonstration : `4242 4242 4242 4242`, `12/30`, `123`.
 
 ## 9. Ce qui reste à faire de votre côté
 
