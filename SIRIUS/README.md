@@ -72,6 +72,14 @@ Précisions utiles :
 - le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que la table `catalogue`) — dans ce cas, la clé n'est pas nécessaire ;
 - `size_bytes` est facultatif : il sert à afficher la taille avant le téléchargement.
 
+## 1 bis quater. Site web et mêmes comptes
+
+`site/index.html` (site public) et le client partagent le projet Supabase :
+mêmes comptes, mêmes abonnements. Les vues `profiles` et `subscriptions`
+attendent le site et sont créées par la section 9 de
+`supabase/installation.sql`. Clé `anon public` à coller dans le fichier, jamais
+la `service_role`. Procédure complète : [`docs/SITE-ET-APPLICATION.md`](docs/SITE-ET-APPLICATION.md).
+
 ## 1 bis ter. Ajouter / supprimer des jeux
 
 Procédure complète, diagnostic et délais de relecture côté client :

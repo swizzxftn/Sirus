@@ -368,6 +368,326 @@ select tablename, policyname, roles, cmd
 
 
 -- =====================================================================
+--  9. SITE WEB — mêmes comptes que l'application
+--
+--  Le site (dossier site/) parle à CE projet Supabase avec la clé
+--  « anon », et utilise deux noms de tables : profiles et subscriptions.
+--  On les expose ici comme des vues sur les tables de l'application :
+--
+--      profiles.id            = auth.users.id      (le même compte)
+--      profiles.display_name  = pseudo
+--      profiles.role          = 'user' ou 'admin'
+--      subscriptions.plan     = basic / plus / max  → niveau 1 / 2 / 3
+--      subscriptions.status   = active / inactive   → statut actif / inactif
+--      subscriptions.expires_at                     → fin
+--
+--  Un compte créé sur le site se connecte donc dans l'application, et un
+--  abonnement validé ici ouvre les jeux du palier correspondant.
+-- =====================================================================
+
+-- 9.1 Table réelle des profils (la vue publique porte le nom « profiles »).
+create table if not exists public.profils (
+  id           uuid primary key references auth.users (id) on delete cascade,
+  email        text,
+  display_name text,
+  role         text not null default 'user' check (role in ('user', 'admin')),
+  created_at   timestamptz not null default now()
+);
+
+alter table public.profils add column if not exists email        text;
+alter table public.profils add column if not exists display_name text;
+alter table public.profils add column if not exists role         text not null default 'user';
+alter table public.profils add column if not exists created_at   timestamptz not null default now();
+
+alter table public.profils enable row level security;
+
+-- 9.2 « Suis-je administrateur ? » — fonction sûre, sans récursion RLS.
+create or replace function public.sirius_est_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profils p
+     where p.id = auth.uid()
+       and p.role = 'admin'
+  );
+$$;
+
+revoke all on function public.sirius_est_admin() from public, anon;
+grant execute on function public.sirius_est_admin() to authenticated;
+
+-- 9.3 Politiques : chacun voit son profil, l'administrateur voit tout.
+drop policy if exists "profil lecture" on public.profils;
+create policy "profil lecture"
+  on public.profils for select
+  to authenticated
+  using (id = auth.uid() or public.sirius_est_admin());
+
+drop policy if exists "profil creation" on public.profils;
+create policy "profil creation"
+  on public.profils for insert
+  to authenticated
+  with check (id = auth.uid());
+
+drop policy if exists "profil modification" on public.profils;
+create policy "profil modification"
+  on public.profils for update
+  to authenticated
+  using (id = auth.uid() or public.sirius_est_admin())
+  with check (id = auth.uid() or public.sirius_est_admin());
+
+drop policy if exists "profil suppression" on public.profils;
+create policy "profil suppression"
+  on public.profils for delete
+  to authenticated
+  using (public.sirius_est_admin());
+
+-- 9.4 Garde-fous : le rôle et l'e-mail ne se changent pas soi-même.
+create or replace function public.sirius_profil_garde()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.id <> old.id then
+    raise exception 'L''identifiant du profil est immuable.';
+  end if;
+
+  -- auth.uid() est nul hors session utilisateur (éditeur SQL, clé
+  -- service_role) : c'est le propriétaire du projet, il a tous les droits.
+  if auth.uid() is not null and not public.sirius_est_admin() then
+    if new.role is distinct from old.role then
+      raise exception 'Seul un administrateur peut changer le rôle d''un compte.';
+    end if;
+
+    new.email := old.email;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists sirius_profil_garde on public.profils;
+create trigger sirius_profil_garde
+  before update on public.profils
+  for each row execute function public.sirius_profil_garde();
+
+-- 9.5 Vue « profiles » attendue par le site (droits du visiteur + RLS).
+create or replace view public.profiles
+with (security_invoker = true) as
+select id, email, display_name, role, created_at
+  from public.profils;
+
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, update, delete on public.profils to authenticated;
+
+-- 9.6 Création automatique du profil à l'inscription (site comme application).
+create or replace function public.sirius_nouveau_profil()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profils (id, email, display_name)
+  values (
+    new.id,
+    new.email,
+    coalesce(nullif(new.raw_user_meta_data ->> 'display_name', ''),
+             nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+             'Compte SIRIUS'))
+  on conflict (id) do nothing;
+
+  return new;
+end;
+$$;
+
+-- Recopie de l'e-mail quand il change côté Auth.
+create or replace function public.sirius_profil_maj_email()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.profils set email = new.email where id = new.id;
+  return new;
+end;
+$$;
+
+do $bloc$
+begin
+  drop trigger if exists sirius_profil_creation on auth.users;
+  create trigger sirius_profil_creation
+    after insert on auth.users
+    for each row execute function public.sirius_nouveau_profil();
+
+  -- L'e-mail change côté Auth : on recopie dans le profil.
+  drop trigger if exists sirius_profil_email on auth.users;
+  create trigger sirius_profil_email
+    after update of email on auth.users
+    for each row execute function public.sirius_profil_maj_email();
+exception
+  when insufficient_privilege then
+    raise notice 'Déclencheurs auth.users non créés (droits insuffisants) : les profils existants sont quand même rattrapés par le script.';
+end;
+$bloc$;
+
+-- 9.7 Rattrapage : les comptes créés avant ce script reçoivent leur profil.
+insert into public.profils (id, email, display_name)
+select u.id,
+       u.email,
+       coalesce(nullif(u.raw_user_meta_data ->> 'display_name', ''),
+                nullif(split_part(coalesce(u.email, ''), '@', 1), ''),
+                'Compte SIRIUS')
+  from auth.users u
+on conflict (id) do nothing;
+
+update public.profils p
+   set email = u.email
+  from auth.users u
+ where u.id = p.id
+   and (p.email is null or p.email <> u.email);
+
+-- 9.8 L'administrateur du site peut lire et modifier tous les abonnements.
+drop policy if exists "abonnement lecture admin" on public.abonnements;
+create policy "abonnement lecture admin"
+  on public.abonnements for select
+  to authenticated
+  using (public.sirius_est_admin());
+
+drop policy if exists "abonnement ecriture admin" on public.abonnements;
+create policy "abonnement ecriture admin"
+  on public.abonnements for all
+  to authenticated
+  using (public.sirius_est_admin())
+  with check (public.sirius_est_admin());
+
+-- 9.9 Vue « subscriptions » attendue par le site.
+create or replace view public.subscriptions
+with (security_invoker = true) as
+select user_id,
+       case niveau when 3 then 'max' when 2 then 'plus' else 'basic' end as plan,
+       case when statut = 'actif' then 'active' else 'inactive' end   as status,
+       fin                                                            as expires_at,
+       maj                                                            as updated_at
+  from public.abonnements;
+
+grant select, insert, update, delete on public.subscriptions to authenticated;
+
+-- 9.10 Écriture depuis le site.
+--      L'administrateur peut tout faire. Un client peut enregistrer SA
+--      demande de plan, mais le statut reste « inactif » : seule une
+--      activation par paiement (ou par l'administrateur) ouvre l'accès.
+--      Sans cela, n'importe qui s'offrirait un abonnement Max gratuitement.
+create or replace function public.sirius_abonnement_depuis_site()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_admin  boolean := public.sirius_est_admin();
+  v_cible  uuid    := coalesce(new.user_id, auth.uid());
+  v_niveau int     := case lower(coalesce(new.plan, 'basic'))
+                        when 'max'  then 3
+                        when 'plus' then 2
+                        else 1
+                      end;
+  v_statut text    := case when lower(coalesce(new.status, 'inactive')) = 'active'
+                           then 'actif' else 'inactif'
+                      end;
+begin
+  if v_cible is null then
+    raise exception 'Aucun compte associé à cette demande d''abonnement.';
+  end if;
+
+  if not v_admin and v_cible <> auth.uid() then
+    raise exception 'Vous ne pouvez pas modifier l''abonnement d''un autre compte.';
+  end if;
+
+  if not v_admin and tg_op = 'UPDATE' then
+    -- Un client ne peut pas s'activer lui-même ni changer sa date de fin.
+    -- Il peut en revanche résilier : actif → inactif, jamais l'inverse.
+    v_statut := (select a.statut
+                   from public.abonnements a
+                  where a.user_id = v_cible);
+
+    if v_statut = 'actif' and lower(coalesce(new.status, '')) = 'inactive' then
+      v_statut := 'inactif';
+    end if;
+
+    new.expires_at := (select a.fin
+                         from public.abonnements a
+                        where a.user_id = v_cible);
+  end if;
+
+  insert into public.abonnements as a (user_id, email, statut, niveau, fin, maj)
+  values (v_cible,
+          (select u.email from auth.users u where u.id = v_cible),
+          v_statut,
+          v_niveau,
+          new.expires_at,
+          now())
+  on conflict (user_id) do update
+    set email  = coalesce(excluded.email, a.email),
+        niveau = excluded.niveau,
+        statut = case when v_admin then excluded.statut else v_statut end,
+        fin    = case when v_admin then excluded.fin    else a.fin    end,
+        maj    = now();
+
+  return new;
+end;
+$$;
+
+drop trigger if exists sirius_abonnement_site_insert on public.subscriptions;
+create trigger sirius_abonnement_site_insert
+  instead of insert on public.subscriptions
+  for each row execute function public.sirius_abonnement_depuis_site();
+
+drop trigger if exists sirius_abonnement_site_update on public.subscriptions;
+create trigger sirius_abonnement_site_update
+  instead of update on public.subscriptions
+  for each row execute function public.sirius_abonnement_depuis_site();
+
+-- 9.11 Suppression d'un compte depuis l'administrateur du site.
+create or replace function public.sirius_profile_suppression()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.sirius_est_admin() then
+    raise exception 'Seul un administrateur peut supprimer un compte.';
+  end if;
+
+  delete from public.profils where id = old.id;
+  delete from public.abonnements where user_id = old.id;
+  delete from auth.users where id = old.id;
+
+  return old;
+end;
+$$;
+
+drop trigger if exists sirius_profile_suppression on public.profiles;
+create trigger sirius_profile_suppression
+  instead of delete on public.profiles
+  for each row execute function public.sirius_profile_suppression();
+
+-- 9.12 Pour vous donner le rôle d'administrateur (une fois, adaptez l'e-mail) :
+-- update public.profils
+--    set role = 'admin'
+--  where id = (select id from auth.users where lower(email) = lower('lukapagnoux3@gmail.com'));
+
+notify pgrst, 'reload schema';
+
+
+-- =====================================================================
 --  APRÈS L'EXÉCUTION — gestes uniques
 --
 --  1) Authentication → Providers → Email : activé.

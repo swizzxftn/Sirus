@@ -90,6 +90,20 @@ Version, moteur utilisé, port d'écoute, état du DHT et chemin des données.
 
 ---
 
+## 4 quater. Le site et l'application partagent les mêmes comptes
+
+Le site public ([`SIRIUS/site/index.html`](SIRIUS/site/index.html)) et le client
+utilisent **le même projet Supabase**, donc les mêmes comptes (`auth.users`) :
+un abonnement acheté sur le site ouvre les jeux du palier correspondant dans
+l'application.
+
+- **SQL** : [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql),
+  section **9. SITE WEB** — elle crée les vues `profiles` et `subscriptions`
+  attendues par le site, mappées sur `profils` et `abonnements`.
+- **Clé** : la clé `anon public` se colle dans `CONFIG.supabaseAnonKey`
+  (jamais la `service_role` dans une page web).
+- **Détails, rôles et sécurité** : [`SIRIUS/docs/SITE-ET-APPLICATION.md`](SIRIUS/docs/SITE-ET-APPLICATION.md).
+
 ## 4 bis. Abonnement, niveaux et authentification
 
 **Installation SQL** : un seul fichier, [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql).
