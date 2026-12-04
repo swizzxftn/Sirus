@@ -291,6 +291,10 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
   animation:spin .7s linear infinite;display:inline-block;vertical-align:-3px;margin-right:8px}
 @keyframes spin{to{transform:rotate(360deg)}}
 #sumup-card{min-height:0}
+#base-alerte{position:fixed;left:16px;right:16px;bottom:16px;z-index:2500;max-width:720px;margin:0 auto;
+  background:#161010;border:1px solid #4a2626;border-radius:14px;padding:14px 16px;font-size:12.5px;line-height:1.65;
+  color:#e9d3d3;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+#base-alerte b{color:#fff}
 .pay-frame{width:100%;height:560px;border:1px solid var(--line);border-radius:12px;background:#080808;display:block}
 .pay-frame-note{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:#7d7d7d}
 .pay-frame-note a{color:#fff;text-decoration:underline;text-underline-offset:3px}
@@ -716,7 +720,7 @@ let MODE = 'demo';           // 'demo' | 'supabase'
 let sb = null;               // client Supabase
 let session = null;          // { id, email, name, role }
 let db = null;               // données démo
-let settings = null;
+let settings = defaultSettings();
 
 function defaultSettings(){
   return { discordUrl: CONFIG.discordUrl, downloadUrl: CONFIG.downloadUrl, imageUrl: '', prices: { basic:1, plus:3, max:5 } };
@@ -758,6 +762,14 @@ async function initBackend(){
       if (window.supabase){
         sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey);
         MODE = 'supabase';
+
+        // Si le script SQL n'a jamais été exécuté, on le dit clairement.
+        try {
+          const sonde = await sb.from('subscriptions').select('user_id').limit(1);
+          if (sonde.error && /does not exist|schema cache|find the table/i.test(sonde.error.message || '')){
+            afficherAlerteBase();
+          }
+        } catch(e){}
         const { data } = await sb.auth.getSession();
         if (data && data.session) await refreshSupabaseSession(data.session.user);
         sb.auth.onAuthStateChange((_e, sess) => { if (sess) refreshSupabaseSession(sess.user).then(renderAll); else { session = null; renderAll(); } });
@@ -908,7 +920,7 @@ function renderFeatures(){
 }
 function planPrice(id){
   const p = PLAN_MAP[id];
-  const tarif = settings.prices && settings.prices[id];
+  const tarif = settings && settings.prices ? settings.prices[id] : undefined;
   return typeof tarif === 'number' && tarif >= 0 ? tarif : p.price;
 }
 async function renderPricing(){
@@ -927,13 +939,16 @@ async function renderPricing(){
       btn + '</div>';
   }).join('');
 }
-function renderDownload(){
-  // Visuel : celui du dossier assets/, remplaçable depuis l'admin.
-  const img = settings.imageUrl || CONFIG.shotUrl;
+/* Les visuels d'abord : rien ne doit pouvoir empêcher leur affichage. */
+function renderDecor(){
+  const img = (settings && settings.imageUrl) || CONFIG.shotUrl;
   if ($('#hero-img')) $('#hero-img').src = img;
-  if ($('#dl-img')) $('#dl-img').src = CONFIG.gallery[1].src;
+  const seconde = CONFIG.gallery[1] && CONFIG.gallery[1].src;
+  if ($('#dl-img') && seconde) $('#dl-img').src = seconde;
+}
+function renderDownload(){
 
-  const dl = settings.downloadUrl || CONFIG.downloadUrl;
+  const dl = (settings && settings.downloadUrl) || CONFIG.downloadUrl;
   $('#dl-meta').innerHTML =
     '<div class="dl-meta-row"><span class="k">Version</span><span class="v mono">v' + CONFIG.version + ' · build ' + CONFIG.build + '</span></div>' +
     '<div class="dl-meta-row"><span class="k">Plateforme</span><span class="v">Windows 10 / 11 · 64 bits</span></div>' +
@@ -948,7 +963,9 @@ function renderDownload(){
   const lbl = $('#dl-exe-label');
   if (lbl) lbl.textContent = 'Sirius.exe seul (' + CONFIG.downloadExeSize + ')';
 
-  $('#cta-discord').href = settings.discordUrl; $('#footer-discord').href = settings.discordUrl;
+  const discord = (settings && settings.discordUrl) || CONFIG.discordUrl;
+  if ($('#cta-discord')) $('#cta-discord').href = discord;
+  if ($('#footer-discord')) $('#footer-discord').href = discord;
 }
 
 /* Galerie « écran par écran » */
@@ -1020,6 +1037,13 @@ async function renderAccount(){
    -------------------------------------------------------------------------- */
 let adminTab = 'overview';
 let adminQuery = '';
+function prixReglage(){
+  const base = defaultSettings().prices;
+  const vif = (settings && settings.prices) || {};
+  return { basic: vif.basic != null ? vif.basic : base.basic,
+           plus:  vif.plus  != null ? vif.plus  : base.plus,
+           max:   vif.max   != null ? vif.max   : base.max };
+}
 async function renderAdmin(){
   const root = $('#admin-root');
   if (!session || session.role !== 'admin'){
@@ -1090,9 +1114,9 @@ async function renderAdmin(){
         '<div class="set-row"><div class="set-info"><div class="set-label">Lien Discord</div><div class="set-desc">Bouton « Rejoindre le Discord ».</div></div><div class="set-control"><input class="input" id="set-discord" value="' + esc(settings.discordUrl) + '"></div></div>' +
         '<div class="set-row"><div class="set-info"><div class="set-label">Lien de téléchargement</div><div class="set-desc">Installateur Windows (.exe) ou URL.</div></div><div class="set-control"><input class="input" id="set-download" value="' + esc(settings.downloadUrl) + '"></div></div>' +
         '<div class="set-row"><div class="set-info"><div class="set-label">Visuel du launcher</div><div class="set-desc">URL de l’image (vide = visuel par défaut).</div></div><div class="set-control"><input class="input" id="set-image" value="' + esc(settings.imageUrl) + '" placeholder="https://…/launcher.png"></div></div>' +
-        '<div class="set-row"><div class="set-info"><div class="set-label">Prix Basic (€/mois)</div><div class="set-desc">Tarif du plan Basic.</div></div><div class="set-control"><input class="input" id="set-basic" type="number" step="0.01" value="' + settings.prices.basic + '"></div></div>' +
-        '<div class="set-row"><div class="set-info"><div class="set-label">Prix Plus (€/mois)</div><div class="set-desc">Tarif du plan Plus.</div></div><div class="set-control"><input class="input" id="set-plus" type="number" step="0.01" value="' + settings.prices.plus + '"></div></div>' +
-        '<div class="set-row"><div class="set-info"><div class="set-label">Prix Max (€/mois)</div><div class="set-desc">Tarif du plan Max.</div></div><div class="set-control"><input class="input" id="set-max" type="number" step="0.01" value="' + settings.prices.max + '"></div></div>' +
+        '<div class="set-row"><div class="set-info"><div class="set-label">Prix Basic (€/mois)</div><div class="set-desc">Tarif du plan Basic.</div></div><div class="set-control"><input class="input" id="set-basic" type="number" step="0.01" value="' + prixReglage().basic + '"></div></div>' +
+        '<div class="set-row"><div class="set-info"><div class="set-label">Prix Plus (€/mois)</div><div class="set-desc">Tarif du plan Plus.</div></div><div class="set-control"><input class="input" id="set-plus" type="number" step="0.01" value="' + prixReglage().plus + '"></div></div>' +
+        '<div class="set-row"><div class="set-info"><div class="set-label">Prix Max (€/mois)</div><div class="set-desc">Tarif du plan Max.</div></div><div class="set-control"><input class="input" id="set-max" type="number" step="0.01" value="' + prixReglage().max + '"></div></div>' +
         '<div class="modal-actions"><button class="btn" data-action="admin-save-settings">' + IC.check + ' Enregistrer</button></div>' +
       '</div>' +
       '<div class="panel"><div class="panel-title">Backend</div><div class="panel-desc">État de la connexion.</div>' +
@@ -1122,6 +1146,20 @@ function go(page){
   if (page === 'admin') renderAdmin();
   initReveals();
   try { history.replaceState(null,'','#'+page); } catch(e){}
+}
+
+/* Bandeau d'alerte : base Supabase non initialisée. */
+function afficherAlerteBase(){
+  if (document.getElementById('base-alerte')) return;
+
+  const box = document.createElement('div');
+  box.id = 'base-alerte';
+  box.innerHTML =
+    '<b>Base non initialisée.</b> Les comptes et les abonnements ne peuvent pas fonctionner : ' +
+    'ouvrez Supabase → SQL Editor, collez le fichier ' +
+    '<span class="mono">SIRIUS/supabase/installation.sql</span> et cliquez sur Run, puis rechargez cette page.';
+
+  document.body.appendChild(box);
 }
 
 /* --------------------------------------------------------------------------
@@ -1436,7 +1474,29 @@ function renderNav(){
     nu.innerHTML = '<button class="btn sm" data-action="nav" data-page="compte">' + IC.user + ' Se connecter</button>';
   }
 }
-function renderAll(){ renderNav(); renderFeatures(); renderGallery(); renderDownload(); renderPricing(); renderAccount(); renderAdmin(); }
+function renderAll(){
+  const etapes = [
+    ['visuels', renderDecor],
+    ['menu', renderNav],
+    ['atouts', renderFeatures],
+    ['galerie', renderGallery],
+    ['téléchargement', renderDownload],
+    ['tarifs', renderPricing],
+    ['compte', renderAccount],
+    ['administration', renderAdmin]
+  ];
+
+  for (const [nom, etape] of etapes){
+    try {
+      const suite = etape();
+      if (suite && typeof suite.catch === 'function'){
+        suite.catch(err => console.warn('Partie « ' + nom + ' » non affichée :', err));
+      }
+    } catch(err){
+      console.warn('Partie « ' + nom + ' » non affichée :', err);
+    }
+  }
+}
 
 /* --------------------------------------------------------------------------
    10. ÉVÉNEMENTS
@@ -1484,6 +1544,8 @@ document.addEventListener('click', async e => {
   if (a === 'admin-role'){ const users = await Backend.listUsers(); const u = users.find(x=>x.id===el.dataset.id); const nr = u.role==='admin'?'user':'admin'; await Backend.adminUpdate(u.id,{role:nr}); toast('Rôle : ' + nr + '.','shield'); renderAdmin(); return; }
   if (a === 'admin-delete'){ const id = el.dataset.id; openConfirm('Supprimer ce compte ?','Cette action est irréversible.','Supprimer', async () => { await Backend.adminDelete(id); toast('Compte supprimé.','trash'); renderAdmin(); }); return; }
   if (a === 'admin-save-settings'){
+    if (!settings) settings = defaultSettings();
+    if (!settings.prices) settings.prices = defaultSettings().prices;
     settings.discordUrl = $('#set-discord').value.trim() || CONFIG.discordUrl;
     settings.downloadUrl = $('#set-download').value.trim() || CONFIG.downloadUrl;
     settings.imageUrl = $('#set-image').value.trim();
@@ -1500,7 +1562,7 @@ document.addEventListener('change', async e => {
 });
 $('#dl-btn').addEventListener('click', () => {
   // Le fichier vient de la dernière release GitHub : le lien ne change jamais.
-  const url = settings.downloadUrl || CONFIG.downloadUrl;
+  const url = (settings && settings.downloadUrl) || CONFIG.downloadUrl;
   window.open(url, '_blank', 'noopener');
   toast('Téléchargement de SIRUS lancé depuis GitHub.','down');
 });
