@@ -9,8 +9,7 @@ fichiers qui comptent, les liens directs, et les gestes à faire de votre côté
 | --- | --- | --- |
 | `index.html` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/site/index.html` | **Le site complet, en un seul fichier** : 436 Ko, les 4 captures du launcher sont dedans (base64). Double-clic → il s'ouvre. Aucun autre fichier nécessaire. |
 | `installation.sql` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/supabase/installation.sql` | Tout le backend Supabase : tables, sécurité, profils, abonnements, catalogue, paiement. |
-| `checkout.js` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/site/api/checkout.js` | Crée le paiement SumUp (clé secrète, prix fixé côté serveur). |
-| `checkout-status.js` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/site/api/checkout-status.js` | Vérifie le paiement auprès de SumUp, puis active l'abonnement. |
+| `sumup.js` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/site/api/sumup.js` | Paiement SumUp : création, vérification, activation de l'abonnement. Un seul fichier. |
 | `SITE-ET-APPLICATION.md` | `https://github.com/swizzxftn/SiriuS/blob/main/SIRIUS/docs/SITE-ET-APPLICATION.md` | Le mode d'emploi détaillé. |
 
 ## 2. Le SQL (une seule fois)
@@ -32,7 +31,12 @@ Elle se colle dans le site, ligne `supabaseAnonKey`, dans `CONFIG`.
 Sans elle : mode démonstration (comptes stockés dans le navigateur).
 C'est la **seule** clé qui a le droit d'être dans une page web.
 
-## 4. Le paiement par carte
+## 4. Les tarifs
+
+Basic **1 €/mois** · Plus **3 €/mois** · Max **5 €/mois** (modifiables dans
+l'admin du site). Le launcher reste gratuit au téléchargement.
+
+## 4 bis. Le paiement par carte
 
 Le site affiche : récapitulatif de commande (plan, compte, renouvellement,
 TVA 20 %, total) puis le bloc carte.
