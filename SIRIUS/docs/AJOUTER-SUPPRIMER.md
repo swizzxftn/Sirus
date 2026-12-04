@@ -6,12 +6,17 @@ passe donc par `SiriusAdmin.exe` (l'atelier), jamais par le client.
 
 ## 0. Le SQL à exécuter (une seule fois)
 
-Supabase → **SQL Editor** → *New query* → coller le contenu de
-[`supabase/catalogue-seul.sql`](../supabase/catalogue-seul.sql) → **Run**.
-Ce script crée la table `public.catalogue`, le bucket public `sirius`, la
-lecture publique du catalogue et du bucket. Il est idempotent : le relancer ne
-casse rien. Pour installer aussi les comptes, abonnements et liens de paiement,
-utilisez `supabase/installation.sql`.
+Supabase → **SQL Editor** → *New query* → coller → **Run**. Deux fichiers au
+choix, tous deux idempotents (les relancer ne casse rien) :
+
+| Fichier | Contenu |
+| --- | --- |
+| [`supabase/installation.sql`](../supabase/installation.sql) | **tout** : catalogue, stockage, abonnements, liens de paiement, réglages, fonctions d'administration, vérifications |
+| [`supabase/catalogue-seul.sql`](../supabase/catalogue-seul.sql) | le minimum : table `catalogue` + bucket `sirius` + lecture publique |
+
+Après exécution, l'éditeur affiche trois tableaux : le bucket `sirius`
+(`public = true`), les trois tables avec `rowsecurity = true`, et la liste des
+politiques (lecture seule, aucune écriture publique).
 
 ## 1. Brancher l'atelier (une seule fois)
 
@@ -86,6 +91,25 @@ pas touchées (la fiche n'existe plus, donc elles ne sont plus proposées).
 
 Une fiche ajoutée apparaît donc dans les secondes qui suivent sa publication,
 sans redémarrer le client. Une fiche supprimée disparaît de la même façon.
+
+## 5 bis. Ce qui a été vérifié
+
+Le script `installation.sql` a été **exécuté pour de vrai** sur un PostgreSQL
+16.2, avec des schémas `auth` et `storage` de test :
+
+- exécution complète, puis **ré-exécution sans erreur** (idempotence) ;
+- inscription d'un compte → ligne `abonnements` créée par le déclencheur ;
+- `sirius_publier_fiche` : création, puis mise à jour partielle qui **conserve**
+  le visuel déjà publié, refus d'un `niveau` hors 1–3 et d'un `id` vide ;
+- `sirius_supprimer_fiche` : ligne supprimée **et** fichiers du dossier
+  `<id>/` retirés, les autres dossiers intacts ;
+- rôle `anon` : lecture du catalogue autorisée, écriture refusée, lecture des
+  abonnements refusée, écriture du stockage refusée, appels aux fonctions
+  d'administration refusés.
+
+Non vérifié ici : le comportement propre à Supabase (PostgREST, politiques sur
+`storage.objects`, envoi réel de fichiers), qui ne peut être testé que sur
+votre projet.
 
 ## 6. Ce qui n'est pas géré (à savoir)
 

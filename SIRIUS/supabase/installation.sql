@@ -1,36 +1,36 @@
 -- =====================================================================
---  SIRIUS — installation complète de la base (le seul script à exécuter)
+--  SIRIUS — installation complète de la base
+--  LE SEUL script à exécuter. Idempotent : le relancer ne détruit rien.
 --
 --  OÙ    : Supabase → SQL Editor → New query → coller tout → Run.
---  SÛRETÉ: idempotent. Le relancer ne détruit aucune donnée et ne casse
---          aucune politique existante.
---  PORTÉE: catalogue, stockage, comptes, abonnements, liens de paiement.
---
---  Les comptes ne sont pas créés ici : ils vivent dans auth.users, géré
---  par Supabase Auth (page « Créer un compte » de l'application).
+--  QUOI  : 1 catalogue · 2 stockage · 3 abonnements · 4 liens de paiement
+--          5 réglages · 6 rechargement de l'API · 7 fonctions d'admin
+--          8 vérifications
+--  APRÈS : coller la clé service_role dans SIRIUSAdmin.exe (Project
+--          Settings → API), puis « Tester la connexion ».
 -- =====================================================================
 
 
 -- =====================================================================
---  1. CATALOGUE — une ligne par jeu
+--  1. CATALOGUE — une ligne par jeu ; c'est la seule source du client
 -- =====================================================================
 create table if not exists public.catalogue (
   id              text primary key,
   title           text not null,
   category        text,
   description     text,
-  cover_url       text,           -- visuel (bucket « sirius »)
-  torrent_url     text,           -- fichier .torrent
-  file_url        text,           -- ou téléchargement direct HTTPS
+  cover_url       text,                  -- visuel public (bucket « sirius »)
+  torrent_url     text,                  -- fichier .torrent public
+  file_url        text,                  -- ou téléchargement direct HTTPS
   size_bytes      bigint,
   file_size_bytes bigint,
-  featured        boolean default false,
-  niveau          int default 1,  -- 1 petits jeux, 2 + moyens, 3 tous
-  position        int default 0,
+  featured        boolean default false, -- bannière « À la une »
+  niveau          int default 1,         -- 1 petits jeux, 2 moyens, 3 tous
+  position        int default 0,         -- ordre d'affichage
   created_at      timestamptz default now()
 );
 
--- Colonnes ajoutées par les versions suivantes (table déjà existante).
+-- Colonnes manquantes sur une table créée par une version antérieure.
 alter table public.catalogue add column if not exists category        text;
 alter table public.catalogue add column if not exists description     text;
 alter table public.catalogue add column if not exists cover_url       text;
@@ -46,8 +46,8 @@ alter table public.catalogue add column if not exists created_at      timestampt
 create index if not exists catalogue_position_idx on public.catalogue (position, created_at desc);
 create index if not exists catalogue_niveau_idx   on public.catalogue (niveau);
 
--- Lecture publique : le client lit le catalogue avant connexion (rôle anon)
--- comme après connexion (rôle authenticated). Les deux doivent passer.
+-- Lecture publique : le client lit le catalogue avant connexion (anon)
+-- comme après connexion (authenticated).
 alter table public.catalogue enable row level security;
 
 drop policy if exists "catalogue lecture publique" on public.catalogue;
@@ -75,7 +75,7 @@ create policy "sirius lecture publique"
 
 
 -- =====================================================================
---  3. ABONNEMENTS — une ligne par compte
+--  3. ABONNEMENTS — un compte = une ligne
 -- =====================================================================
 create table if not exists public.abonnements (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -96,9 +96,9 @@ create index if not exists abonnements_email_idx on public.abonnements (lower(em
 
 alter table public.abonnements enable row level security;
 
--- Chaque compte ne lit que sa propre ligne.
--- Aucune politique d'écriture : seul le propriétaire du projet (SQL Editor,
--- tableau de bord ou clé service_role) peut activer ou prolonger un accès.
+-- Chaque compte ne lit que sa propre ligne. Aucune politique d'écriture :
+-- seul le propriétaire du projet (SQL Editor ou clé service_role) peut
+-- activer, prolonger ou couper un accès.
 drop policy if exists "abonnement lecture proprietaire" on public.abonnements;
 create policy "abonnement lecture proprietaire"
   on public.abonnements for select
@@ -113,7 +113,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $$
+as $fonction$
 begin
   insert into public.abonnements (user_id, email, statut, niveau)
   values (new.id, new.email, 'inactif', 1)
@@ -121,23 +121,32 @@ begin
 
   return new;
 end;
-$$;
+$fonction$;
 
-drop trigger if exists sirius_abonnement_creation on auth.users;
-create trigger sirius_abonnement_creation
-  after insert on auth.users
-  for each row execute function public.sirius_nouvel_abonne();
+-- Le déclencheur, lui, vit dans le schéma auth : si le rôle courant n'y a
+-- pas accès, on le signale sans interrompre le reste du script.
+do $bloc$
+begin
+  drop trigger if exists sirius_abonnement_creation on auth.users;
+  create trigger sirius_abonnement_creation
+    after insert on auth.users
+    for each row execute function public.sirius_nouvel_abonne();
+exception
+  when insufficient_privilege then
+    raise notice 'Déclencheur auth.users non créé (droits insuffisants) : les comptes existants restent rattrapés par le script.';
+end;
+$bloc$;
 
 -- Date de modification tenue à jour automatiquement.
 create or replace function public.sirius_abonnement_maj()
 returns trigger
 language plpgsql
-as $$
+as $fonction$
 begin
   new.maj := now();
   return new;
 end;
-$$;
+$fonction$;
 
 drop trigger if exists sirius_abonnement_maj on public.abonnements;
 create trigger sirius_abonnement_maj
@@ -150,7 +159,7 @@ select u.id, u.email, 'inactif', 1
   from auth.users u
 on conflict (user_id) do nothing;
 
--- Remise à niveau des valeurs aberrantes (niveau hors 1–3, statut vide).
+-- Remise à niveau des valeurs aberrantes.
 update public.abonnements
    set niveau = 1
  where niveau is null or niveau < 1 or niveau > 3;
@@ -188,144 +197,44 @@ grant select on public.liens_paiement to anon, authenticated;
 
 
 -- =====================================================================
---  5. RECHARGE DU CACHE DE L'API
---     Sans cette ligne, PostgREST répond « PGRST204 : column not found »
+--  5. RÉGLAGES — l'URL publique du projet, utilisée par les fonctions
+--     du point 7 pour construire les liens des visuels et des .torrent.
+--     Si votre référence de projet est différente, corrigez la ligne
+--     « update » ci-dessous (une seule fois).
+-- =====================================================================
+create table if not exists public.sirius_reglages (
+  id       int primary key default 1 check (id = 1),
+  base_url text not null default 'https://bihdcohcjnzdtfeisfwj.supabase.co'
+);
+
+insert into public.sirius_reglages (id) values (1) on conflict (id) do nothing;
+
+alter table public.sirius_reglages enable row level security;
+
+-- Exemple : update public.sirius_reglages set base_url = 'https://<votre-ref>.supabase.co' where id = 1;
+
+
+-- =====================================================================
+--  6. RECHARGE DU CACHE DE L'API
+--     Sans cela, PostgREST peut répondre « PGRST204 : column not found »
 --     alors que la colonne existe.
 -- =====================================================================
 notify pgrst, 'reload schema';
 
 
 -- =====================================================================
---  6. DROITS D'ÉCRITURE
+--  7. ADMINISTRATION DEPUIS LE SERVEUR (voie de secours)
 --
---  SIRIUSAdmin.exe écrit avec la clé « service_role » du projet, saisie
---  dans l'atelier et jamais enregistrée sur le disque. Cette clé contourne
---  volontairement les RLS : aucun rôle public ne doit donc pouvoir écrire
---  le catalogue ni le stockage. On retire les policies d'écriture qui
---  auraient pu être créées par une version antérieure du script.
--- =====================================================================
-drop policy if exists "catalogue ecriture anon"  on public.catalogue;
-drop policy if exists "catalogue ecriture admin" on public.catalogue;
-drop policy if exists "catalogue ecriture"       on public.catalogue;
-drop policy if exists "sirius ecriture anon"     on storage.objects;
-drop policy if exists "sirius ecriture admin"    on storage.objects;
-drop policy if exists "sirius ecriture"          on storage.objects;
-
-notify pgrst, 'reload schema';
-
--- =====================================================================
---  APRÈS L'EXÉCUTION — trois gestes, une fois
---
---  1) Authentication → Providers → Email : activé.
---  2) Authentication → Providers → Email → « Confirm email » : désactivé
---     pour tester sans attendre un e-mail (Supabase limite l'envoi direct).
---  3) Collez vos trois liens SumUp (bloc a ci-dessous).
---  4) Récupérez la clé « service_role » (Project Settings → API) : elle
---     se colle dans SIRIUSAdmin.exe pour publier le catalogue.
--- =====================================================================
---
--- a) LIENS DE PAIEMENT — remplacez les URL par celles de SumUp :
--- insert into public.liens_paiement (niveau, url, libelle) values
---   (1, 'https://pay.sumup.com/b2c/XXXXXXXX', 'Niveau 1 — petits jeux'),
---   (2, 'https://pay.sumup.com/b2c/YYYYYYYY', 'Niveau 2 — petits et moyens jeux'),
---   (3, 'https://pay.sumup.com/b2c/ZZZZZZZZ', 'Niveau 3 — tous les jeux')
--- on conflict (niveau) do update
---   set url = excluded.url, libelle = excluded.libelle;
---
--- b) ACTIVER UN ABONNEMENT APRÈS PAIEMENT :
--- update public.abonnements
---    set statut = 'actif',
---        niveau = 3,                              -- niveau acheté
---        fin    = now() + interval '30 days'      -- date de fin
---  where lower(email) = lower('client@exemple.fr');
---
--- c) PROLONGER SANS ÉCRASER LA DATE EXISTANTE :
--- update public.abonnements
---    set statut = 'actif',
---        fin = greatest(coalesce(fin, now()), now()) + interval '30 days'
---  where lower(email) = lower('client@exemple.fr');
---
--- d) COUPER UN ACCÈS :
--- update public.abonnements
---    set statut = 'inactif'
---  where lower(email) = lower('client@exemple.fr');
---
--- e) VOIR TOUS LES COMPTES ET LEUR ÉTAT :
--- select a.email, a.statut, a.niveau, a.fin, a.maj, u.created_at as inscrit_le
---   from public.abonnements a
---   join auth.users u on u.id = a.user_id
---  order by u.created_at desc;
---
--- f) VÉRIFIER QUE LA SÉCURITÉ EST EN PLACE (RLS = true partout) :
--- select tablename, rowsecurity
---   from pg_tables
---  where schemaname = 'public'
---    and tablename in ('catalogue', 'abonnements', 'liens_paiement');
---
--- g) VÉRIFIER LES POLITIQUES :
--- select tablename, policyname, roles, cmd
---   from pg_policies
---  where schemaname = 'public'
---  order by tablename, policyname;
---
--- h) ÉCRITURE DU CATALOGUE AVEC LA CLÉ PUBLIQUE « anon » — à n'activer que
---    si vous acceptez que n'importe qui modifie le catalogue. L'administration
---    normale passe par la section 7 (fonctions réservées à l'éditeur SQL) :
---    rien à décommenter pour elle.
---
--- drop policy if exists "catalogue ecriture anon" on public.catalogue;
--- create policy "catalogue ecriture anon"
---   on public.catalogue for all
---   to anon
---   using (true) with check (true);
---
--- drop policy if exists "sirius ecriture anon" on storage.objects;
--- create policy "sirius ecriture anon"
---   on storage.objects for all
---   to anon
---   using (bucket_id = 'sirius')
---   with check (bucket_id = 'sirius');
---
--- i) EXEMPLE DE FICHE — équivalent manuel de la section 7 :
--- insert into public.catalogue
---   (id, title, category, description, cover_url, torrent_url, featured, niveau, position)
--- values (
---   'exemple-1',
---   'Titre de la fiche',
---   'Jeu vidéo',
---   'Description affichée dans la fiche.',
---   'https://bihdcohcjnzdtfeisfwj.supabase.co/storage/v1/object/public/sirius/exemple-1/cover.jpg',
---   'https://bihdcohcjnzdtfeisfwj.supabase.co/storage/v1/object/public/sirius/exemple-1/source.torrent',
---   true,
---   1,
---   1
--- )
--- on conflict (id) do update
---   set title = excluded.title, niveau = excluded.niveau;
---
--- j) ADMINISTRER LE CATALOGUE : avec SIRIUSAdmin.exe (clé service_role),
---    ou en SQL avec la section 7 ci-dessous.
-
-
--- =====================================================================
---  7. ADMINISTRATION DEPUIS LE SERVEUR (Supabase)
---
---  Voie de secours, utile sans poste Windows : les deux fonctions
---  ci-dessous publient et suppriment une fiche directement dans
---  l'éditeur SQL de Supabase, exactement comme le fait SIRIUSAdmin.exe.
---  Elles calculent l'URL publique du visuel, du .torrent et du fichier
---  direct, et purgent le stockage à la suppression.
---
---  Les fonctions sont « security definer » et retirées des rôles anon /
---  authenticated : seul le propriétaire du projet (vous, dans l'éditeur
---  SQL) peut les appeler.
+--  Utile sans poste Windows : ces deux fonctions publient et suppriment
+--  une fiche depuis l'éditeur SQL, exactement comme SIRIUSAdmin.exe.
+--  Elles sont « security definer » et retirées des rôles anon /
+--  authenticated : seul le propriétaire du projet peut les appeler.
 -- =====================================================================
 
 -- a) Publier ou mettre à jour une fiche.
---    p_dossier : nom du dossier dans le bucket « sirius » (par défaut l'id).
---    Les fichiers attendus dans ce dossier : cover.jpg/png, source.torrent,
---    fichier.xxx. Les arguments visuel / torrent / fichier permettent aussi
---    de coller une URL complète si les fichiers sont ailleurs.
+--    p_dossier : dossier du bucket « sirius » (par défaut l'id).
+--    Fichiers attendus : cover.jpg/png, source.torrent, fichier.xxx.
+--    p_visuel / p_torrent / p_fichier acceptent aussi une URL complète.
 create or replace function public.sirius_publier_fiche(
   p_id           text,
   p_titre        text,
@@ -345,15 +254,22 @@ security definer
 set search_path = public, storage
 as $$
 declare
-  v_base    text := 'https://bihdcohcjnzdtfeisfwj.supabase.co/storage/v1/object/public/sirius/';
-  v_dossier text := coalesce(nullif(p_dossier, ''), p_id);
+  v_base    text := rtrim(coalesce(
+                     (select r.base_url from public.sirius_reglages r where r.id = 1),
+                     'https://bihdcohcjnzdtfeisfwj.supabase.co'), '/')
+                   || '/storage/v1/object/public/sirius/';
+  v_dossier text := coalesce(nullif(p_dossier, ''), nullif(p_id, ''));
   v_visuel  text;
   v_torrent text;
   v_fichier text;
   v_fiche   public.catalogue;
 begin
-  if coalesce(trim(p_id), '') = '' or coalesce(trim(p_titre), '') = '' then
+  if coalesce(btrim(p_id), '') = '' or coalesce(btrim(p_titre), '') = '' then
     raise exception 'id et titre sont obligatoires';
+  end if;
+
+  if coalesce(p_niveau, 1) not between 1 and 3 then
+    raise exception 'niveau doit valoir 1, 2 ou 3';
   end if;
 
   -- URL laissée telle quelle si elle commence par http, sinon construite.
@@ -371,9 +287,9 @@ begin
     (id, title, category, description, cover_url, torrent_url, file_url,
      file_size_bytes, featured, niveau, position)
   values
-    (p_id, p_titre, coalesce(p_categorie, 'Jeu vidéo'), coalesce(p_description, ''),
-     v_visuel, v_torrent, v_fichier, p_taille, coalesce(p_a_la_une, false),
-     coalesce(p_niveau, 1), coalesce(p_position, 1))
+    (p_id, btrim(p_titre), coalesce(nullif(btrim(p_categorie), ''), 'Jeu vidéo'),
+     coalesce(p_description, ''), v_visuel, v_torrent, v_fichier, p_taille,
+     coalesce(p_a_la_une, false), coalesce(p_niveau, 1), coalesce(p_position, 1))
   on conflict (id) do update
     set title           = excluded.title,
         category        = coalesce(excluded.category, c.category),
@@ -388,10 +304,10 @@ begin
   returning * into v_fiche;
 
   return v_fiche;
-end $$;
+end;
+$$;
 
--- b) Supprimer une fiche ET ses fichiers : la prochaine ouverture du
---    client ne l'affiche plus (le client relit le catalogue au démarrage).
+-- b) Supprimer une fiche ET ses fichiers : le client ne la voit plus.
 create or replace function public.sirius_supprimer_fiche(p_id text)
 returns integer
 language plpgsql
@@ -409,50 +325,104 @@ begin
      and (name = p_id or name like p_id || '/%');
 
   return v_supprimees;
-end $$;
+end;
+$$;
 
--- c) Retirer les fonctions des rôles publics : elles restent réservées à
---    l'éditeur SQL (rôle postgres).
+-- c) Retirer les fonctions des rôles publics : éditeur SQL uniquement.
 revoke all on function public.sirius_publier_fiche(
   text, text, text, text, int, int, boolean, text, text, text, text, bigint
 ) from public, anon, authenticated;
 
 revoke all on function public.sirius_supprimer_fiche(text) from public, anon, authenticated;
 
--- ---------------------------------------------------------------------
--- MODE D'EMPLOI (les exemples sont commentés : décommentez et adaptez)
--- ---------------------------------------------------------------------
+-- d) Sécurité : aucune politique d'écriture publique sur les données.
+drop policy if exists "catalogue ecriture anon"  on public.catalogue;
+drop policy if exists "catalogue ecriture admin" on public.catalogue;
+drop policy if exists "catalogue ecriture"       on public.catalogue;
+drop policy if exists "sirius ecriture anon"     on storage.objects;
+drop policy if exists "sirius ecriture admin"    on storage.objects;
+drop policy if exists "sirius ecriture"          on storage.objects;
+
+notify pgrst, 'reload schema';
+
+
+-- =====================================================================
+--  8. VÉRIFICATIONS — trois tableaux à lire après exécution
+-- =====================================================================
+
+-- a) Le stockage : une ligne, public = true.
+select id, public from storage.buckets where id = 'sirius';
+
+-- b) Les trois tables, avec RLS activé (rowsecurity = true partout).
+select tablename, rowsecurity
+  from pg_tables
+ where schemaname = 'public'
+   and tablename in ('catalogue', 'abonnements', 'liens_paiement')
+ order by tablename;
+
+-- c) Les politiques en place : lecture seule, pas d'écriture publique.
+select tablename, policyname, roles, cmd
+  from pg_policies
+ where schemaname = 'public'
+ order by tablename, policyname;
+
+
+-- =====================================================================
+--  APRÈS L'EXÉCUTION — gestes uniques
 --
--- 1) Déposez les fichiers du jeu dans Storage → sirius → <id-du-jeu>/
---      cover.jpg        (visuel, 600 × 900 conseillé)
---      source.torrent   (fichier BitTorrent)
---      fichier.xxx      (facultatif : téléchargement direct)
+--  1) Authentication → Providers → Email : activé.
+--  2) Authentication → Providers → Email → « Confirm e-mail » : désactivé
+--     pour tester sans attendre un e-mail.
+--  3) Liens SumUp, si vous vendez des accès :
+--     insert into public.liens_paiement (niveau, url, libelle) values
+--       (1, 'https://pay.sumup.com/b2c/XXXXXXXX', 'Niveau 1 — petits jeux'),
+--       (2, 'https://pay.sumup.com/b2c/YYYYYYYY', 'Niveau 2 — petits et moyens jeux'),
+--       (3, 'https://pay.sumup.com/b2c/ZZZZZZZZ', 'Niveau 3 — tous les jeux')
+--     on conflict (niveau) do update
+--       set url = excluded.url, libelle = excluded.libelle;
+--  4) Project Settings → API : copier la clé « service_role » et la coller
+--     dans SIRIUSAdmin.exe, puis « Tester la connexion ».
 --
--- 2) Publiez la fiche :
+--  GESTES COURANTS
 --
--- select public.sirius_publier_fiche(
---          p_id          => 'mon-jeu',
---          p_titre       => 'Mon jeu',
---          p_categorie   => 'Jeu vidéo',
---          p_description => 'Description affichée dans la fiche.',
---          p_niveau      => 1,
---          p_position    => 1,
---          p_a_la_une    => true
---        );
+--  Publier un jeu en SQL (fichiers déjà déposés dans sirius/<id>/) :
+--    select public.sirius_publier_fiche(
+--             p_id => 'mon-jeu', p_titre => 'Mon jeu',
+--             p_description => 'Description.', p_niveau => 1,
+--             p_position => 1, p_a_la_une => true);
 --
--- 3) Modifier une fiche déjà publiée : rappelez la fonction avec le même
---    id et seulement les champs à changer (les fichiers déjà publiés sont
---    conservés).
+--  Modifier : rappeler la même fonction avec le même id et seulement les
+--  champs à changer (les fichiers déjà publiés sont conservés).
 --
--- 4) Supprimer :
+--  Supprimer :
+--    select public.sirius_supprimer_fiche('mon-jeu');
 --
--- select public.sirius_supprimer_fiche('mon-jeu');
+--  Activer un abonnement après paiement :
+--    update public.abonnements
+--       set statut = 'actif', niveau = 3, fin = now() + interval '30 days'
+--     where lower(email) = lower('client@exemple.fr');
 --
--- 5) Contrôler ce que le client va recevoir :
+--  Prolonger sans écraser la date existante :
+--    update public.abonnements
+--       set statut = 'actif',
+--           fin = greatest(coalesce(fin, now()), now()) + interval '30 days'
+--     where lower(email) = lower('client@exemple.fr');
 --
--- select id, title, niveau, featured, position,
---        cover_url is not null as visuel,
---        torrent_url is not null as torrent,
---        file_url is not null as fichier_direct
---   from public.catalogue
---  order by position, created_at desc;
+--  Couper un accès :
+--    update public.abonnements set statut = 'inactif'
+--     where lower(email) = lower('client@exemple.fr');
+--
+--  Voir les comptes :
+--    select a.email, a.statut, a.niveau, a.fin, a.maj, u.created_at as inscrit_le
+--      from public.abonnements a
+--      join auth.users u on u.id = a.user_id
+--     order by u.created_at desc;
+--
+--  Contrôler ce que le client recevra :
+--    select id, title, niveau, featured, position,
+--           cover_url is not null as visuel,
+--           torrent_url is not null as torrent,
+--           file_url is not null as fichier_direct
+--      from public.catalogue
+--     order by position, created_at desc;
+-- =====================================================================
