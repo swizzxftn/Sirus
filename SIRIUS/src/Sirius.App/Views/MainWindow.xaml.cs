@@ -144,12 +144,9 @@ public partial class MainWindow : Window
     {
         if (ReducedMotion)
         {
-            TopLogo.PlayEntrance();
             PageHost.Opacity = 1;
             return;
         }
-
-        TopLogo.PlayEntrance();
 
         PageHost.Opacity = 0;
         PageShift.X = 18;
