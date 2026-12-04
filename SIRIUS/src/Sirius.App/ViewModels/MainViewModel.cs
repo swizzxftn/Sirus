@@ -6,7 +6,30 @@ using Sirius.Core.Models;
 
 namespace Sirius.App.ViewModels;
 
-public sealed record MenuEntry(string Key, string Label, string Glyph, string Description);
+public sealed class MenuEntry : ObservableObject
+{
+    private bool _isActive;
+    private string _badge = string.Empty;
+
+    public MenuEntry(string key, string label, string glyph, string description)
+    {
+        Key = key;
+        Label = label;
+        Glyph = glyph;
+        Description = description;
+    }
+
+    public string Key { get; }
+    public string Label { get; }
+    public string Glyph { get; }
+    public string Description { get; }
+
+    public bool IsActive { get => _isActive; set => SetProperty(ref _isActive, value); }
+
+    public string Badge { get => _badge; set { if (SetProperty(ref _badge, value)) OnPropertyChanged(nameof(HasBadge)); } }
+
+    public bool HasBadge => _badge.Length > 0;
+}
 
 public sealed class MainViewModel : ObservableObject
 {
@@ -41,11 +64,11 @@ public sealed class MainViewModel : ObservableObject
             new("home", "Accueil", "\uE80F", "Découvrir"),
             new("downloads", "Téléchargements", "\uE896", "Moteur en direct"),
             new("library", "Bibliothèque", "\uE8F1", "Lancer et désinstaller"),
-            new("settings", "Paramètres", "\uE713", "Compte et préférences"),
-            new("about", "À propos", "\uE946", "SIRIUS 1.0")
+            new("settings", "Paramètres", "\uE713", "Compte et préférences")
         };
 
         _currentPage = Home;
+        Menu[0].IsActive = true;
 
         NavigateCommand = new RelayCommand(parameter =>
         {
@@ -66,6 +89,7 @@ public sealed class MainViewModel : ObservableObject
             UploadSpeedText = ByteFormatter.FormatSpeed(snapshots.Sum(s => s.UploadRate));
             ActiveDownloads = snapshots.Count(s => s.State is DownloadState.Downloading or DownloadState.Connecting);
             OnPropertyChanged(nameof(EngineStatusText));
+            UpdateBadge();
         };
 
         _services.Coordinator.DownloadsChanged += (_, _) =>
@@ -98,9 +122,49 @@ public sealed class MainViewModel : ObservableObject
 
         Library.Refresh();
         Home.Refresh();
+        UpdateBadge();
+
+        // Horloge : rafraîchie chaque demi-minute, sans bloquer l'interface.
+        var horloge = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(30)
+        };
+
+        horloge.Tick += (_, _) =>
+        {
+            OnPropertyChanged(nameof(ClockTime));
+            OnPropertyChanged(nameof(ClockDate));
+        };
+
+        horloge.Start();
     }
 
     public event Action<string>? PageChanged;
+
+    /// <summary>Compteur affiché à côté de « Téléchargements » dans la barre latérale.</summary>
+    private void UpdateBadge()
+    {
+        var entree = Menu.FirstOrDefault(m => m.Key == "downloads");
+        if (entree is null)
+            return;
+
+        var actifs = _services.Coordinator.Records.Count(r => !r.Completed);
+        entree.Badge = actifs > 0 ? actifs.ToString() : string.Empty;
+    }
+
+    /// <summary>Horloge de la barre latérale.</summary>
+    public string ClockTime => DateTime.Now.ToString("HH:mm");
+
+    public string ClockDate =>
+        DateTime.Now.ToString("ddd d MMM", new System.Globalization.CultureInfo("fr-FR"));
+
+    public string UserName => _services.Subscription.IsSignedIn
+        ? _services.Subscription.Email ?? "Mon compte"
+        : "Invité";
+
+    public string UserCaption => _services.Subscription.IsSignedIn
+        ? $"Niveau {_services.Subscription.ActiveTier} — connecté"
+        : "Mode démonstration";
 
     public AppServices Services => _services;
 
@@ -190,6 +254,10 @@ public sealed class MainViewModel : ObservableObject
 
         CurrentPageKey = key;
         IsDrawerOpen = false;
+
+        foreach (var entree in Menu)
+            entree.IsActive = entree.Key == key;
+
         PageChanged?.Invoke(key);
     }
 

@@ -49,6 +49,12 @@ public sealed class DownloadCoordinator : IDisposable
         _direct.Progress += OnDirectProgress;
     }
 
+    /// <summary>
+    /// Retrouve le visuel d'une fiche du catalogue (chemin local ou ressource).
+    /// Renseigné par l'application : la bibliothèque conserve ainsi l'image du jeu.
+    /// </summary>
+    public Func<string?, string?>? CoverResolver { get; set; }
+
     public event EventHandler<IReadOnlyList<DownloadSnapshot>>? SnapshotsUpdated;
     public event EventHandler<DownloadSnapshot>? DownloadCompleted;
     public event EventHandler? DownloadsChanged;
@@ -265,7 +271,8 @@ public sealed class DownloadCoordinator : IDisposable
                 Location = record.SavePath,
                 CompletedUtc = DateTime.UtcNow,
                 SourceTitle = record.DisplayName,
-                CatalogItemId = record.CatalogItemId
+                CatalogItemId = record.CatalogItemId,
+                CoverPath = CoverResolver?.Invoke(record.CatalogItemId)
             });
 
             Post(() =>
@@ -629,7 +636,8 @@ public sealed class DownloadCoordinator : IDisposable
                 InfoHash = snapshot.InfoHash,
                 SourceTitle = snapshot.Name,
                 TorrentPath = record?.TorrentFilePath,
-                CatalogItemId = record?.CatalogItemId
+                CatalogItemId = record?.CatalogItemId,
+                CoverPath = CoverResolver?.Invoke(record?.CatalogItemId)
             });
 
             _notifications.Success("Téléchargement terminé", $"{snapshot.Name} — données vérifiées.");

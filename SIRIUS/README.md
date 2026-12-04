@@ -28,24 +28,25 @@ La release contient **deux exécutables** :
 | `SiriusAdmin.exe` | administration : gère exactement le catalogue affiché par le client |
 
 1. lancez `SiriusAdmin.exe` ;
-2. **connectez-vous** avec le compte Supabase du projet (e-mail + mot de passe) ;
-   l'atelier vérifie l'appartenance à `public.admins` puis **charge le catalogue
-   en ligne** — la liste montre ce que les clients voient réellement ;
-3. modifiez une fiche existante ou créez-en une (**Nouvelle fiche** : titre,
-   catégorie, description, niveau requis, « à la une », visuel, `.torrent`,
-   fichier direct facultatif) ;
-4. **Publier sur Supabase** : fichiers dans le bucket `sirius`, fiches dans
-   `catalogue` ; le client les affiche au démarrage suivant ;
-5. **Supprimer** une fiche : elle disparaît du serveur et du client, et ses
-   fichiers sont purgés du bucket.
+2. **collez la clé `service_role`** du projet (Supabase → *Project Settings →
+   API*), puis **Charger le catalogue en ligne** : la liste de l'atelier devient
+   celle du client ;
+3. **Nouvelle fiche** ou modification : titre, catégorie, description, niveau
+   requis, « à la une », visuel, `.torrent`, fichier direct facultatif ;
+4. **Publier sur Supabase** : **tous les fichiers choisis sur le poste sont
+   envoyés sur le serveur** — visuels `jpg`/`png`/`webp`, `.torrent`, fichiers
+   directs — puis la fiche est écrite dans `catalogue`. Aucun chemin local n'est
+   publié : le client lit tout depuis le bucket `sirius` ;
+5. **Supprimer** une fiche : elle part du catalogue, ses fichiers sont purgés du
+   bucket, le client ne l'affiche plus.
 
-L'écriture passe par la session du compte administrateur : aucune clé secrète
-n'est saisie ni stockée. Le préalable est la section 6 de
-[`supabase/installation.sql`](supabase/installation.sql) — table `public.admins`
-et politiques d'écriture — puis l'autorisation du compte (bloc `j`).
+La clé n'est jamais enregistrée sur le disque ; elle n'est utilisée que pour les
+requêtes de publication. Le client, lui, n'utilise que la clé publique `anon`
+(lecture seule) et **n'ajoute aucune fiche de démonstration** : un seul jeu dans
+l'admin = un seul jeu dans le client.
 
-Sans poste Windows, les mêmes opérations existent en SQL (section 7) :
-`select public.sirius_publier_fiche(...)`, `select public.sirius_supprimer_fiche('id');`.
+Sans poste Windows, les mêmes opérations existent en SQL (section 7 de
+[`supabase/installation.sql`](supabase/installation.sql)).
 
 ## 1 ter. Catalogue hébergé sur Supabase
 
@@ -146,15 +147,19 @@ SIRIUS/
 
 ### Interface
 
-- Fenêtre **1150 × 760**, minimum **950 × 650**, centrée, redimensionnable, barre de titre personnalisée, coins arrondis, ombre.
+- Fenêtre **1180 × 780**, minimum **1000 × 660**, centrée, redimensionnable, barre de titre personnalisée, coins arrondis, ombre.
 - Thème noir profond avec halo froid, grille technique discrète et filet lumineux sous la barre titre.
 - **Boutons transparents à contour blanc**, halo bleu froid au survol, libellés toujours lisibles (aucun aplat blanc).
 - Typographie **premium embarquée** : *Sora* (Bold / SemiBold) pour la marque et les titres, *Manrope* (Regular / Medium / Bold) pour le texte d'interface — licence SIL OFL 1.1, aucune installation requise sur la machine cible.
 - **Logo 3D réel** : étoile à huit branches biseautée, anneau orbital et cœur stellaire générés en `MeshGeometry3D`, matière chromée (diffuse + spéculaire + émissive), éclairage directionnel animé.
 - Entrée du logo **horizontale de droite à gauche** avec rotation 3D (`Rotation3DY` 82° → 0°), décélération (Quartic/Quintic ease-out) et stabilisation (micro-oscillation puis repos), puis mouvement résiduel et reflets évolutifs.
 - Séquence de démarrage réelle : fond noir, entrée du logo, titre, slogan, progression et libellés d'étapes correspondant à l'initialisation effective (configuration, interface, moteur, restauration, accueil). Aucun délai artificiel : l'attente correspond à la fin réelle de l'animation d'entrée.
-- Menu hamburger animé (transformation en croix), tiroir latéral, zone extérieure assombrie, apparition échelonnée des entrées, fermeture au clic extérieur ou par `Échap`, transitions de pages animées.
-- Pages : **Accueil, Téléchargements, Bibliothèque, Compte, Paramètres, À propos**. Aucune navigation inférieure.
+- **Barre latérale fixe** de 232 px : marque et état « EN LIGNE », entrées `HOME`, `TÉLÉCHAMENTS` (badge du nombre de transferts actifs), `BIBLIOTHÈQUE`, `PARAMÈTRES`, puis horloge, bloc compte et version. L’entrée active est marquée d’un fond clair et d’un filet lumineux ; transitions de pages animées.
+- Pages : **Accueil, Téléchargements, Bibliothèque, Paramètres**. Aucune navigation inférieure.
+- **Accueil** : « Bon retour » + recherche, bannière *À LA UNE* du jeu mis en avant (visuel, taille, niveau, `JOUER`/`INSTALLER`, `DÉTAILS`), section « Joués récemment » et grille « Jeux populaires ».
+- **Bibliothèque** : trois compteurs (total, installés, non installés), recherche, filtres `TOUS LES JEUX` / `INSTALLÉS` / `NON INSTALLÉS`, tri (nom, taille, état) et cartes de tous les jeux du catalogue avec leur état réel et un bouton `JOUER` / `GÉRER` / `INSTALLER`.
+- **Téléchargements** : quatre indicateurs (actifs, vitesse descendante, envoi, terminés), lignes de progression avec `PAUSE`, `VERIFIER`, `ANNONCER`, `DOSSIER`, `ANNULER`, file d’attente et historique des transferts terminés.
+- **Paramètres** : sous-onglets `GÉNÉRAL`, `APPARENCE`, `TÉLÉCHARGEMENTS`, `À PROPOS DE SIRIUS` ; la modale **Compte SIRIUS** (pseudo local, e-mail, niveau, expiration, jeux installés, transferts en attente, `ENREGISTRER` / `FERMER`) s’ouvre depuis le bloc compte de la barre latérale.
 - Cartes verticales arrondies avec animation de profondeur au survol ; surcouche de détail occupant ~85 % de la zone principale, avec expansion animée.
 - Notifications animées : démarrage, fin, pause, erreur, espace disque insuffisant, vérification terminée.
 - **Diagnostic réseau visible** : sous chaque téléchargement, l'état réel des trackers (combien répondent, première erreur), l'état du DHT dans les préférences et un bouton **Annoncer** pour forcer une annonce. Un transfert à 0 pair n'est plus une boîte noire.
@@ -228,7 +233,7 @@ Les tests sont exécutés par `BUILD.ps1` avant la publication. Les tests d'inte
 
 ## Administration
 
-`SiriusAdmin.exe` gère le catalogue publié sur Supabase : connexion avec un compte listé
-dans `public.admins`, chargement du catalogue en ligne, création/modification, et
+`SiriusAdmin.exe` gère le catalogue publié sur Supabase : clé `service_role`, chargement du
+catalogue en ligne, création/modification (fichiers envoyés sur le serveur) et
 **suppression** qui retire la fiche de `public.catalogue`, purge son dossier du bucket et
-la fait donc disparaître du client au démarrage suivant.
+la fait disparaître du client au démarrage suivant.

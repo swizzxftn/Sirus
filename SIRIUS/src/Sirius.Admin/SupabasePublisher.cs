@@ -212,7 +212,7 @@ public static class SupabasePublisher
             }
 
             var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
-                ? "Ce compte n'est pas administrateur : ajoutez-le à public.admins (section 6 de supabase/installation.sql)."
+                ? "La clé utilisée n'a pas le droit d'écrire : collez la clé service_role du projet (Project Settings → API)."
                 : "Vérifiez que supabase/installation.sql a bien été exécuté sur ce projet.";
 
             throw new InvalidOperationException(
@@ -346,7 +346,7 @@ public static class SupabasePublisher
         if (!response.IsSuccessStatusCode)
         {
             var hint = body.Contains("row-level security", StringComparison.OrdinalIgnoreCase)
-                ? "Ce compte n'est pas administrateur : ajoutez-le à public.admins (section 6 de supabase/installation.sql)."
+                ? "La clé utilisée n'a pas le droit d'écrire : collez la clé service_role du projet (Project Settings → API)."
                 : $"Le bucket « {Bucket} » doit exister et accepter l'écriture.";
 
             throw new InvalidOperationException(

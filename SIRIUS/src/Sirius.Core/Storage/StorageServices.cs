@@ -136,6 +136,9 @@ public sealed class CatalogLinkService
     public TorrentAssociation? Get(string catalogItemId)
         => _links.FirstOrDefault(l => l.CatalogItemId == catalogItemId);
 
+    /// <summary>Toutes les associations connues (fiche → .torrent / magnet).</summary>
+    public IReadOnlyList<TorrentAssociation> All => _links;
+
     public void Set(TorrentAssociation association)
     {
         _links.RemoveAll(l => l.CatalogItemId == association.CatalogItemId);

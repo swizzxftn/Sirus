@@ -12,6 +12,7 @@ public sealed class SettingsViewModel : ObservableObject
     private string _email = string.Empty;
     private string _password = string.Empty;
     private string? _remoteStatus;
+    private string _tab = "general";
 
     public SettingsViewModel(AppServices services)
     {
@@ -28,6 +29,12 @@ public sealed class SettingsViewModel : ObservableObject
         });
 
         OpenFolderCommand = new RelayCommand(() => ShellService.OpenFolder(DownloadDirectory));
+
+        SelectTabCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is string tab)
+                SelectedTab = tab;
+        });
 
         ClearCacheCommand = new RelayCommand(() =>
         {
@@ -138,10 +145,10 @@ public sealed class SettingsViewModel : ObservableObject
 
         var items = await RemoteCatalog.LoadAsync(_services.Settings.Current, _services.CatalogLinks).ConfigureAwait(true);
 
-        if (items is null || items.Count == 0)
+        if (items is null)
         {
-            RemoteStatusText = "Échec : serveur injoignable, URL invalide ou catalogue vide. Le catalogue local est conservé.";
-            _services.Notifications.Warning("Catalogue en ligne", "Synchronisation impossible — le catalogue local reste actif.");
+            RemoteStatusText = "Échec : serveur injoignable ou URL invalide. Le catalogue affiché est conservé.";
+            _services.Notifications.Warning("Catalogue en ligne", "Synchronisation impossible — le catalogue affiché reste actif.");
             return;
         }
 
@@ -150,9 +157,55 @@ public sealed class SettingsViewModel : ObservableObject
         _services.Notifications.Success("Catalogue synchronisé", $"{items.Count} fiche(s) chargée(s) depuis Supabase.");
     }
 
+    /// <summary>Onglet actif de la page Paramètres (« general » par défaut).</summary>
+    public string SelectedTab
+    {
+        get => _tab;
+        set
+        {
+            if (!SetProperty(ref _tab, value))
+                return;
+
+            OnPropertyChanged(nameof(IsGeneralTab));
+            OnPropertyChanged(nameof(IsAppearanceTab));
+            OnPropertyChanged(nameof(IsDownloadsTab));
+            OnPropertyChanged(nameof(IsAboutTab));
+        }
+    }
+
+    public bool IsGeneralTab => _tab == "general";
+
+    public bool IsAppearanceTab => _tab == "appearance";
+
+    public bool IsDownloadsTab => _tab == "downloads";
+
+    public bool IsAboutTab => _tab == "about";
+
+    /// <summary>Pseudo local affiché dans la modale Compte.</summary>
+    public string DisplayName
+    {
+        get => _services.Settings.Current.DisplayName;
+        set
+        {
+            if (_services.Settings.Current.DisplayName == value)
+                return;
+
+            _services.Settings.Current.DisplayName = value;
+            _services.Settings.Save();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DisplayInitial));
+        }
+    }
+
+    public string DisplayInitial => string.IsNullOrWhiteSpace(DisplayName) ? "S" : DisplayName.Trim()[..1].ToUpperInvariant();
+
+    public string AccountTitle => string.IsNullOrWhiteSpace(DisplayName) ? "Mon compte" : DisplayName;
+
     public ICommand ChooseFolderCommand { get; }
 
     public ICommand SyncCatalogCommand { get; }
+
+    public ICommand SelectTabCommand { get; }
 
     public bool RemoteCatalogEnabled
     {
@@ -292,6 +345,9 @@ public sealed class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(SubscriptionEmailText));
         OnPropertyChanged(nameof(ExpirationText));
         OnPropertyChanged(nameof(TierNowText));
+        OnPropertyChanged(nameof(DisplayName));
+        OnPropertyChanged(nameof(DisplayInitial));
+        OnPropertyChanged(nameof(AccountTitle));
     }
 
     public ICommand OpenFolderCommand { get; }

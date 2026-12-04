@@ -197,6 +197,16 @@ public sealed class DownloadsViewModel : ObservableObject
     public string TotalUploadText { get => _totalUploadText; private set => SetProperty(ref _totalUploadText, value); }
     public string CountText => $"{Items.Count} téléchargement(s) suivi(s) par le moteur";
 
+    public string ActiveCountText => Items.Count(r => !r.IsCompleted).ToString();
+
+    public string CompletedCountText => Items.Count(r => r.IsCompleted).ToString();
+
+    private void NotifyTotals()
+    {
+        OnPropertyChanged(nameof(ActiveCountText));
+        OnPropertyChanged(nameof(CompletedCountText));
+    }
+
     public void SyncFromRecords()
     {
         // Ajoute les entrées persistées qui n'ont pas encore d'instantané moteur.
@@ -224,6 +234,7 @@ public sealed class DownloadsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(CountText));
+        NotifyTotals();
     }
 
     private void UpdateAll(IReadOnlyList<DownloadSnapshot> snapshots)
@@ -257,6 +268,7 @@ public sealed class DownloadsViewModel : ObservableObject
         OnPropertyChanged(nameof(HasItems));
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(CountText));
+        NotifyTotals();
     }
 
     public Task PauseAsync(DownloadRowViewModel row) => _services.Coordinator.PauseAsync(row.Id);

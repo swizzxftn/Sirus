@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -29,7 +28,6 @@ public partial class MainWindow : Window
 
         ReducedMotion = _viewModel.IsReducedMotion;
 
-        MenuButton.ToggleRequested += (_, _) => _viewModel.IsDrawerOpen = !_viewModel.IsDrawerOpen;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         _viewModel.PageChanged += _ => AnimatePageChange();
         _viewModel.Detail.PropertyChanged += Detail_PropertyChanged;
@@ -50,7 +48,6 @@ public partial class MainWindow : Window
 
         Loaded += (_, _) =>
         {
-            ApplyDrawerSelection();
             if (ShowEngineWarning || _viewModel.HasEngineWarning)
             {
                 _services.Notifications.Warning("Moteur BitTorrent",
@@ -59,9 +56,77 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>La puce de compte ouvre directement les paramètres (compte, niveau, expiration).</summary>
+    /// <summary>Le bloc compte de la barre latérale ouvre la modale « Compte SIRIUS ».</summary>
     private void AccountChip_Click(object sender, RoutedEventArgs e)
-        => _viewModel.Navigate("settings");
+        => OpenAccount();
+
+    private void AccountDim_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        => CloseAccount();
+
+    private void AccountClose_Click(object sender, RoutedEventArgs e)
+        => CloseAccount();
+
+    private void AccountSave_Click(object sender, RoutedEventArgs e)
+    {
+        CloseAccount();
+        _services.Notifications.Success("Compte mis à jour", "Le pseudo est enregistré sur ce PC.");
+    }
+
+    private void OpenAccount()
+    {
+        _viewModel.SettingsPage.RefreshAccount();
+        AccountLayer.Visibility = Visibility.Visible;
+
+        if (ReducedMotion)
+        {
+            AccountPanel.Opacity = 1;
+            AccountScale.ScaleX = 1;
+            AccountScale.ScaleY = 1;
+            return;
+        }
+
+        AccountPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.24))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.HoldEnd
+        });
+        AccountScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.96, 1, TimeSpan.FromSeconds(0.34))
+        {
+            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.HoldEnd
+        });
+        AccountScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.96, 1, TimeSpan.FromSeconds(0.34))
+        {
+            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.HoldEnd
+        });
+    }
+
+    private void CloseAccount()
+    {
+        if (AccountLayer.Visibility != Visibility.Visible)
+            return;
+
+        if (ReducedMotion)
+        {
+            AccountPanel.Opacity = 0;
+            AccountLayer.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var fade = new DoubleAnimation(AccountPanel.Opacity, 0, TimeSpan.FromSeconds(0.16));
+        fade.Completed += (_, _) =>
+        {
+            AccountLayer.Visibility = Visibility.Collapsed;
+            AccountPanel.BeginAnimation(OpacityProperty, null);
+            AccountScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            AccountScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            AccountPanel.Opacity = 0;
+            AccountScale.ScaleX = 0.96;
+            AccountScale.ScaleY = 0.96;
+        };
+        AccountPanel.BeginAnimation(OpacityProperty, fade);
+    }
 
     /// <summary>Le PasswordBox n'est pas bindable : la saisie est recopiée à la main.</summary>
     private void AuthPassword_Changed(object sender, RoutedEventArgs e)
@@ -103,20 +168,8 @@ public partial class MainWindow : Window
 
     private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        switch (e.PropertyName)
-        {
-            case nameof(MainViewModel.IsDrawerOpen):
-                MenuButton.IsOpen = _viewModel.IsDrawerOpen;
-                if (_viewModel.IsDrawerOpen)
-                    OpenDrawer();
-                else
-                    CloseDrawer();
-                break;
-            case nameof(MainViewModel.IsReducedMotion):
-                ReducedMotion = _viewModel.IsReducedMotion;
-                MenuButton.ReducedMotion = ReducedMotion;
-                break;
-        }
+        if (e.PropertyName == nameof(MainViewModel.IsReducedMotion))
+            ReducedMotion = _viewModel.IsReducedMotion;
     }
 
     private void Detail_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -126,136 +179,11 @@ public partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------------
-    // Tiroir
-    // ------------------------------------------------------------------
-
-    private void OpenDrawer()
-    {
-        DrawerLayer.Visibility = Visibility.Visible;
-        ApplyDrawerSelection();
-
-        if (ReducedMotion)
-        {
-            DrawerDim.Opacity = 1;
-            DrawerShift.X = 0;
-            StaggerDrawerItems(animate: false);
-            return;
-        }
-
-        DrawerDim.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.25)));
-        DrawerShift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(DrawerShift.X, 0, TimeSpan.FromSeconds(0.38))
-        {
-            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut },
-            FillBehavior = FillBehavior.HoldEnd
-        });
-        StaggerDrawerItems(animate: true);
-    }
-
-    private void CloseDrawer()
-    {
-        if (ReducedMotion)
-        {
-            DrawerLayer.Visibility = Visibility.Collapsed;
-            DrawerShift.X = -340;
-            DrawerDim.Opacity = 0;
-            return;
-        }
-
-        DrawerShift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(DrawerShift.X, -340, TimeSpan.FromSeconds(0.26))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn },
-            FillBehavior = FillBehavior.HoldEnd
-        });
-
-        var fade = new DoubleAnimation(DrawerDim.Opacity, 0, TimeSpan.FromSeconds(0.22));
-        fade.Completed += (_, _) =>
-        {
-            DrawerLayer.Visibility = Visibility.Collapsed;
-            DrawerShift.BeginAnimation(TranslateTransform.XProperty, null);
-            DrawerDim.BeginAnimation(OpacityProperty, null);
-            DrawerShift.X = -340;
-            DrawerDim.Opacity = 0;
-        };
-        DrawerDim.BeginAnimation(OpacityProperty, fade);
-    }
-
-    private void StaggerDrawerItems(bool animate)
-    {
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            for (var i = 0; i < DrawerItems.Items.Count; i++)
-            {
-                if (DrawerItems.ItemContainerGenerator.ContainerFromIndex(i) is not ContentPresenter container)
-                    continue;
-
-                var transform = container.RenderTransform as TranslateTransform ?? new TranslateTransform();
-                container.RenderTransform = transform;
-
-                if (!animate)
-                {
-                    container.Opacity = 1;
-                    transform.X = 0;
-                    continue;
-                }
-
-                container.Opacity = 0;
-                transform.X = -16;
-
-                var delay = TimeSpan.FromSeconds(0.05 + i * 0.045);
-                container.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.3))
-                {
-                    BeginTime = delay,
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-                    FillBehavior = FillBehavior.HoldEnd
-                });
-                transform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-16, 0, TimeSpan.FromSeconds(0.42))
-                {
-                    BeginTime = delay,
-                    EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut },
-                    FillBehavior = FillBehavior.HoldEnd
-                });
-            }
-        }), DispatcherPriority.Loaded);
-    }
-
-    private void ApplyDrawerSelection()
-    {
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            for (var i = 0; i < DrawerItems.Items.Count; i++)
-            {
-                if (DrawerItems.ItemContainerGenerator.ContainerFromIndex(i) is not ContentPresenter container)
-                    continue;
-
-                if (container.DataContext is not MenuEntry entry)
-                    continue;
-
-                var button = FindVisualChild<Button>(container);
-                if (button is null)
-                    continue;
-
-                var selected = entry.Key == _viewModel.CurrentPageKey;
-                button.Background = selected
-                    ? new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF))
-                    : Brushes.Transparent;
-                button.Foreground = selected
-                    ? (Brush)FindResource("TextPrimaryBrush")
-                    : (Brush)FindResource("TextSecondaryBrush");
-            }
-        }), DispatcherPriority.Loaded);
-    }
-
-    private void DrawerDim_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-        => _viewModel.IsDrawerOpen = false;
-
-    // ------------------------------------------------------------------
     // Page et détail
     // ------------------------------------------------------------------
 
     private void AnimatePageChange()
     {
-        ApplyDrawerSelection();
-
         if (ReducedMotion)
         {
             PageHost.Opacity = 1;
@@ -465,9 +393,9 @@ public partial class MainWindow : Window
         if (e.Key != Key.Escape)
             return;
 
-        if (_viewModel.IsDrawerOpen)
+        if (AccountLayer.Visibility == Visibility.Visible)
         {
-            _viewModel.IsDrawerOpen = false;
+            CloseAccount();
             e.Handled = true;
         }
         else if (_viewModel.Detail.IsOpen)
@@ -486,21 +414,5 @@ public partial class MainWindow : Window
         // L'arrêt des services (moteur compris) est centralisé dans App.OnExit :
         // le libérer deux fois pouvait bloquer la fermeture plusieurs secondes.
         Application.Current.Shutdown();
-    }
-
-    private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
-    {
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            if (child is T match)
-                return match;
-
-            var nested = FindVisualChild<T>(child);
-            if (nested is not null)
-                return nested;
-        }
-
-        return null;
     }
 }

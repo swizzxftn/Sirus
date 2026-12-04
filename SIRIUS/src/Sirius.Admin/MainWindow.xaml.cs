@@ -28,9 +28,9 @@ public partial class MainWindow : Window
             ItemsList.SelectedIndex = 0;
 
         AppendLog("SIRIUS Admin prêt.");
-        AppendLog("1) Connectez-vous avec votre compte administrateur.");
-        AppendLog("2) Le catalogue en ligne se charge : ajoutez, modifiez ou supprimez une fiche.");
-        AppendLog("3) Cliquez sur « Publier sur Supabase » : le client l'affiche au démarrage suivant.");
+        AppendLog("1) Collez la clé service_role du projet, puis « Charger le catalogue en ligne ».");
+        AppendLog("2) Ajoutez, modifiez ou supprimez une fiche : les fichiers partent sur le serveur.");
+        AppendLog("3) « Publier sur Supabase » : le client affiche exactement ce catalogue au démarrage.");
     }
 
     public ObservableCollection<AdminItem> Items { get; } = new();
@@ -113,47 +113,52 @@ public partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------------
-    // Compte administrateur
+    // Accès au serveur
     // ------------------------------------------------------------------
 
-    private void PasswordBox_PasswordChanged(object sender, RoutedEventArgs e)
+    private void CloudKeyBox_PasswordChanged(object sender, RoutedEventArgs e)
     {
-        // Rien à faire : le mot de passe n'est lu qu'au moment de la connexion.
+        var role = SupabaseSessionFactory.RoleOf(CloudKeyBox.Password);
+
+        if (CloudRoleText is not null)
+        {
+            CloudRoleText.Text = role switch
+            {
+                "service_role" => "Clé service_role : écriture autorisée sur le catalogue et le stockage.",
+                "anon" => "Clé publique anon : lecture seule. Collez la clé service_role pour publier.",
+                null => "Clé vide ou illisible.",
+                _ => $"Rôle détecté : {role}."
+            };
+        }
+
+        _session = null;
     }
 
-    private void RevealPassword_Changed(object sender, RoutedEventArgs e)
+    private void RevealCloudKey_Changed(object sender, RoutedEventArgs e)
     {
-        PasswordBox.PasswordChar = RevealPassword.IsChecked == true ? '\0' : '●';
+        CloudKeyBox.PasswordChar = RevealCloudKey.IsChecked == true ? '\0' : '●';
     }
 
     /// <summary>
-    /// Connexion au compte Supabase puis vérification du droit d'administration
-    /// (table public.admins). Le jeton obtenu signe ensuite toutes les écritures.
+    /// Prépare la session avec la clé saisie puis relit le catalogue du serveur :
+    /// la liste de l'atelier devient exactement celle du client.
     /// </summary>
     private async void Login_Click(object sender, RoutedEventArgs e)
     {
         LoginButton.IsEnabled = false;
-        AccountText.Text = "Connexion…";
+        AccountText.Text = "Connexion au serveur…";
 
         try
         {
-            var session = await SupabaseAuth.SignInAsync(
-                CloudUrlBox.Text, SiriusCloud.AnonKey, EmailBox.Text, PasswordBox.Password);
-
-            if (!await SupabaseAuth.IsAdminAsync(session))
-            {
-                _session = null;
-                AccountText.Text = "Ce compte n'est pas administrateur. Ajoutez-le à public.admins " +
-                                   "(section 6 de supabase/installation.sql), puis reconnectez-vous.";
-                AppendLog("Connexion refusée : le compte n'est pas dans public.admins.");
-                return;
-            }
-
+            var session = SupabaseSessionFactory.FromKey(CloudUrlBox.Text, CloudKeyBox.Password);
             _session = session;
-            PasswordBox.Clear();
-            AccountText.Text = $"Connecté : {session.Email} — administrateur.";
-            AppendLog($"Connecté en tant que {session.Email}.");
-            SaveState();
+
+            var role = SupabaseSessionFactory.RoleOf(CloudKeyBox.Password);
+            AccountText.Text = role == "service_role"
+                ? "Connecté en service_role — écriture autorisée."
+                : $"Clé « {role ?? "inconnue"} » — lecture seule.";
+
+            AppendLog($"Serveur : {session.BaseUrl} (clé {role ?? "inconnue"})");
 
             await LoadCloudAsync();
         }
@@ -172,7 +177,7 @@ public partial class MainWindow : Window
     /// <summary>Relit le catalogue en ligne : c'est exactement ce que voit le client.</summary>
     private async void Refresh_Click(object sender, RoutedEventArgs e)
     {
-        if (!await EnsureSessionAsync())
+        if (!EnsureSession())
             return;
 
         await LoadCloudAsync();
@@ -185,7 +190,7 @@ public partial class MainWindow : Window
 
         try
         {
-            var fiches = await SupabasePublisher.FetchAsync(_session!, new Progress<string>(AppendLog));
+            var fiches = await SupabasePublisher.FetchAsync(_session, new Progress<string>(AppendLog));
 
             Items.Clear();
             foreach (var fiche in fiches)
@@ -202,20 +207,20 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task<bool> EnsureSessionAsync()
+    /// <summary>Session prête à écrire (clé saisie).</summary>
+    private bool EnsureSession()
     {
-        if (_session is not null && !_session.IsExpired)
-            return true;
-
-        if (_session is not null)
+        try
         {
-            AppendLog("Session expirée : reconnectez-vous.");
-            _session = null;
+            _session ??= SupabaseSessionFactory.FromKey(CloudUrlBox.Text, CloudKeyBox.Password);
+            return true;
         }
-
-        AccountText.Text = "Connectez-vous pour agir sur le catalogue en ligne.";
-        await Task.CompletedTask;
-        return false;
+        catch (Exception ex)
+        {
+            AccountText.Text = ex.Message;
+            AppendLog("ERREUR : " + ex.Message);
+            return false;
+        }
     }
 
     /// <summary>Le sélecteur suit la fiche sélectionnée.</summary>
@@ -386,11 +391,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!await EnsureSessionAsync())
+        if (!EnsureSession())
         {
             MessageBox.Show(
-                "Connectez-vous d'abord avec votre compte administrateur : c'est ce compte qui " +
-                "autorise l'écriture du catalogue.",
+                "Collez la clé API service_role du projet : c'est elle qui autorise l'écriture " +
+                "du catalogue et l'envoi des fichiers sur le serveur.",
                 "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -405,7 +410,7 @@ public partial class MainWindow : Window
         {
             LogBox.Clear();
             AppendLog("=== Publication sur Supabase ===");
-            AppendLog($"Compte : {session.Email}");
+            AppendLog($"Clé : {session.Email}");
 
             await SupabasePublisher.EnsureBucketAsync(session);
             AppendLog("Bucket « sirius » accessible.");
@@ -506,6 +511,7 @@ public partial class MainWindow : Window
             }
 
             CloudUrlBox.Text = SiriusCloud.Url;
+            CloudKeyBox.Password = SiriusCloud.AnonKey;
 
             if (File.Exists(_statePath))
             {
@@ -516,10 +522,8 @@ public partial class MainWindow : Window
                     if (!string.IsNullOrWhiteSpace(state.CloudUrl))
                         CloudUrlBox.Text = state.CloudUrl;
 
-                    if (!string.IsNullOrWhiteSpace(state.Email))
-                        EmailBox.Text = state.Email;
-
-                    // Le mot de passe n'est jamais enregistré.
+                    // La clé n'est volontairement jamais enregistrée sur le disque :
+                    // au démarrage, c'est la clé publique anon qui est proposée.
                 }
             }
 
@@ -544,7 +548,6 @@ public partial class MainWindow : Window
                 ProjectRoot = ProjectBox.Text,
                 OutputPath = OutputBox.Text,
                 CloudUrl = CloudUrlBox.Text,
-                Email = EmailBox.Text,
                 Items = Items.Select(i => new AdminItemState
                 {
                     Title = i.Title,
@@ -584,7 +587,6 @@ public partial class MainWindow : Window
         public string? ProjectRoot { get; set; }
         public string? OutputPath { get; set; }
         public string? CloudUrl { get; set; }
-        public string? Email { get; set; }
         public List<AdminItemState> Items { get; set; } = new();
     }
 

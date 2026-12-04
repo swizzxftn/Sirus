@@ -101,6 +101,10 @@ public sealed class DetailViewModel : ObservableObject
             _shell?.Navigate("downloads");
         });
 
+        // L'installation et l'action principale sont la même opération : le
+        // bouton INSTALLER de la fiche passe par le même chemin.
+        InstallCommand = PrimaryCommand;
+
         UninstallCommand = new AsyncRelayCommand(async () =>
         {
             if (LibraryRow is null)
