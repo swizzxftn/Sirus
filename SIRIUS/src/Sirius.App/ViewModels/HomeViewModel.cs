@@ -151,7 +151,7 @@ public sealed class HomeViewModel : ObservableObject
             if (!SetProperty(ref _search, value))
                 return;
 
-            Refresh();
+            ApplySearch();
         }
     }
 
@@ -169,6 +169,7 @@ public sealed class HomeViewModel : ObservableObject
     public string HeroSize => Hero?.SizeLabel ?? "—";
     public string HeroTier => Hero?.TierLabel ?? "LIBRE";
     private string _search = string.Empty;
+    private readonly List<GameCardViewModel> _allCards = new();
 
     public bool HeroInstalled => Hero is not null && _services.Library.GetAll().Any(e =>
         !string.IsNullOrWhiteSpace(e.CatalogItemId) &&
@@ -218,16 +219,13 @@ public sealed class HomeViewModel : ObservableObject
             });
         }
 
-        var query = _search.Trim();
+        // Les cartes (et la résolution des visuels) ne sont construites qu'une
+        // fois par rafraîchissement : la recherche ne fait que filtrer.
+        _allCards.Clear();
         foreach (var item in _services.Catalog.GetAll())
-        {
-            if (query.Length > 0 &&
-                !item.Title.Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                !item.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
-                continue;
+            _allCards.Add(_shell.Library.CardFor(item));
 
-            Cards.Add(_shell.Library.CardFor(item));
-        }
+        ApplySearch();
 
         foreach (var item in _services.Catalog.GetFeatured())
             Featured.Add(BuildItem(item)!);
@@ -286,6 +284,27 @@ public sealed class HomeViewModel : ObservableObject
     {
         var item = _services.Catalog.Get(id);
         return item is null ? null : new CatalogItemViewModel(item, _services.CatalogLinks.Get(id));
+    }
+
+    private void ApplySearch()
+    {
+        var query = _search.Trim();
+
+        Cards.Clear();
+        foreach (var card in _allCards)
+        {
+            if (query.Length > 0 &&
+                !card.Title.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                !card.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            Cards.Add(card);
+        }
+
+        OnPropertyChanged(nameof(HasCatalog));
+        OnPropertyChanged(nameof(ShowFeatured));
+        OnPropertyChanged(nameof(IsSearching));
+        OnPropertyChanged(nameof(ResultCount));
     }
 
     /// <summary>Commandes d'action des cartes : celles de la bibliothèque.</summary>
