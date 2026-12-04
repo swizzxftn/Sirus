@@ -72,6 +72,34 @@ Précisions utiles :
 - le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que la table `catalogue`) — dans ce cas, la clé n'est pas nécessaire ;
 - `size_bytes` est facultatif : il sert à afficher la taille avant le téléchargement.
 
+## 1 bis ter. Ajouter / supprimer des jeux
+
+Procédure complète, diagnostic et délais de relecture côté client :
+[`docs/AJOUTER-SUPPRIMER.md`](docs/AJOUTER-SUPPRIMER.md).
+
+En résumé : clé **service_role** dans l'atelier → `Nouvelle fiche` (titre,
+`.torrent` ou fichier, jaquette) → `Publier sur Supabase` ; `Supprimer` retire la
+ligne **et** les fichiers du bucket. Le client relit le catalogue au démarrage,
+toutes les 60 s, au retour sur la fenêtre et via le bouton ↻ de la Bibliothèque.
+
+## 1 ter. Aperçu de l'interface
+
+| Accueil | Bibliothèque |
+| --- | --- |
+| ![Accueil](docs/apercu/01-accueil.png) | ![Bibliothèque](docs/apercu/03-bibliotheque.png) |
+
+| Téléchargements | Paramètres |
+| --- | --- |
+| ![Téléchargements](docs/apercu/04-telechargements.png) | ![Paramètres](docs/apercu/05-parametres.png) |
+
+![Modale Compte](docs/apercu/06-compte.png)
+
+Ces images sont des **reconstitutions** de l'interface codée (rendu HTML aux
+mêmes valeurs, 1280 × 820), pas des captures de `Sirius.exe` : le client est une
+application Windows qui ne peut être lancée que sous Windows. Voir
+[`docs/apercu/README.md`](docs/apercu/README.md) pour les détails et les limites
+(police, jeux d'exemple, jaquettes de repli).
+
 ## 1 quater. Débit maximal
 
 **Paramètres → Téléchargements → Débit maximal (sans limite)** supprime la limite Sirius Free et le plafond d'envoi, et pousse le moteur à 500 connexions (250 par torrent), 60 connexions semi-ouvertes, 16 slots d'envoi et 64 Mo de cache disque.
@@ -147,21 +175,16 @@ SIRIUS/
 
 ### Interface
 
-- Fenêtre **1180 × 780**, minimum **1000 × 660**, centrée, redimensionnable, barre de titre personnalisée, coins arrondis, ombre.
-- Thème noir profond avec halo froid, grille technique discrète et filet lumineux sous la barre titre.
-- **Boutons transparents à contour blanc**, halo bleu froid au survol, libellés toujours lisibles (aucun aplat blanc).
-- Typographie **premium embarquée** : *Sora* (Bold / SemiBold) pour la marque et les titres, *Manrope* (Regular / Medium / Bold) pour le texte d'interface — licence SIL OFL 1.1, aucune installation requise sur la machine cible.
-- **Logo 3D réel** : étoile à huit branches biseautée, anneau orbital et cœur stellaire générés en `MeshGeometry3D`, matière chromée (diffuse + spéculaire + émissive), éclairage directionnel animé.
-- Entrée du logo **horizontale de droite à gauche** avec rotation 3D (`Rotation3DY` 82° → 0°), décélération (Quartic/Quintic ease-out) et stabilisation (micro-oscillation puis repos), puis mouvement résiduel et reflets évolutifs.
-- Séquence de démarrage réelle : fond noir, entrée du logo, titre, slogan, progression et libellés d'étapes correspondant à l'initialisation effective (configuration, interface, moteur, restauration, accueil). Aucun délai artificiel : l'attente correspond à la fin réelle de l'animation d'entrée.
-- **Barre latérale fixe** de 232 px : marque et état « EN LIGNE », entrées `HOME`, `TÉLÉCHAMENTS` (badge du nombre de transferts actifs), `BIBLIOTHÈQUE`, `PARAMÈTRES`, puis horloge, bloc compte et version. L’entrée active est marquée d’un fond clair et d’un filet lumineux ; transitions de pages animées.
-- Pages : **Accueil, Téléchargements, Bibliothèque, Paramètres**. Aucune navigation inférieure.
-- **Accueil** : « Bon retour » + recherche, bannière *À LA UNE* du jeu mis en avant (visuel, taille, niveau, `JOUER`/`INSTALLER`, `DÉTAILS`), section « Joués récemment » et grille « Jeux populaires ».
-- **Bibliothèque** : trois compteurs (total, installés, non installés), recherche, filtres `TOUS LES JEUX` / `INSTALLÉS` / `NON INSTALLÉS`, tri (nom, taille, état) et cartes de tous les jeux du catalogue avec leur état réel et un bouton `JOUER` / `GÉRER` / `INSTALLER`.
-- **Téléchargements** : quatre indicateurs (actifs, vitesse descendante, envoi, terminés), lignes de progression avec `PAUSE`, `VERIFIER`, `ANNONCER`, `DOSSIER`, `ANNULER`, file d’attente et historique des transferts terminés.
-- **Paramètres** : sous-onglets `GÉNÉRAL`, `APPARENCE`, `TÉLÉCHARGEMENTS`, `À PROPOS DE SIRIUS` ; la modale **Compte SIRIUS** (pseudo local, e-mail, niveau, expiration, jeux installés, transferts en attente, `ENREGISTRER` / `FERMER`) s’ouvre depuis le bloc compte de la barre latérale.
-- Cartes verticales arrondies avec animation de profondeur au survol ; surcouche de détail occupant ~85 % de la zone principale, avec expansion animée.
-- Notifications animées : démarrage, fin, pause, erreur, espace disque insuffisant, vérification terminée.
+- Fenêtre **1280 × 820**, minimum **1060 × 680**, barre de titre personnalisée, redimensionnable.
+- **Portage 1:1 de la maquette HTML `index.html`** (Black Chrome) : tokens `#050505` / `#0A0A0A` / `#111111` / `#1C1C1C`, gris `#A0A0A0`, filets `rgba(255,255,255,.07)` et `.16`, rayons 20 / 16 / 12 px, **sidebar de 250 px**.
+- **Même pile typographique que la maquette** : `SF Pro Display`, `Segoe UI Variable Display`, `Segoe UI`, Inter… Sur Windows, la maquette comme le client s’affichent donc en **Segoe UI Variable Display** (SF Pro n’est pas distribuable, il n’est présent qu’Apple).
+- **Barre latérale** : marque étoilée chromée + titre dégradé, pastille `ONLINE`, entrées `HOME` / `TÉLÉCHARGEMENTS` (badge) / `BIBLIOTHÈQUE` / `PARAMÈTRES` avec les tracés SVG de la maquette et état actif bordé, horloge + date, bloc compte cliquable, « Systèmes opérationnels », `SIRUS v1.0.0 · build 2612`.
+- **Accueil** : en-tête `Welcome back` / `Your gaming experience starts here.` avec recherche et boutons icône ; bannière `FEATURED` (400 px, dégradés superposés, pastille de disponibilité, titre 46 px, méta catégorie · taille · niveau, `JOUER`/`INSTALLER` + `DÉTAILS`) ; sections `Recently Played` et `Popular Games` (cartes 205 px, visuel 3/4).
+- **Bibliothèque** : `My Library`, trois cartes de statistiques, recherche, chips `ALL GAMES` / `INSTALLED` / `NOT INSTALLED` (actif = blanc), tri `Nom A–Z` / `Taille` / `État`, grille de cartes avec état réel et bouton `JOUER` / `GÉRER` / `INSTALLER`.
+- **Téléchargements** : `Downloads`, quatre statistiques (actifs, terminés, vitesse, envoi), lignes `dl-row` avec vignette, pourcentage, barre animée, `PAUSE` / `REPRENDRE` / `ANNULER` / dossier, puis `Historique`.
+- **Paramètres** : `Settings` en deux colonnes — onglets verticaux `General` / `Appearance` / `Downloads` / `About SIRUS` et panneaux `set-row` avec interrupteurs 46 × 26, champ dossier, concurrence, protection des exécutables, carte « à propos » (logo, version, moteur, données).
+- **Modale Compte** (`660 px`) : avatar 58, nom, pastille de statut, pseudo, e-mail, quatre statistiques, `FERMER` / `ENREGISTRER`.
+- Boutons de la maquette : noir, contour blanc 92 %, rayon 12, survol inversé (fond blanc, texte noir) ; boutons icône 40 × 40 rayon 11 ; puces pilule.
 - **Diagnostic réseau visible** : sous chaque téléchargement, l'état réel des trackers (combien répondent, première erreur), l'état du DHT dans les préférences et un bouton **Annoncer** pour forcer une annonce. Un transfert à 0 pair n'est plus une boîte noire.
 - Illustrations vectorielles réelles (orbites, flèche de téléchargement, cartes vérifiées) dans les états vides : aucune image externe, aucun espace réservé.
 - **Journal local** : chaque anomalie est écrite dans `%APPDATA%\SIRIUS\logs\sirius-AAAAAMMJJ.log` (et les erreurs de liaison WPF dans `binding-errors.log`). Une seule boîte de dialogue en cas d'erreur fatale, puis fermeture propre — plus de cascade de fenêtres.

@@ -287,6 +287,127 @@ public static class SupabasePublisher
         item.FileUrl = null;
     }
 
+    /// <summary>
+    /// Contrôle de bout en bout, sans rien modifier au catalogue :
+    /// lecture de la table, présence du bucket, droit d'écriture sur le stockage
+    /// (fichier témoin créé puis supprimé) et droit de suppression sur la table.
+    /// Chaque ligne du rapport est aussi envoyée au journal de l'atelier.
+    /// </summary>
+    public static async Task<bool> DiagnoseAsync(
+        SupabaseSession session,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var ok = true;
+        void Ligne(string texte, bool succes)
+        {
+            ok &= succes;
+            progress?.Report((succes ? "OK   " : "ÉCHEC") + " · " + texte);
+        }
+
+        using var http = CreateClient(session, TimeSpan.FromSeconds(25));
+
+        Ligne($"projet {session.BaseUrl}", true);
+
+        // 1. Lecture de la table
+        try
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Get, $"{session.BaseUrl}/rest/v1/{Table}?select=id&limit=1");
+            request.Headers.TryAddWithoutValidation("Prefer", "count=exact");
+
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            var portee = response.Content.Headers.TryGetValues("Content-Range", out var valeurs)
+                ? valeurs.FirstOrDefault()
+                : null;
+
+            Ligne(response.IsSuccessStatusCode
+                    ? $"table « {Table} » lisible ({portee ?? "contenu reçu"})"
+                    : $"table « {Table} » illisible — {(int)response.StatusCode} : {Shorten(body)}",
+                response.IsSuccessStatusCode);
+        }
+        catch (Exception ex)
+        {
+            Ligne($"table « {Table} » : {ex.Message}", false);
+        }
+
+        // 2. Bucket de stockage
+        try
+        {
+            using var response = await http
+                .GetAsync($"{session.BaseUrl}/storage/v1/bucket/{Bucket}", cancellationToken)
+                .ConfigureAwait(false);
+
+            Ligne(response.IsSuccessStatusCode
+                    ? $"bucket « {Bucket} » présent"
+                    : $"bucket « {Bucket} » absent — exécutez supabase/installation.sql",
+                response.IsSuccessStatusCode);
+        }
+        catch (Exception ex)
+        {
+            Ligne($"bucket « {Bucket} » : {ex.Message}", false);
+        }
+
+        // 3. Droit d'écriture dans le stockage (fichier témoin)
+        var temoin = $"_diagnostic/{DateTime.UtcNow:HHmmss}.txt";
+        try
+        {
+            using var contenu = new ByteArrayContent(Encoding.UTF8.GetBytes("sirius"));
+            contenu.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/plain");
+
+            using var request = new HttpRequestMessage(
+                HttpMethod.Post, $"{session.BaseUrl}/storage/v1/object/{Bucket}/{temoin}")
+            {
+                Content = contenu
+            };
+            request.Headers.TryAddWithoutValidation("x-upsert", "true");
+
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+            Ligne(response.IsSuccessStatusCode
+                    ? "écriture dans le bucket autorisée"
+                    : $"écriture refusée — {(int)response.StatusCode} : {Shorten(body)}",
+                response.IsSuccessStatusCode);
+
+            if (response.IsSuccessStatusCode)
+            {
+                using var suppression = new HttpRequestMessage(
+                    HttpMethod.Delete, $"{session.BaseUrl}/storage/v1/object/{Bucket}/{temoin}");
+                using var reponseSuppression = await http
+                    .SendAsync(suppression, cancellationToken)
+                    .ConfigureAwait(false);
+
+                Ligne("fichier témoin supprimé", reponseSuppression.IsSuccessStatusCode);
+            }
+        }
+        catch (Exception ex)
+        {
+            Ligne($"écriture dans le bucket : {ex.Message}", false);
+        }
+
+        // 4. Droit de suppression sur la table (identifiant inexistant : rien n'est effacé)
+        try
+        {
+            using var request = new HttpRequestMessage(
+                HttpMethod.Delete, $"{session.BaseUrl}/rest/v1/{Table}?id=eq._diagnostic_");
+            using var response = await http.SendAsync(request, cancellationToken).ConfigureAwait(false);
+            var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
+            Ligne(response.IsSuccessStatusCode
+                    ? "droit de suppression sur le catalogue confirmé"
+                    : $"suppression refusée — {(int)response.StatusCode} : {Shorten(body)}",
+                response.IsSuccessStatusCode);
+        }
+        catch (Exception ex)
+        {
+            Ligne($"suppression sur le catalogue : {ex.Message}", false);
+        }
+
+        return ok;
+    }
+
     /// <summary>Vérifie que le bucket existe, avec un message utile s'il manque.</summary>
     public static async Task EnsureBucketAsync(
         SupabaseSession session,

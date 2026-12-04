@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly AppServices _services;
     private readonly MainViewModel _viewModel;
     private bool _detailAnimating;
+    private DateTime _lastCatalogRefresh = DateTime.MinValue;
 
     public MainWindow(AppServices services)
     {
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
 
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         _viewModel.PageChanged += _ => AnimatePageChange();
+        _viewModel.AccountRequested += OpenAccount;
         _viewModel.Detail.PropertyChanged += Detail_PropertyChanged;
         _viewModel.Auth.PasswordResetRequested += (_, _) => AuthPassword.Clear();
         _viewModel.Auth.PropertyChanged += (_, args) =>
@@ -44,6 +46,17 @@ public partial class MainWindow : Window
         _services.Notifications.Raised += Notifications_Raised;
 
         StateChanged += (_, _) => UpdateWindowChromeState();
+
+        // Retour sur la fenêtre (alt-tab, sortie de veille) : le catalogue est
+        // relu, avec un délai minimal pour ne pas marteler le serveur.
+        Activated += async (_, _) =>
+        {
+            if (DateTime.UtcNow - _lastCatalogRefresh < TimeSpan.FromSeconds(20))
+                return;
+
+            _lastCatalogRefresh = DateTime.UtcNow;
+            await _services.RefreshCatalogAsync();
+        };
         PreviewKeyDown += MainWindow_PreviewKeyDown;
 
         Loaded += (_, _) =>
@@ -143,12 +156,9 @@ public partial class MainWindow : Window
     {
         if (ReducedMotion)
         {
-            TopLogo.PlayEntrance();
             PageHost.Opacity = 1;
             return;
         }
-
-        TopLogo.PlayEntrance();
 
         PageHost.Opacity = 0;
         PageShift.X = 18;
@@ -370,13 +380,13 @@ public partial class MainWindow : Window
         {
             RootBorder.Margin = new Thickness(7);
             RootBorder.CornerRadius = new CornerRadius(0);
-            MaxGlyph.Text = "❐";
+            MaxGlyph.Text = "\uE923";
         }
         else
         {
             RootBorder.Margin = new Thickness(0);
-            RootBorder.CornerRadius = new CornerRadius(14);
-            MaxGlyph.Text = "☐";
+            RootBorder.CornerRadius = new CornerRadius(0);
+            MaxGlyph.Text = "\uE922";
         }
     }
 

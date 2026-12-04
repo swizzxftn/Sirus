@@ -23,11 +23,14 @@
 
             <StackPanel>
                 <TextBlock Text="SIRIUS ADMIN" FontSize="18" FontWeight="SemiBold" />
-                <TextBlock Text="Publiez les jeux du client : ce que vous écrivez ici apparaît dans Sirius.exe au démarrage suivant."
+                <TextBlock Text="Publiez les jeux du client : ce que vous écrivez ici apparaît dans Sirius.exe en quelques secondes."
                            FontSize="11.5" Foreground="{StaticResource AdminMuted}" Margin="0,4,0,0" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="TestButton" Style="{StaticResource AdminButton}" Margin="0,0,8,0"
+                        Content="Tester la connexion" Click="Test_Click"
+                        ToolTip="Vérifie la table, le bucket et les droits d'écriture sans rien modifier" />
                 <Button x:Name="RefreshButton" Style="{StaticResource AdminButton}" Margin="0,0,8,0"
                         Content="Recharger" Click="Refresh_Click"
                         ToolTip="Relit le catalogue en ligne tel que le client le verra" />

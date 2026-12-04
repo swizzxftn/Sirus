@@ -175,6 +175,51 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Relit le catalogue en ligne : c'est exactement ce que voit le client.</summary>
+    /// <summary>Contrôle le projet sans rien modifier : table, bucket, droits.</summary>
+    private async void Test_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureSession())
+        {
+            MessageBox.Show(
+                "Collez d'abord la clé service_role du projet (Project Settings → API).",
+                "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        TestButton.IsEnabled = false;
+
+        try
+        {
+            AppendLog("=== Contrôle de la connexion ===");
+            var rapport = new List<string>();
+            var progress = new Progress<string>(ligne =>
+            {
+                rapport.Add(ligne);
+                AppendLog(ligne);
+            });
+
+            var ok = await SupabasePublisher.DiagnoseAsync(_session!, progress);
+
+            MessageBox.Show(
+                string.Join(Environment.NewLine, rapport) +
+                (ok
+                    ? "\n\nTout est prêt : vous pouvez ajouter, modifier et supprimer des fiches."
+                    : "\n\nCorrigez les lignes ÉCHEC ci-dessus avant de publier (clé service_role, " +
+                      "exécution de supabase/installation.sql, bucket « sirius »)."),
+                "SIRIUS Admin — diagnostic", MessageBoxButton.OK,
+                ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+        catch (Exception ex)
+        {
+            AppendLog("ERREUR : " + ex.Message);
+            MessageBox.Show(ex.Message, "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            TestButton.IsEnabled = true;
+        }
+    }
+
     private async void Refresh_Click(object sender, RoutedEventArgs e)
     {
         if (!EnsureSession())
@@ -421,9 +466,17 @@ public partial class MainWindow : Window
             SaveState();
 
             AppendLog($"Terminé : {count} fiche(s) publiée(s).");
+
+            // Relecture immédiate : l'atelier affiche exactement ce que le
+            // serveur contient, donc exactement ce que le client verra.
+            await LoadCloudAsync();
+            AppendLog("Liste relue depuis le serveur.");
+
             MessageBox.Show(
                 $"{count} fiche(s) publiée(s) sur le catalogue en ligne.\n\n" +
-                "Le client les affichera au prochain démarrage.",
+                "Le client les affiche en quelques secondes (relecture automatique " +
+                "chaque minute) ou immédiatement avec le bouton de rafraîchissement " +
+                "de la Bibliothèque.",
                 "SIRIUS Admin", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)

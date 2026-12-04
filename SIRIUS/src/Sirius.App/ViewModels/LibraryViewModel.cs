@@ -144,7 +144,39 @@ public sealed class LibraryViewModel : ObservableObject
 
         ManageCommand = new RelayCommand(_ => _shell?.Navigate("downloads"));
 
+        // Bouton unique des cartes : JOUER, GÉRER ou INSTALLER selon l'état réel.
+        CardActionCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is not GameCardViewModel carte)
+                return;
+
+            if (carte.IsInstalled)
+                PlayCommand.Execute(carte);
+            else if (carte.IsDownloading)
+                ManageCommand.Execute(carte);
+            else
+                InstallCommand.Execute(carte);
+        });
+
+        OpenCardCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is GameCardViewModel { Installed: { } row })
+                _shell?.OpenLibraryItem(row);
+            else if (parameter is GameCardViewModel { Item: { } item })
+                _shell?.OpenDetail(item);
+        });
+
         RefreshCommand = new RelayCommand(Refresh);
+
+        RefreshFromServerCommand = new AsyncRelayCommand(async () =>
+        {
+            var (ok, _, message) = await _services.RefreshCatalogAsync();
+
+            if (ok)
+                _services.Notifications.Success("Catalogue actualisé", message);
+            else
+                _services.Notifications.Warning("Catalogue en ligne", message);
+        });
         SetFilterCommand = new RelayCommand(parameter =>
         {
             if (parameter is not string filtre)
@@ -166,6 +198,13 @@ public sealed class LibraryViewModel : ObservableObject
     public ICommand InstallCommand { get; }
     public ICommand ManageCommand { get; }
     public ICommand RefreshCommand { get; }
+
+    /// <summary>Relit le catalogue du serveur (jeux ajoutés ou supprimés ailleurs).</summary>
+    public ICommand RefreshFromServerCommand { get; }
+
+    public ICommand CardActionCommand { get; }
+
+    public ICommand OpenCardCommand { get; }
     public ICommand SetFilterCommand { get; }
 
     public string Search
@@ -259,6 +298,20 @@ public sealed class LibraryViewModel : ObservableObject
         OnPropertyChanged(nameof(MissingText));
 
         Apply();
+    }
+
+    /// <summary>
+    /// Construit une carte pour une fiche du catalogue : même état, même
+    /// bouton d'action et même visuel que dans la bibliothèque. Utilisé par
+    /// l'accueil pour rester strictement aligné avec la page Bibliothèque.
+    /// </summary>
+    public GameCardViewModel CardFor(CatalogItem item)
+    {
+        var entry = _services.Library.GetAll().FirstOrDefault(e =>
+            !string.IsNullOrWhiteSpace(e.CatalogItemId) &&
+            string.Equals(e.CatalogItemId, item.Id, StringComparison.OrdinalIgnoreCase));
+
+        return BuildCard(new CatalogItemViewModel(item, _services.CatalogLinks.Get(item.Id)), entry);
     }
 
     private GameCardViewModel BuildCard(CatalogItemViewModel? item, LibraryEntry? entry)

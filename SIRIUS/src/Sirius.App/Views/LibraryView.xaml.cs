@@ -21,4 +21,15 @@ public partial class LibraryView : UserControl
             library.OpenCommand.Execute(card);
         }
     }
+
+    /// <summary>Réapplique les filtres par défaut depuis l'état vide.</summary>
+    private void Reset_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not LibraryViewModel library)
+            return;
+
+        library.Search = string.Empty;
+        library.Sort = "name";
+        library.SetFilterCommand.Execute("all");
+    }
 }

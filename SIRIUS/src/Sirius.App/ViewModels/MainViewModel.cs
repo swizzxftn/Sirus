@@ -11,17 +11,18 @@ public sealed class MenuEntry : ObservableObject
     private bool _isActive;
     private string _badge = string.Empty;
 
-    public MenuEntry(string key, string label, string glyph, string description)
+    public MenuEntry(string key, string label, string iconData, string description)
     {
         Key = key;
         Label = label;
-        Glyph = glyph;
+        IconData = iconData;
         Description = description;
     }
 
     public string Key { get; }
     public string Label { get; }
-    public string Glyph { get; }
+    /// <summary>Tracé SVG (viewBox 24) repris de la maquette HTML.</summary>
+    public string IconData { get; }
     public string Description { get; }
 
     public bool IsActive { get => _isActive; set => SetProperty(ref _isActive, value); }
@@ -61,10 +62,18 @@ public sealed class MainViewModel : ObservableObject
         {
             // Glyphes système (Segoe Fluent Icons) : maison de l'accueil,
             // flèche de téléchargement, bibliothèque, contact, engrenage, info.
-            new("home", "Accueil", "\uE80F", "Découvrir"),
-            new("downloads", "Téléchargements", "\uE896", "Moteur en direct"),
-            new("library", "Bibliothèque", "\uE8F1", "Lancer et désinstaller"),
-            new("settings", "Paramètres", "\uE713", "Compte et préférences")
+            new("home", "HOME",
+                "M3 10.5 12 3l9 7.5 M5 9.5V21h14V9.5 M9.5 21v-6h5v6",
+                "Accueil"),
+            new("downloads", "TÉLÉCHARGEMENTS",
+                "M12 3v11 M7 10l5 5 5-5 M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17",
+                "Moteur en direct"),
+            new("library", "BIBLIOTHÈQUE",
+                "M3.5 3.5h7v7h-7z M13.5 3.5h7v7h-7z M3.5 13.5h7v7h-7z M13.5 13.5h7v7h-7z",
+                "Lancer et désinstaller"),
+            new("settings", "PARAMÈTRES",
+                "M4 7h10 M14.4 7a2.6 2.6 0 1 0 5.2 0 2.6 2.6 0 0 0-5.2 0Z M20 17H10 M4.4 17a2.6 2.6 0 1 0 5.2 0 2.6 2.6 0 0 0-5.2 0Z",
+                "Compte et préférences")
         };
 
         _currentPage = Home;
@@ -79,9 +88,34 @@ public sealed class MainViewModel : ObservableObject
         ToggleDrawerCommand = new RelayCommand(() => IsDrawerOpen = !IsDrawerOpen);
         CloseDrawerCommand = new RelayCommand(() => IsDrawerOpen = false);
         CloseDetailCommand = new RelayCommand(() => Detail.Close());
+        AccountCommand = new RelayCommand(() => AccountRequested?.Invoke());
+
+        RefreshCatalogCommand = new AsyncRelayCommand(async () =>
+        {
+            var (ok, _, message) = await _services.RefreshCatalogAsync();
+
+            if (ok)
+                _services.Notifications.Success("Catalogue actualisé", message);
+            else
+                _services.Notifications.Warning("Catalogue en ligne", message);
+        });
+
+        // Le catalogue en ligne est relu toutes les minutes : un jeu publié ou
+        // supprimé dans SIRIUSAdmin apparaît/disparaît sans redémarrer le client.
+        var veille = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(60)
+        };
+
+        veille.Tick += async (_, _) => await _services.RefreshCatalogAsync();
+        veille.Start();
 
         // Une synchronisation du catalogue en ligne rafraîchit l'accueil.
-        _services.Catalog.Changed += (_, _) => Home.Refresh();
+        _services.Catalog.Changed += (_, _) =>
+        {
+            Home.Refresh();
+            Library.Refresh();
+        };
 
         _services.Coordinator.SnapshotsUpdated += (_, snapshots) =>
         {
@@ -140,6 +174,9 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public event Action<string>? PageChanged;
+
+    /// <summary>Demande d'ouverture de la modale « Compte » (gérée par la fenêtre).</summary>
+    public event Action? AccountRequested;
 
     /// <summary>Compteur affiché à côté de « Téléchargements » dans la barre latérale.</summary>
     private void UpdateBadge()
@@ -215,6 +252,10 @@ public sealed class MainViewModel : ObservableObject
     public bool AccountChipActive => _services.Subscription.HasActive;
 
     public ICommand NavigateCommand { get; }
+
+    public ICommand AccountCommand { get; }
+
+    public ICommand RefreshCatalogCommand { get; }
     public ICommand ToggleDrawerCommand { get; }
     public ICommand CloseDrawerCommand { get; }
     public ICommand CloseDetailCommand { get; }

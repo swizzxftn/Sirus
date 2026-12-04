@@ -5,86 +5,76 @@
              Background="Transparent">
 
     <UserControl.Resources>
-        <conv:AssetUriConverter x:Key="Asset" />
         <conv:BooleanToVisibilityConverter x:Key="BoolToVis" />
         <conv:InverseBooleanToVisibilityConverter x:Key="InvBoolToVis" />
+        <conv:AssetUriConverter x:Key="Asset" />
 
-        <!-- Carte de jeu (grille « Jeux populaires ») -->
+        <!-- .game-card — média 3/4, pastille, corps 14/16 -->
         <DataTemplate x:Key="GameCard">
-            <Button Style="{StaticResource CardButton}" Width="188" Height="300" Margin="0,0,14,16" Padding="0"
-                    Command="{Binding DataContext.OpenItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    CommandParameter="{Binding}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="196" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <Border CornerRadius="17,17,0,0" ClipToBounds="True">
+            <Border Style="{StaticResource Card}" Width="205" Margin="0,0,20,20" Padding="0">
+                <StackPanel>
+                    <Border Height="273" CornerRadius="15,15,0,0" ClipToBounds="True" Background="{StaticResource GraphiteBrush}"
+                            Cursor="Hand" MouseLeftButtonUp="Card_Click" Tag="{Binding}">
                         <Grid>
-                            <Border>
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="#16202F" Offset="0" />
-                                        <GradientStop Color="#0A0A10" Offset="1" />
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
-                            <TextBlock Text="{Binding Initials}" FontFamily="{StaticResource DisplaySemiFont}"
-                                       FontSize="30" Foreground="#7F8FB5" HorizontalAlignment="Center"
-                                       VerticalAlignment="Center"
-                                       Visibility="{Binding HasNoCover, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Text="{Binding Initials}" FontSize="26" Foreground="#FF7A7A7A"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding HasCover, Converter={StaticResource InvBoolToVis}}" />
                             <Image Source="{Binding CoverPath, Converter={StaticResource Asset}}" Stretch="UniformToFill"
                                    Visibility="{Binding HasCover, Converter={StaticResource BoolToVis}}" />
 
-                            <Border VerticalAlignment="Bottom" Height="60">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#00050506" Offset="0" />
-                                        <GradientStop Color="#E6050506" Offset="1" />
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
-
-                            <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                    Margin="9" Padding="7,2">
-                                <TextBlock Text="{Binding TierLabel}" FontSize="8" FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,10,0"
+                                    Background="#99050505" BorderBrush="#12FFFFFF" BorderThickness="1"
+                                    CornerRadius="999" Padding="9,4">
+                                <TextBlock Text="{Binding TierBadge}" FontSize="10" FontWeight="SemiBold" />
                             </Border>
                         </Grid>
                     </Border>
 
-                    <StackPanel Grid.Row="1" Margin="13,11,13,12">
-                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplaySemiFont}" FontSize="13.5"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Category}" FontSize="10" Foreground="{StaticResource MutedBrush}"
-                                   TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
-                        <Grid Margin="0,10,0,0" VerticalAlignment="Bottom">
-                            <TextBlock Text="{Binding SourceLabel}" FontSize="9" Foreground="{StaticResource TextSecondaryBrush}"
-                                       TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding SizeLabel}" FontSize="9" Foreground="{StaticResource MutedBrush}"
+                    <StackPanel Margin="14,14,14,16">
+                        <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" Cursor="Hand" Tag="{Binding}"
+                                   MouseLeftButtonUp="Card_Click" ToolTip="{Binding Title}" />
+                        <TextBlock Text="{Binding Category}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+
+                        <Grid Margin="0,8,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="6" Height="6" VerticalAlignment="Center"
+                                         Fill="{Binding StateAccent}" />
+                                <TextBlock Text="{Binding StateText}" FontSize="10" FontWeight="SemiBold" Margin="7,0,0,0"
+                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding SizeText}" FontSize="10.5" Foreground="#FF666666"
                                        HorizontalAlignment="Right" />
                         </Grid>
+
+                        <ProgressBar Style="{StaticResource SiriusProgress}" Height="4" Margin="0,9,0,0"
+                                     Value="{Binding Progress, Mode=OneWay}" Maximum="100"
+                                     Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVis}}" />
+
+                        <Button Content="{Binding ActionText}" Style="{StaticResource BtnSmall}"
+                                Margin="0,12,0,0" Height="32" HorizontalAlignment="Stretch"
+                                Command="{Binding DataContext.CardActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" />
                     </StackPanel>
-                </Grid>
-            </Button>
+                </StackPanel>
+            </Border>
         </DataTemplate>
 
-        <!-- Vignette « Joués récemment » -->
+        <!-- .recent-card — vignette 70 × 92 -->
         <DataTemplate x:Key="RecentCard">
-            <Border Style="{StaticResource Card}" CornerRadius="14" Width="290" Height="76" Margin="0,0,12,12"
-                    Padding="8">
+            <Border Style="{StaticResource Card}" Width="300" Margin="0,0,18,18" Padding="13">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="60" />
+                        <ColumnDefinition Width="70" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Border CornerRadius="9" ClipToBounds="True">
+                    <Border Width="70" Height="92" CornerRadius="10" ClipToBounds="True"
+                            Background="{StaticResource GraphiteBrush}" Cursor="Hand"
+                            MouseLeftButtonUp="Recent_Click" Tag="{Binding}">
                         <Grid>
-                            <Border Background="#12141C" />
-                            <TextBlock Text="{Binding Initials}" FontSize="14" Foreground="#7F8FB5"
+                            <TextBlock Text="{Binding Initials}" FontSize="16" Foreground="#FF7A7A7A"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        Visibility="{Binding HasCover, Converter={StaticResource InvBoolToVis}}" />
                             <Image Source="{Binding CoverPath, Converter={StaticResource Asset}}" Stretch="UniformToFill"
@@ -92,19 +82,14 @@
                         </Grid>
                     </Border>
 
-                    <StackPanel Grid.Column="1" Margin="12,0,10,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="Medium"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding Category}" FontSize="10" Foreground="{StaticResource MutedBrush}"
-                                   TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+                    <StackPanel Grid.Column="1" Margin="15,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" Cursor="Hand"
+                                   MouseLeftButtonUp="Recent_Click" ToolTip="{Binding Name}" />
+                        <TextBlock Text="{Binding Category}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                   Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding DateText}" FontSize="10.5" Foreground="#FF666666" Margin="0,9,0,0" />
                     </StackPanel>
-
-                    <Button Grid.Column="2" Style="{StaticResource IconButton}" Width="30" Height="30"
-                            VerticalAlignment="Center"
-                            Command="{Binding DataContext.PlayRecentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                            CommandParameter="{Binding}" ToolTip="Lancer">
-                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource SymbolFont}" FontSize="11" />
-                    </Button>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -115,123 +100,186 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="34,22,34,30">
+        <StackPanel Margin="46,38,46,60">
 
-            <!-- En-tête -->
-            <Grid Margin="0,0,0,18">
+            <!-- .page-head -->
+            <Grid Margin="0,0,0,30">
                 <StackPanel>
-                    <TextBlock Text="Bon retour" Style="{StaticResource H1}" FontSize="28" />
-                    <TextBlock Text="Le catalogue publié sur le serveur, à portée de clic."
-                               Style="{StaticResource Caption}" FontSize="12" Margin="0,6,0,0" />
+                    <TextBlock Text="Welcome back" Style="{StaticResource H1}" />
+                    <TextBlock Text="Your gaming experience starts here." Style="{StaticResource Caption}" Margin="0,6,0,0" />
                 </StackPanel>
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Border Style="{StaticResource Card}" CornerRadius="11" Height="34" Width="230" Padding="12,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="&#xE721;" FontFamily="{StaticResource SymbolFont}" FontSize="12"
-                                       Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="Rechercher un jeu…" FontSize="11" Foreground="{StaticResource MutedBrush}"
-                                       Margin="8,0,0,0" VerticalAlignment="Center" />
-                        </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Border Width="320" Height="42" Background="{StaticResource SurfaceBrush}"
+                            BorderBrush="#12FFFFFF" BorderThickness="1" CornerRadius="12" Padding="13,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Viewbox Width="15" Height="15" VerticalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M4.5 11a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z M16.2 16.2 20 20"
+                                          Stroke="#FFA0A0A0" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+
+                            <TextBox Grid.Column="1" Text="{Binding Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     Background="Transparent" BorderThickness="0" Padding="10,0,0,0" FontSize="13"
+                                     VerticalContentAlignment="Center" />
+                        </Grid>
                     </Border>
+
+                    <Button Style="{StaticResource IconButton}" Margin="12,0,0,0" Command="{Binding AccountCommand}" ToolTip="Compte">
+                        <Viewbox Width="17" Height="17">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="M8.4 8a3.6 3.6 0 1 1 7.2 0 3.6 3.6 0 0 1-7.2 0Z M4.5 20.5c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"
+                                      Stroke="#FFFFFFFF" StrokeThickness="1.7" StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
                 </StackPanel>
             </Grid>
 
-            <!-- Bannière -->
-            <Border CornerRadius="18" Height="268" ClipToBounds="True" Margin="0,0,0,24">
+            <!-- .featured -->
+            <Border MinHeight="400" CornerRadius="20" BorderBrush="#29FFFFFF" BorderThickness="1"
+                    ClipToBounds="True" Margin="0,0,0,44"
+                    Visibility="{Binding ShowFeatured, Converter={StaticResource BoolToVis}}">
                 <Grid>
-                    <Border>
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#1A2433" Offset="0" />
-                                <GradientStop Color="#0A0A10" Offset="1" />
-                            </LinearGradientBrush>
-                        </Border.Background>
-                    </Border>
-
+                    <TextBlock Text="{Binding HeroInitials}" FontSize="96" Foreground="#FF1A1A1A"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Visibility="{Binding HeroHasCover, Converter={StaticResource InvBoolToVis}}" />
                     <Image Source="{Binding HeroCover, Converter={StaticResource Asset}}" Stretch="UniformToFill"
-                           HorizontalAlignment="Right" Width="620"
                            Visibility="{Binding HeroHasCover, Converter={StaticResource BoolToVis}}" />
 
+                    <!-- .featured-shade -->
                     <Border>
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="#FF0A0A10" Offset="0" />
-                                <GradientStop Color="#F20A0A10" Offset="0.42" />
-                                <GradientStop Color="#330A0A10" Offset="0.78" />
-                                <GradientStop Color="#000A0A10" Offset="1" />
+                                <GradientStop Color="#F0050505" Offset="0" />
+                                <GradientStop Color="#9E050505" Offset="0.42" />
+                                <GradientStop Color="#14050505" Offset="0.75" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <Border>
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,1" EndPoint="0,0">
+                                <GradientStop Color="#E0050505" Offset="0" />
+                                <GradientStop Color="#00050505" Offset="0.55" />
                             </LinearGradientBrush>
                         </Border.Background>
                     </Border>
 
-                    <StackPanel VerticalAlignment="Center" Margin="34,0" MaxWidth="560" HorizontalAlignment="Left">
-                        <Border Style="{StaticResource Pill}" HorizontalAlignment="Left" Padding="9,3">
-                            <TextBlock Text="&#x2726;  À LA UNE" FontSize="8.5" FontWeight="SemiBold"
-                                       Foreground="{StaticResource IceBrush}" />
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,22,22,0"
+                            Background="#8C050505" BorderBrush="#29FFFFFF" BorderThickness="1" CornerRadius="999"
+                            Padding="15,8">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Fill="#FFFFFFFF" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding HeroAvailability}" FontSize="10.5" FontWeight="SemiBold"
+                                       Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel VerticalAlignment="Bottom" MaxWidth="640" Margin="42">
+                        <Border HorizontalAlignment="Left" Background="#CC050505" BorderBrush="#29FFFFFF"
+                                BorderThickness="1" CornerRadius="999" Padding="13,6" Margin="0,0,0,18">
+                            <StackPanel Orientation="Horizontal">
+                                <Viewbox Width="11" Height="11" VerticalAlignment="Center">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="M12 2.2 14.4 9.6 21.8 12 14.4 14.4 12 21.8 9.6 14.4 2.2 12 9.6 9.6Z"
+                                              Fill="#FFFFFFFF" />
+                                    </Canvas>
+                                </Viewbox>
+                                <TextBlock Text="FEATURED" FontSize="9.5" FontWeight="Bold" Margin="8,0,0,0" />
+                            </StackPanel>
                         </Border>
 
-                        <TextBlock Text="{Binding HeroTitle}" FontFamily="{StaticResource DisplaySemiFont}"
-                                   FontSize="34" Margin="0,14,0,0" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding HeroDescription}" FontSize="11.5" LineHeight="18"
-                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
-                                   TextTrimming="CharacterEllipsis" MaxHeight="38" Margin="0,10,0,0" />
+                        <TextBlock Text="{Binding HeroTitle}" FontSize="46" FontWeight="Bold" TextWrapping="Wrap"
+                                   TextTrimming="CharacterEllipsis" MaxHeight="120" />
+                        <TextBlock Text="{Binding HeroDescription}" FontSize="14" Foreground="#FFC9C9C9"
+                                   TextWrapping="Wrap" MaxWidth="520" Margin="0,14,0,0" MaxHeight="72" />
 
-                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                            <TextBlock Text="{Binding HeroCategory}" FontSize="10" Foreground="{StaticResource MutedBrush}" />
-                            <TextBlock Text="  •  " FontSize="10" Foreground="{StaticResource MutedBrush}" />
-                            <TextBlock Text="{Binding HeroSize}" FontSize="10" Foreground="{StaticResource MutedBrush}" />
-                            <TextBlock Text="  •  " FontSize="10" Foreground="{StaticResource MutedBrush}" />
-                            <TextBlock Text="{Binding HeroTier}" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,26">
+                            <TextBlock Text="{Binding HeroCategory}" FontSize="12"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <Ellipse Width="3" Height="3" Fill="#FF4A4A4A" VerticalAlignment="Center" Margin="10,0" />
+                            <TextBlock Text="{Binding HeroSize}" FontSize="12"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <Ellipse Width="3" Height="3" Fill="#FF4A4A4A" VerticalAlignment="Center" Margin="10,0" />
+                            <TextBlock Text="{Binding HeroTier}" FontSize="12"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                        <StackPanel Orientation="Horizontal">
                             <Button Content="{Binding HeroActionText}" Style="{StaticResource PrimaryButton}"
-                                    Height="38" Padding="26,0" Command="{Binding PlayHeroCommand}" />
-                            <Button Content="DÉTAILS" Style="{StaticResource GhostButton}" Height="38" Padding="20,0"
-                                    Margin="10,0,0,0" Command="{Binding DetailCommand}" />
+                                    MinWidth="150" Command="{Binding PlayHeroCommand}" />
+                            <Button Style="{StaticResource PrimaryButton}" Margin="12,0,0,0"
+                                    Command="{Binding DetailCommand}" CommandParameter="{Binding Hero}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Z M12 11v5 M12 7.8v0.2"
+                                                  Stroke="#FFFFFFFF" StrokeThickness="1.8" StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="DÉTAILS" FontSize="11.5" FontWeight="SemiBold" Margin="8,0,0,0"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- Joués récemment -->
-            <Grid Margin="0,0,0,12" Visibility="{Binding HasRecent, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="Joués récemment" Style="{StaticResource SectionTitle}" />
-                <Button Content="Tout voir" Style="{StaticResource GhostButton}" Padding="12,5" FontSize="10.5"
-                        HorizontalAlignment="Right" Command="{Binding NavigateCommand}" CommandParameter="library" />
-            </Grid>
+            <!-- Recently Played -->
+            <StackPanel Margin="0,0,0,44" Visibility="{Binding HasRecent, Converter={StaticResource BoolToVis}}">
+                <Grid Margin="0,0,0,18">
+                    <TextBlock Text="Recently Played" Style="{StaticResource SectionTitle}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding RecentlyPlayed}" ItemTemplate="{StaticResource RecentCard}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
 
-            <ItemsControl ItemsSource="{Binding RecentlyPlayed}" ItemTemplate="{StaticResource RecentCard}"
-                          Visibility="{Binding HasRecent, Converter={StaticResource BoolToVis}}"
-                          Margin="0,0,0,14">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
+            <!-- Popular Games -->
+            <StackPanel Visibility="{Binding HasCatalog, Converter={StaticResource BoolToVis}}">
+                <Grid Margin="0,0,0,18">
+                    <TextBlock Text="Popular Games" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{Binding ResultCount}" FontSize="11" Foreground="#FF666666"
+                               HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource GameCard}"
+                              ItemsPanel="{StaticResource WrapCards}" />
+            </StackPanel>
 
-            <!-- Jeux populaires -->
-            <Grid Margin="0,6,0,12">
-                <TextBlock Text="Jeux populaires" Style="{StaticResource SectionTitle}" />
-                <TextBlock Text="Cliquez sur un jeu pour l'installer" Style="{StaticResource Caption}" FontSize="10.5"
-                           HorizontalAlignment="Right" VerticalAlignment="Center" />
-            </Grid>
-
-            <ItemsControl ItemsSource="{Binding Catalog}" ItemTemplate="{StaticResource GameCard}"
-                          ItemsPanel="{StaticResource WrapCards}"
-                          Visibility="{Binding HasCatalog, Converter={StaticResource BoolToVis}}" />
-
-            <Border Style="{StaticResource Card}" Padding="34" Margin="0,4,0,0"
+            <!-- .empty-state -->
+            <Border BorderBrush="#29FFFFFF" BorderThickness="1" CornerRadius="16" Padding="42,24"
                     Visibility="{Binding HasCatalog, Converter={StaticResource InvBoolToVis}}">
                 <StackPanel HorizontalAlignment="Center">
-                    <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource SymbolFont}" FontSize="28"
-                               Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" />
-                    <TextBlock Text="Aucun jeu publié pour l'instant" FontSize="15" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" Margin="0,14,0,0" />
-                    <TextBlock Text="Publiez une fiche depuis SIRIUSAdmin.exe : elle apparaîtra ici au prochain démarrage."
-                               Style="{StaticResource Caption}" FontSize="11" TextAlignment="Center"
-                               MaxWidth="420" Margin="0,8,0,0" />
+                    <Border Width="46" Height="46" CornerRadius="14" Background="{StaticResource ElevatedBrush}"
+                            BorderBrush="#12FFFFFF" BorderThickness="1" HorizontalAlignment="Center">
+                        <Viewbox Width="20" Height="20">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="M4.5 11a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z M16.2 16.2 20 20"
+                                      Stroke="#FF666666" StrokeThickness="1.7" StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round" />
+                            </Canvas>
+                        </Viewbox>
+                    </Border>
+                    <TextBlock Text="Aucun jeu ne correspond à votre recherche." FontSize="13"
+                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"
+                               Margin="0,14,0,0" />
+                    <Button Content="EFFACER LA RECHERCHE" Style="{StaticResource BtnSmall}"
+                            HorizontalAlignment="Center" Margin="0,14,0,0" Click="ClearSearch_Click" />
                 </StackPanel>
             </Border>
         </StackPanel>

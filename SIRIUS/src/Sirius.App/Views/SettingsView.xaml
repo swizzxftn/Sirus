@@ -7,307 +7,360 @@
     <UserControl.Resources>
         <conv:BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-        <Style x:Key="TabChip" TargetType="Button" BasedOn="{StaticResource ChipButton}">
-            <Setter Property="Padding" Value="15,8" />
-            <Setter Property="FontSize" Value="10.5" />
+        <!-- .stab -->
+        <Style x:Key="SettingsTab" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="Transparent"
+                                BorderThickness="1" CornerRadius="12" Padding="16,12">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#0BFFFFFF" />
+                                <Setter Property="Foreground" Value="#FFFFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
-        <Style x:Key="TabGeneral" TargetType="Button" BasedOn="{StaticResource TabChip}">
+        <Style x:Key="TabGeneral" TargetType="Button" BasedOn="{StaticResource SettingsTab}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsGeneralTab}" Value="True">
-                    <Setter Property="Background" Value="#F2FFFFFF" />
-                    <Setter Property="Foreground" Value="#0B0B0E" />
+                    <Setter Property="Background" Value="{StaticResource GlowGradient}" />
+                    <Setter Property="Foreground" Value="#FFFFFFFF" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="TabAppearance" TargetType="Button" BasedOn="{StaticResource TabChip}">
+        <Style x:Key="TabAppearance" TargetType="Button" BasedOn="{StaticResource SettingsTab}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsAppearanceTab}" Value="True">
-                    <Setter Property="Background" Value="#F2FFFFFF" />
-                    <Setter Property="Foreground" Value="#0B0B0E" />
+                    <Setter Property="Background" Value="{StaticResource GlowGradient}" />
+                    <Setter Property="Foreground" Value="#FFFFFFFF" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="TabDownloads" TargetType="Button" BasedOn="{StaticResource TabChip}">
+        <Style x:Key="TabDownloads" TargetType="Button" BasedOn="{StaticResource SettingsTab}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsDownloadsTab}" Value="True">
-                    <Setter Property="Background" Value="#F2FFFFFF" />
-                    <Setter Property="Foreground" Value="#0B0B0E" />
+                    <Setter Property="Background" Value="{StaticResource GlowGradient}" />
+                    <Setter Property="Foreground" Value="#FFFFFFFF" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="TabAbout" TargetType="Button" BasedOn="{StaticResource TabChip}">
+        <Style x:Key="TabAbout" TargetType="Button" BasedOn="{StaticResource SettingsTab}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsAboutTab}" Value="True">
-                    <Setter Property="Background" Value="#F2FFFFFF" />
-                    <Setter Property="Foreground" Value="#0B0B0E" />
+                    <Setter Property="Background" Value="{StaticResource GlowGradient}" />
+                    <Setter Property="Foreground" Value="#FFFFFFFF" />
                 </DataTrigger>
             </Style.Triggers>
+        </Style>
+
+        <!-- .set-row -->
+        <Style x:Key="SetRow" TargetType="Border">
+            <Setter Property="BorderBrush" Value="#12FFFFFF" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="0,21" />
         </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="30,10,30,30" MaxWidth="980" HorizontalAlignment="Left">
+        <StackPanel Margin="46,38,46,60">
 
-            <TextBlock Text="Paramètres" Style="{StaticResource H1}" FontSize="22" />
-            <TextBlock Text="Préférences appliquées immédiatement et conservées sur ce PC." Style="{StaticResource Caption}"
-                       Margin="0,6,0,18" />
-
-            <!-- Sous-onglets -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
-                <Button Content="GÉNÉRAL" Style="{StaticResource TabGeneral}" Margin="0,0,8,0"
-                        Command="{Binding SelectTabCommand}" CommandParameter="general" />
-                <Button Content="APPARENCE" Style="{StaticResource TabAppearance}" Margin="0,0,8,0"
-                        Command="{Binding SelectTabCommand}" CommandParameter="appearance" />
-                <Button Content="TÉLÉCHARGEMENTS" Style="{StaticResource TabDownloads}" Margin="0,0,8,0"
-                        Command="{Binding SelectTabCommand}" CommandParameter="downloads" />
-                <Button Content="À PROPOS DE SIRIUS" Style="{StaticResource TabAbout}"
-                        Command="{Binding SelectTabCommand}" CommandParameter="about" />
+            <!-- .page-head -->
+            <StackPanel Margin="0,0,0,30">
+                <TextBlock Text="Settings" Style="{StaticResource H1}" />
+                <TextBlock Text="Personnalisez votre expérience SIRUS." Style="{StaticResource Caption}" Margin="0,6,0,0" />
             </StackPanel>
 
-            <!-- ===================== GÉNÉRAL ===================== -->
-            <StackPanel Visibility="{Binding IsGeneralTab, Converter={StaticResource BoolToVis}}">
+            <!-- .settings-layout -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="230" />
+                    <ColumnDefinition Width="36" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-                <Border Style="{StaticResource Card}" Padding="26" Margin="0,0,0,16">
-                    <StackPanel>
-                        <Grid>
-                            <TextBlock Text="COMPTE SIRUS" Style="{StaticResource Eyebrow}" />
-                            <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" Padding="10,4">
-                                <TextBlock Text="{Binding SubscriptionStatusText}" FontSize="9.5"
-                                           Foreground="{StaticResource TextSecondaryBrush}" />
-                            </Border>
-                        </Grid>
+                <!-- .settings-tabs -->
+                <StackPanel VerticalAlignment="Top">
+                    <Button Content="General" Style="{StaticResource TabGeneral}" Margin="0,0,0,6"
+                            Command="{Binding SelectTabCommand}" CommandParameter="general" />
+                    <Button Content="Appearance" Style="{StaticResource TabAppearance}" Margin="0,0,0,6"
+                            Command="{Binding SelectTabCommand}" CommandParameter="appearance" />
+                    <Button Content="Downloads" Style="{StaticResource TabDownloads}" Margin="0,0,0,6"
+                            Command="{Binding SelectTabCommand}" CommandParameter="downloads" />
+                    <Button Content="About SIRUS" Style="{StaticResource TabAbout}"
+                            Command="{Binding SelectTabCommand}" CommandParameter="about" />
+                </StackPanel>
 
-                        <Grid Margin="0,18,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="2">
 
-                            <StackPanel>
-                                <TextBlock Text="Adresse e-mail" Style="{StaticResource FieldLabel}" />
-                                <TextBox Text="{Binding SubscriptionEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                         IsEnabled="{Binding IsSignedOut}" />
-                            </StackPanel>
+                    <!-- ============ GENERAL ============ -->
+                    <StackPanel Visibility="{Binding IsGeneralTab, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="General" Style="{StaticResource H3}" />
+                        <TextBlock Text="Comportement général du launcher." FontSize="12.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,10" />
 
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Mot de passe" Style="{StaticResource FieldLabel}" />
-                                <PasswordBox x:Name="PasswordEntry" PasswordChanged="PasswordEntry_Changed" />
-                            </StackPanel>
-                        </Grid>
+                        <Border Style="{StaticResource SetRow}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Langue" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Langue de l’interface du launcher." FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="Français" FontSize="13" HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Grid>
+                        </Border>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                            <Button Content="Se connecter" Style="{StaticResource PrimaryButton}" MinWidth="130" Height="32"
-                                    FontSize="11.5" Command="{Binding SignInCommand}"
-                                    Visibility="{Binding IsSignedOut, Converter={StaticResource BoolToVis}}" />
-                            <Button Content="Créer un compte" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
-                                    Margin="8,0,0,0" Command="{Binding SignUpCommand}"
-                                    Visibility="{Binding IsSignedOut, Converter={StaticResource BoolToVis}}" />
-                            <Button Content="Vérifier l'abonnement" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
-                                    Command="{Binding CheckSubscriptionCommand}" />
-                            <Button Content="Se déconnecter" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
-                                    Margin="8,0,0,0" Command="{Binding SignOutCommand}"
-                                    Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVis}}" />
-                        </StackPanel>
+                        <Border Style="{StaticResource SetRow}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Démarrage automatique" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Lancer SIRUS au démarrage de Windows." FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right"
+                                          VerticalAlignment="Center" IsChecked="{Binding StartWithWindows, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
 
-                        <Grid Margin="0,18,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="Compte" Style="{StaticResource Caption}" FontSize="10" />
-                                <TextBlock Text="{Binding SubscriptionEmailText}" FontSize="11.5" Margin="0,3,0,0"
-                                           TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="Niveau" Style="{StaticResource Caption}" FontSize="10" />
-                                <TextBlock Text="{Binding TierNowText}" FontSize="11.5" Margin="0,3,0,0" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="Expiration" Style="{StaticResource Caption}" FontSize="10" />
-                                <TextBlock Text="{Binding ExpirationText}" FontSize="11.5" Margin="0,3,0,0"
-                                           Foreground="{StaticResource SuccessBrush}" />
-                            </StackPanel>
-                        </Grid>
+                        <Border Style="{StaticResource SetRow}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Compte SIRUS" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding SubscriptionStatusText}" FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <Button Content="OUVRIR LE COMPTE" Style="{StaticResource BtnSmall}"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                        Command="{Binding DataContext.AccountCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            </Grid>
+                        </Border>
 
-                        <Border Height="1" Background="#14FFFFFF" Margin="0,20,0,16" />
-
-                        <TextBlock Text="Changer de niveau — paiement en ligne" Style="{StaticResource FieldLabel}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Niveau 1 — petits jeux" Style="{StaticResource GhostButton}" FontSize="10.5"
-                                    Padding="14,8" Command="{Binding SubscribeCommand}" CommandParameter="1" />
-                            <Button Content="Niveau 2 — petits et moyens" Style="{StaticResource GhostButton}" FontSize="10.5"
-                                    Padding="14,8" Margin="8,0,0,0" Command="{Binding SubscribeCommand}" CommandParameter="2" />
-                            <Button Content="Niveau 3 — tous les jeux" Style="{StaticResource GhostButton}" FontSize="10.5"
-                                    Padding="14,8" Margin="8,0,0,0" Command="{Binding SubscribeCommand}" CommandParameter="3" />
-                        </StackPanel>
+                        <Border Style="{StaticResource SetRow}" BorderThickness="0">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Abonnement" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding ExpirationText}" FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <Button Content="VÉRIFIER" Style="{StaticResource BtnSmall}" HorizontalAlignment="Right"
+                                        VerticalAlignment="Center" Command="{Binding CheckSubscriptionCommand}" />
+                            </Grid>
+                        </Border>
                     </StackPanel>
-                </Border>
 
-                <Border Style="{StaticResource Card}" Padding="26">
-                    <StackPanel>
-                        <TextBlock Text="GÉNÉRAL" Style="{StaticResource Eyebrow}" Margin="0,0,0,16" />
+                    <!-- ============ APPEARANCE ============ -->
+                    <StackPanel Visibility="{Binding IsAppearanceTab, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Appearance" Style="{StaticResource H3}" />
+                        <TextBlock Text="Identité visuelle Black Chrome." FontSize="12.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,10" />
 
-                        <Grid Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="Démarrer avec Windows" FontSize="13" />
-                                <TextBlock Text="Ajoute SIRIUS à la clé Run de l'utilisateur courant"
-                                           Style="{StaticResource Caption}" FontSize="10" />
-                            </StackPanel>
-                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
-                                      HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
+                        <Border Style="{StaticResource SetRow}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Thème" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Noir profond, chrome monochrome." FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="Black Chrome" FontSize="13" HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Grid>
+                        </Border>
 
-                        <Grid Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="Langue" FontSize="13" />
-                                <TextBlock Text="Interface et catalogue en français" Style="{StaticResource Caption}"
-                                           FontSize="10" />
-                            </StackPanel>
-                            <TextBlock Text="Français (France)" FontSize="11.5" HorizontalAlignment="Right"
-                                       VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
-                        </Grid>
+                        <Border Style="{StaticResource SetRow}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Animations de l’interface" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Transitions, apparitions progressives et effets chrome." FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right"
+                                          VerticalAlignment="Center" IsChecked="{Binding AnimationsEnabled, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
 
-                        <Grid>
-                            <StackPanel>
-                                <TextBlock Text="Thème" FontSize="13" />
-                                <TextBlock Text="Noir monochrome — SIRIUS n'expose qu'un seul thème" Style="{StaticResource Caption}"
-                                           FontSize="10" />
-                            </StackPanel>
-                            <TextBlock Text="SIRIUS Dark" FontSize="11.5" HorizontalAlignment="Right"
-                                       VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
-                        </Grid>
+                        <Border Style="{StaticResource SetRow}" BorderThickness="0">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Mode animations réduites" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Supprime les mouvements longs sans bloquer les transferts." FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right"
+                                          VerticalAlignment="Center" IsChecked="{Binding ReducedAnimations, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
                     </StackPanel>
-                </Border>
-            </StackPanel>
 
-            <!-- ===================== APPARENCE ===================== -->
-            <StackPanel Visibility="{Binding IsAppearanceTab, Converter={StaticResource BoolToVis}}">
-                <Border Style="{StaticResource Card}" Padding="26">
-                    <StackPanel>
-                        <TextBlock Text="APPARENCE" Style="{StaticResource Eyebrow}" Margin="0,0,0,16" />
+                    <!-- ============ DOWNLOADS ============ -->
+                    <StackPanel Visibility="{Binding IsDownloadsTab, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="Downloads" Style="{StaticResource H3}" />
+                        <TextBlock Text="Règles de téléchargement." FontSize="12.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,10" />
 
-                        <Grid Margin="0,0,0,16">
-                            <StackPanel>
-                                <TextBlock Text="Animations premium" FontSize="13" />
-                                <TextBlock Text="Logo 3D, transitions de pages, profondeur des cartes et notifications"
-                                           Style="{StaticResource Caption}" FontSize="10" />
-                            </StackPanel>
-                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding AnimationsEnabled, Mode=TwoWay}"
-                                      HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
+                        <Border Style="{StaticResource SetRow}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Dossier d’installation" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Emplacement cible des jeux." FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#12FFFFFF"
+                                            BorderThickness="1" CornerRadius="12" Width="260" Height="42">
+                                        <TextBox Text="{Binding DownloadDirectory, Mode=TwoWay}" Background="Transparent"
+                                                 BorderThickness="0" FontSize="12" VerticalContentAlignment="Center"
+                                                 Padding="13,0" />
+                                    </Border>
+                                    <Button Content="CHOISIR" Style="{StaticResource BtnSmall}" Margin="8,0,0,0"
+                                            Command="{Binding ChooseFolderCommand}" />
+                                    <Button Style="{StaticResource IconButtonSmall}" Margin="8,0,0,0"
+                                            Command="{Binding OpenFolderCommand}" ToolTip="Ouvrir le dossier">
+                                        <Viewbox Width="14" Height="14">
+                                            <Canvas Width="24" Height="24">
+                                                <Path Data="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v8A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"
+                                                      Stroke="#FFFFFFFF" StrokeThickness="1.7" StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
 
-                        <Grid>
-                            <StackPanel>
-                                <TextBlock Text="Mode animations réduites" FontSize="13" />
-                                <TextBlock Text="Conserve les fonctions en supprimant les mouvements longs. Les transferts ne sont jamais bloqués."
-                                           Style="{StaticResource Caption}" FontSize="10" TextWrapping="Wrap" MaxWidth="560"
-                                           HorizontalAlignment="Left" />
-                            </StackPanel>
-                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ReducedAnimations, Mode=TwoWay}"
-                                      HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
+                        <Border Style="{StaticResource SetRow}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Vitesse de téléchargement" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Aucun plafond : le moteur utilise la bande passante disponible."
+                                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="Illimitée" FontSize="13" HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SetRow}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Téléchargements simultanés" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Nombre maximum de transferts actifs (1 à 10)." FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#12FFFFFF"
+                                        BorderThickness="1" CornerRadius="12" Width="90" Height="42"
+                                        HorizontalAlignment="Right">
+                                    <TextBox Text="{Binding MaxConcurrentDownloads, Mode=TwoWay}" Background="Transparent"
+                                             BorderThickness="0" FontSize="13" TextAlignment="Center"
+                                             VerticalContentAlignment="Center" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SetRow}" BorderThickness="0">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="Verrouiller les programmes téléchargés" FontSize="14" FontWeight="SemiBold" />
+                                    <TextBlock Text="Un refus d’exécution est posé sur chaque .exe téléchargé : seul SIRIUS peut le lancer."
+                                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0"
+                                               TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right"
+                                          VerticalAlignment="Center" IsChecked="{Binding ProtegerExecutables, Mode=TwoWay}" />
+                            </Grid>
+                        </Border>
                     </StackPanel>
-                </Border>
-            </StackPanel>
 
-            <!-- ===================== TÉLÉCHARGEMENTS ===================== -->
-            <StackPanel Visibility="{Binding IsDownloadsTab, Converter={StaticResource BoolToVis}}">
-                <Border Style="{StaticResource Card}" Padding="26" Margin="0,0,0,16">
-                    <StackPanel>
-                        <TextBlock Text="TÉLÉCHARGEMENTS" Style="{StaticResource Eyebrow}" />
-                        <TextBlock Text="Dossier de destination" Style="{StaticResource H3}" Margin="0,12,0,6" />
+                    <!-- ============ ABOUT ============ -->
+                    <StackPanel Visibility="{Binding IsAboutTab, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="About SIRUS" Style="{StaticResource H3}" />
+                        <TextBlock Text="Informations sur le logiciel." FontSize="12.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,10" />
 
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox Text="{Binding DownloadDirectory, Mode=TwoWay}" FontSize="12" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
-                                <Button Content="Choisir…" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,9"
-                                        Command="{Binding ChooseFolderCommand}" />
-                                <Button Content="Ouvrir" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,9"
-                                        Margin="8,0,0,0" Command="{Binding OpenFolderCommand}" />
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid Margin="0,20,0,0">
+                        <Border Style="{StaticResource Card}" Padding="26" Margin="0,8,0,0">
                             <StackPanel>
-                                <TextBlock Text="Verrouiller les programmes téléchargés" Style="{StaticResource FieldLabel}" />
-                                <TextBlock Text="Un refus d'exécution est posé sur chaque .exe téléchargé : l'Explorateur ne peut plus le lancer, seul SIRIUS le fait (avec un abonnement actif)."
-                                           Style="{StaticResource Caption}" FontSize="9.5" Margin="0,5,0,0" TextWrapping="Wrap"
-                                           MaxWidth="520" HorizontalAlignment="Left" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,22">
+                                    <Viewbox Width="56" Height="56">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M12 2.2 14.4 9.6 21.8 12 14.4 14.4 12 21.8 9.6 14.4 2.2 12 9.6 9.6Z"
+                                                  Fill="{StaticResource ChromeGradient}" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <StackPanel VerticalAlignment="Center" Margin="18,0,0,0">
+                                        <TextBlock Text="SIRUS" FontSize="21" FontWeight="Bold" />
+                                        <TextBlock Text="GAME LAUNCHER · BLACK CHROME EDITION" FontSize="11"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <UniformGrid Columns="2" Margin="0,0,0,22">
+                                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#12FFFFFF"
+                                            BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,6,6">
+                                        <StackPanel>
+                                            <TextBlock Text="VERSION DU LAUNCHER" Style="{StaticResource Eyebrow}" FontSize="9.5" />
+                                            <TextBlock Text="v1.0.0 · build 2612" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#12FFFFFF"
+                                            BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="6,0,0,6">
+                                        <StackPanel>
+                                            <TextBlock Text="MOTEUR" Style="{StaticResource Eyebrow}" FontSize="9.5" />
+                                            <TextBlock Text="{Binding EngineDescription}" FontSize="13" FontWeight="SemiBold"
+                                                       Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#12FFFFFF"
+                                            BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,6,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="CATALOGUE" Style="{StaticResource Eyebrow}" FontSize="9.5" />
+                                            <TextBlock Text="Supabase · sirius/catalogue" FontSize="13" FontWeight="SemiBold"
+                                                       Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="#12FFFFFF"
+                                            BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="6,6,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="DONNÉES" Style="{StaticResource Eyebrow}" FontSize="9.5" />
+                                            <TextBlock Text="{Binding StorageRoot}" FontSize="13" FontWeight="SemiBold"
+                                                       Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <Border BorderBrush="#29FFFFFF" BorderThickness="2,0,0,0" Padding="14,0,0,0" Margin="0,0,0,22">
+                                    <TextBlock Text="Client Windows relié au catalogue Supabase : chaque fiche publiée dans SIRIUSAdmin apparaît ici, avec son visuel et sa source. Aucun contenu n’est stocké sur le site."
+                                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" LineHeight="20" />
+                                </Border>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="VIDER LE CACHE DU MOTEUR" Style="{StaticResource BtnSmall}"
+                                            Command="{Binding ClearCacheCommand}" />
+                                    <Button Content="OUVRIR LES DONNÉES" Style="{StaticResource BtnSmall}" Margin="12,0,0,0"
+                                            Command="{Binding OpenFolderCommand}" />
+                                </StackPanel>
                             </StackPanel>
-                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding ProtegerExecutables, Mode=TwoWay}"
-                                      HorizontalAlignment="Right" VerticalAlignment="Center" />
-                        </Grid>
-
-                        <Grid Margin="0,20,0,0">
-                            <StackPanel>
-                                <TextBlock Text="Téléchargements simultanés" Style="{StaticResource FieldLabel}" />
-                                <TextBox Text="{Binding MaxConcurrentDownloads, Mode=TwoWay}" MaxWidth="180"
-                                         HorizontalAlignment="Left" />
-                                <TextBlock Text="Entre 1 et 10 — le débit n'est jamais bridé" Style="{StaticResource Caption}"
-                                           FontSize="9.5" Margin="0,5,0,0" />
-                            </StackPanel>
-                        </Grid>
-
-                        <TextBlock Text="Débit : aucune limite, aucun pourcentage — le moteur utilise toute la bande passante disponible."
-                                   Style="{StaticResource Caption}" FontSize="10" Margin="0,18,0,0" TextWrapping="Wrap"
-                                   HorizontalAlignment="Left" MaxWidth="560" />
+                        </Border>
                     </StackPanel>
-                </Border>
-            </StackPanel>
-
-            <!-- ===================== À PROPOS DE SIRIUS ===================== -->
-            <StackPanel Visibility="{Binding IsAboutTab, Converter={StaticResource BoolToVis}}">
-                <Border Style="{StaticResource Card}" Padding="26">
-                    <StackPanel>
-                        <TextBlock Text="À PROPOS DE SIRIUS" Style="{StaticResource Eyebrow}" Margin="0,0,0,14" />
-
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Version" Style="{StaticResource Caption}" FontSize="11" />
-                            <TextBlock Text="SIRIUS 1.0.0 — client Windows" FontSize="11" HorizontalAlignment="Right"
-                                       Foreground="{StaticResource TextSecondaryBrush}" />
-                        </Grid>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Données utilisateur" Style="{StaticResource Caption}" FontSize="11" />
-                            <TextBlock Text="{Binding StorageRoot}" FontSize="11" HorizontalAlignment="Right"
-                                       Foreground="{StaticResource TextSecondaryBrush}" />
-                        </Grid>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Cache du moteur" Style="{StaticResource Caption}" FontSize="11" />
-                            <TextBlock Text="{Binding CacheSizeText}" FontSize="11" HorizontalAlignment="Right"
-                                       Foreground="{StaticResource TextSecondaryBrush}" />
-                        </Grid>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Moteur BitTorrent" Style="{StaticResource Caption}" FontSize="11" />
-                            <TextBlock Text="{Binding EngineDescription}" FontSize="11" HorizontalAlignment="Right"
-                                       Foreground="{StaticResource TextSecondaryBrush}" />
-                        </Grid>
-                        <Grid Margin="0,0,0,10">
-                            <TextBlock Text="Écoute réseau" Style="{StaticResource Caption}" FontSize="11" />
-                            <TextBlock Text="{Binding ListenPortDescription}" FontSize="11" HorizontalAlignment="Right"
-                                       Foreground="{StaticResource TextSecondaryBrush}" />
-                        </Grid>
-                        <Grid Margin="0,0,0,16">
-                            <TextBlock Text="Découverte de pairs" Style="{StaticResource Caption}" FontSize="11" />
-                            <TextBlock Text="{Binding DhtDescription}" FontSize="11" HorizontalAlignment="Right"
-                                       Foreground="{StaticResource TextSecondaryBrush}" />
-                        </Grid>
-
-                        <Button Content="Vider le cache du moteur" Style="{StaticResource GhostButton}" FontSize="11"
-                                HorizontalAlignment="Left" Padding="16,9" Command="{Binding ClearCacheCommand}" />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+                </StackPanel>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

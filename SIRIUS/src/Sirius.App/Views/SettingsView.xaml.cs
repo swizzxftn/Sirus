@@ -35,16 +35,12 @@ public partial class SettingsView : UserControl
         _viewModel = null;
     }
 
-    /// <summary>Le PasswordBox n'est pas bindable : la valeur est recopiée à la main.</summary>
-    private void PasswordEntry_Changed(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// Le mot de passe n'est plus saisi ici : la connexion passe par l'écran
+    /// d'accès (AuthGate) et le compte par la modale « Compte SIRUS ».
+    /// </summary>
+    private void ViewModel_PasswordResetRequested(object? sender, System.EventArgs e)
     {
-        if (_viewModel is not null && sender is PasswordBox box)
-            _viewModel.SubscriptionPassword = box.Password;
-
-        // La vérification de force du mot de passe est faite côté serveur.
         _ = e;
     }
-
-    private void ViewModel_PasswordResetRequested(object? sender, System.EventArgs e)
-        => PasswordEntry.Clear();
 }
