@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:'UI';src:url('node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'UI';src:url('node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2') format('woff2');font-weight:500}
+@font-face{font-family:'UI';src:url('node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2') format('woff2');font-weight:600}
+@font-face{font-family:'UI';src:url('node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2') format('woff2');font-weight:700}
+:root{
+  --bg:#050505;--bg2:#0A0A0A;--card:#111111;--graphite:#1C1C1C;
+  --gray:#A0A0A0;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1280px;height:820px;overflow:hidden;background:var(--bg);color:#fff;
+  font-family:'UI',sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+.app{display:flex;height:820px}
+
+/* ---------- sidebar ---------- */
+.sidebar{width:250px;flex:none;background:var(--bg2);border-right:1px solid var(--line);
+  padding:26px 18px 20px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:30px;height:30px;filter:drop-shadow(0 0 12px rgba(255,255,255,.25))}
+.brand-name{font-size:19px;font-weight:700;letter-spacing:.38em;text-indent:.06em;
+  background:linear-gradient(160deg,#fff 20%,#8d8d8d 55%,#e9e9e9 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.online{margin-top:14px;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);
+  border-radius:999px;padding:5px 12px;width:max-content}
+.dot{width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8)}
+.online span{font-size:9.5px;font-weight:700;letter-spacing:.22em;color:var(--gray)}
+.side-top{border-bottom:1px solid var(--line);padding-bottom:24px}
+.nav{display:flex;flex-direction:column;gap:6px;padding:22px 0;flex:1}
+.nav-item{display:flex;align-items:center;gap:13px;background:transparent;border:1px solid transparent;
+  border-radius:12px;color:var(--gray);padding:12px 14px;font-size:11.5px;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase}
+.nav-item svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+.nav-item.active{color:#fff;border-color:var(--line2);
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03))}
+.badge{margin-left:auto;background:#fff;color:#000;border-radius:999px;font-size:9.5px;font-weight:700;
+  padding:2px 7px;letter-spacing:0}
+.side-bottom{border-top:1px solid var(--line);padding:16px 8px 0;display:flex;flex-direction:column;gap:13px}
+.clock{font-size:22px;font-weight:600;line-height:1}
+.clock small{display:block;font-size:10px;font-weight:500;letter-spacing:.14em;color:var(--gray);
+  text-transform:uppercase;margin-top:5px}
+.user{display:flex;align-items:center;gap:11px;padding:8px;border:1px solid transparent;border-radius:12px}
+.avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(160deg,#2a2a2a,#101010);
+  border:1px solid var(--line2);display:flex;align-items:center;justify-content:center}
+.avatar svg{width:17px;height:17px;stroke:var(--gray);fill:none;stroke-width:1.7;stroke-linecap:round}
+.user b{font-size:12.5px;font-weight:600;display:block}
+.user i{font-style:normal;font-size:10.5px;color:var(--gray)}
+.sys{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--gray)}
+.version{font-size:10px;color:#5c5c5c;letter-spacing:.08em}
+
+/* ---------- main ---------- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;
+  background:radial-gradient(1100px 700px at 85% -10%,rgba(255,255,255,.035),transparent 60%),var(--bg)}
+.titlebar{height:46px;flex:none;display:flex;justify-content:flex-end;align-items:center;gap:0;padding-right:12px}
+.win{width:34px;height:26px;display:flex;align-items:center;justify-content:center;color:var(--gray)}
+.page{flex:1;overflow:hidden;padding:38px 46px 0}
+.page-title{font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.page-sub{color:var(--gray);font-size:13.5px;margin-top:6px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:30px}
+.tools{display:flex;gap:12px}
+.search{display:flex;align-items:center;gap:10px;height:42px;width:320px;background:var(--bg2);
+  border:1px solid var(--line);border-radius:12px;padding:0 13px}
+.search svg{width:15px;height:15px;stroke:var(--gray);fill:none;stroke-width:1.8;stroke-linecap:round}
+.search span{color:#6a6a6a;font-size:13px}
+.icon-btn{width:40px;height:40px;background:#000;border:1px solid rgba(255,255,255,.92);border-radius:11px;
+  display:flex;align-items:center;justify-content:center}
+.icon-btn svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#000;color:#fff;
+  border:1px solid rgba(255,255,255,.92);border-radius:12px;padding:11px 22px;font-size:11.5px;
+  font-weight:600;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.btn.sm{padding:8px 14px;font-size:10px;border-radius:10px;gap:6px}
+.chip{background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--gray);
+  padding:9px 16px;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.chip.active{background:#fff;color:#000;border-color:#fff}
+.select{display:flex;align-items:center;justify-content:space-between;background:var(--bg2);
+  border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:13px;height:42px;width:200px}
+.select svg{width:12px;height:12px;stroke:var(--gray);fill:none;stroke-width:2.4;stroke-linecap:round}
+
+/* ---------- featured ---------- */
+.featured{position:relative;height:400px;border-radius:20px;overflow:hidden;border:1px solid var(--line2);
+  display:flex;align-items:flex-end;margin-bottom:44px;
+  box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+.featured-bg{position:absolute;inset:0;background:
+  radial-gradient(700px 420px at 68% 40%,#2b2b31,transparent 70%),
+  radial-gradient(500px 300px at 88% 78%,#1b1b20,transparent 70%),
+  linear-gradient(120deg,#141416,#0b0b0d)}
+.featured-shade{position:absolute;inset:0;background:
+  linear-gradient(90deg,rgba(5,5,5,.94) 0%,rgba(5,5,5,.62) 42%,rgba(5,5,5,.08) 75%),
+  linear-gradient(0deg,rgba(5,5,5,.88) 0%,transparent 55%)}
+.featured-body{padding:42px;max-width:640px;position:relative}
+.tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);border-radius:999px;
+  padding:6px 13px;font-size:9.5px;font-weight:700;letter-spacing:.24em;background:rgba(5,5,5,.5);
+  margin-bottom:18px}
+.tag svg{width:11px;height:11px}
+.featured-title{font-size:46px;font-weight:700;letter-spacing:-.025em;line-height:1.05;margin-bottom:14px;
+  text-shadow:0 4px 30px rgba(0,0,0,.6)}
+.featured-desc{color:#c9c9c9;font-size:14px;line-height:1.65;max-width:520px;margin-bottom:18px}
+.meta{display:flex;align-items:center;gap:10px;color:var(--gray);font-size:12px;margin-bottom:26px}
+.meta .sep{width:3px;height:3px;border-radius:50%;background:#4a4a4a}
+.actions{display:flex;gap:12px}
+.avail{position:absolute;top:22px;right:22px;display:flex;align-items:center;gap:8px;background:rgba(5,5,5,.55);
+  border:1px solid var(--line2);border-radius:999px;padding:8px 15px;font-size:10.5px;font-weight:600;letter-spacing:.1em}
+
+/* ---------- sections & cards ---------- */
+.section{margin-bottom:40px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+.section-title{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.count{font-size:11px;color:#666;letter-spacing:.1em}
+.grid{display:flex;flex-wrap:wrap;gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;width:205px;
+  display:flex;flex-direction:column}
+.media{position:relative;height:273px;background:var(--graphite);overflow:hidden}
+.media .art{position:absolute;inset:0}
+.media .ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:46px;font-weight:700;color:rgba(255,255,255,.14);letter-spacing:.04em}
+.pill{position:absolute;top:10px;right:10px;background:rgba(5,5,5,.6);border:1px solid var(--line);
+  border-radius:999px;padding:4px 9px;font-size:10px;font-weight:600}
+.cardbody{padding:14px 14px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card-name{font-size:14.5px;font-weight:600;letter-spacing:-.01em}
+.card-cat{font-size:11.5px;color:var(--gray)}
+.status{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:10px;font-weight:600;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--gray)}
+.sdot{width:6px;height:6px;border-radius:50%;border:1px solid #555}
+.sdot.on{background:#fff;border-color:#fff;box-shadow:0 0 7px rgba(255,255,255,.6)}
+.card-size{margin-left:auto;font-size:10.5px;color:#666;letter-spacing:.02em;text-transform:none;font-weight:500}
+.card-btn{margin-top:12px}
+.recent-row{display:flex;gap:18px;flex-wrap:wrap}
+.recent{display:flex;align-items:center;gap:15px;background:var(--card);border:1px solid var(--line);
+  border-radius:16px;padding:13px;width:300px}
+.recent-thumb{width:70px;height:92px;border-radius:10px;background:var(--graphite);flex:none;position:relative;overflow:hidden}
+.recent-name{font-size:14px;font-weight:600}
+.recent-cat{font-size:11.5px;color:var(--gray);margin-top:2px}
+.recent-time{font-size:10.5px;color:#666;margin-top:9px}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:26px}
+.stats.four{grid-template-columns:repeat(4,1fr);margin-bottom:36px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:19px 21px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.stat-value{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.stat-label{margin-top:5px;font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gray)}
+.stat-sub{font-size:10.5px;color:#5e5e5e;margin-top:7px}
+
+/* ---------- downloads ---------- */
+.dl-row{display:grid;grid-template-columns:62px 1fr auto;gap:18px;align-items:center;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:13px}
+.dl-thumb{width:62px;height:62px;border-radius:11px;background:var(--graphite);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;color:#808080}
+.dl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.dl-name{font-size:14.5px;font-weight:600}
+.dl-pct{font-size:14px;font-weight:600}
+.bar{height:6px;border-radius:99px;background:var(--graphite);overflow:hidden}
+.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#b9b9b9,#fff,#b9b9b9)}
+.dl-meta{display:flex;align-items:center;gap:9px;margin-top:9px;font-size:11.5px;color:var(--gray)}
+.dl-meta .sep{width:3px;height:3px;border-radius:50%;background:#3c3c3c}
+.dl-actions{display:flex;gap:8px;align-items:center}
+.mini-icon{width:31px;height:31px;background:#000;border:1px solid rgba(255,255,255,.92);border-radius:9px;
+  display:flex;align-items:center;justify-content:center}
+.mini-icon svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hist{display:grid;grid-template-columns:50px 1fr auto auto;gap:16px;align-items:center;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:12px}
+.hist-thumb{width:50px;height:50px;border-radius:9px;background:var(--graphite);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;color:#808080}
+.hist-name{font-size:13.5px;font-weight:600}
+.hist-sub{font-size:11px;color:var(--gray);margin-top:2px}
+.done{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.12em}
+.done svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round}
+
+/* ---------- settings ---------- */
+.settings{display:grid;grid-template-columns:230px 1fr;gap:36px;align-items:start}
+.tabs{display:flex;flex-direction:column;gap:6px}
+.stab{background:transparent;border:1px solid transparent;border-radius:12px;color:var(--gray);
+  padding:12px 16px;font-size:12.5px;font-weight:600;letter-spacing:.04em;text-align:left}
+.stab.active{color:#fff;border-color:var(--line2);
+  background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03))}
+.panel-title{font-size:18px;font-weight:600;margin-bottom:4px}
+.panel-desc{font-size:12.5px;color:var(--gray);margin-bottom:10px}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:21px 0;
+  border-bottom:1px solid var(--line)}
+.set-label{font-size:14px;font-weight:600}
+.set-desc{font-size:12px;color:var(--gray);margin-top:4px;line-height:1.5}
+.toggle{width:46px;height:26px;border-radius:999px;background:var(--graphite);border:1px solid var(--line);position:relative}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--gray)}
+.toggle.on{background:#fff;border-color:#fff}
+.toggle.on::after{transform:translateX(20px);background:#000}
+.about{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;margin-top:18px}
+.kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}
+.kv{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kv .k{font-size:9.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#666}
+.kv .v{font-size:13px;font-weight:600;margin-top:4px}
+
+/* ---------- modal ---------- */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center}
+.modal{width:660px;background:var(--bg2);border:1px solid var(--line2);border-radius:20px;padding:30px;
+  box-shadow:0 50px 110px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);position:relative}
+.close{position:absolute;top:22px;right:22px;width:31px;height:31px;background:#000;border:1px solid rgba(255,255,255,.92);
+  border-radius:9px;display:flex;align-items:center;justify-content:center}
+.close svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+.modal-title{font-size:21px;font-weight:600}
+.modal-sub{font-size:12.5px;color:var(--gray);margin-top:6px}
+.account-head{display:flex;align-items:center;gap:16px;margin:22px 0 20px}
+.account-avatar{width:58px;height:58px;border-radius:50%;background:linear-gradient(160deg,#2a2a2a,#101010);
+  border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700}
+.account-name{font-size:19px;font-weight:600}
+.account-status{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px 10px;
+  font-size:9.5px;font-weight:700;letter-spacing:.14em;color:var(--gray);margin-top:6px}
+.field-label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#6a6a6a;margin-bottom:6px}
+.input{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:13px;
+  color:#fff;margin-bottom:14px}
+.stats2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.modal-actions{display:flex;gap:11px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="side-top">
+      <div class="brand">
+        <svg viewBox="0 0 24 24"><path d="M12 2.2 14.4 9.6 21.8 12 14.4 14.4 12 21.8 9.6 14.4 2.2 12 9.6 9.6Z" fill="url(#g)"/></svg>
+        <span class="brand-name">SIRUS</span>
+      </div>
+      <div class="online"><span class="dot"></span><span>ONLINE</span></div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>HOME</div>
+      <div class="nav-item"><svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>TÉLÉCHARGEMENTS<span class="badge">2</span></div>
+      <div class="nav-item"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/></svg>BIBLIOTHÈQUE</div>
+      <div class="nav-item"><svg viewBox="0 0 24 24"><path d="M4 7h10"/><circle cx="17" cy="7" r="2.6"/><path d="M20 17H10"/><circle cx="7" cy="17" r="2.6"/></svg>PARAMÈTRES</div>
+    </nav>
+    <div class="side-bottom">
+      <div class="clock">14:32<small>mer. 2 déc.</small></div>
+      <div class="user">
+        <span class="avatar"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg></span>
+        <span><b>Lukas</b><i>Niveau 2 — connecté</i></span>
+      </div>
+      <div class="sys"><span class="dot"></span>Systèmes opérationnels</div>
+      <div class="version">SIRUS v1.0.0 · build 2612</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="titlebar">
+      <div class="win"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5h6" stroke="#A0A0A0" stroke-width="1.2"/></svg></div>
+      <div class="win"><svg width="10" height="10" viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" fill="none" stroke="#A0A0A0" stroke-width="1.2"/></svg></div>
+      <div class="win"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" stroke="#A0A0A0" stroke-width="1.2"/></svg></div>
+    </div>
+    <div class="page" id="page"></div>
+  </main>
+</div>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#8f8f8f"/><stop offset="1" stop-color="#ececec"/>
+  </linearGradient>
+  <linearGradient id="art1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#232a33"/><stop offset="1" stop-color="#0b0d10"/></linearGradient>
+  <linearGradient id="art2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#332a2a"/><stop offset="1" stop-color="#100c0c"/></linearGradient>
+  <linearGradient id="art3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3330"/><stop offset="1" stop-color="#0c100f"/></linearGradient>
+  <linearGradient id="art4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c33"/><stop offset="1" stop-color="#0d0d10"/></linearGradient>
+</defs></svg>
+
+<script>
+const GAMES = [
+  {t:'Eclipse Protocol', c:'Action · Aventure', s:'48,2 Go', tier:'NIVEAU 2', state:'INSTALLÉ', on:true, art:'art1', a:'EP', action:'JOUER'},
+  {t:'Nightfall Requiem', c:'Horreur · Survie', s:'31,7 Go', tier:'NIVEAU 1', state:'NON INSTALLÉ', on:false, art:'art2', a:'NR', action:'INSTALLER'},
+  {t:'Atlas Drift', c:'Course · Arcade', s:'12,4 Go', tier:'LIBRE', state:'NON INSTALLÉ', on:false, art:'art3', a:'AD', action:'INSTALLER'},
+  {t:'Silent Harbour', c:'Enquête · Narratif', s:'22,9 Go', tier:'NIVEAU 1', state:'TÉLÉCHARGEMENT', on:true, art:'art4', a:'SH', action:'GÉRER', progress:64}
+];
+
+function card(g){
+  return `<div class="card">
+    <div class="media">
+      <div class="art" style="background:url(#${g.art})"></div>
+      <svg class="art" viewBox="0 0 205 273" preserveAspectRatio="none"><rect width="205" height="273" fill="url(#${g.art})"/></svg>
+      <div class="ini">${g.a}</div>
+      <div class="pill">${g.tier}</div>
+    </div>
+    <div class="cardbody">
+      <div class="card-name">${g.t}</div>
+      <div class="card-cat">${g.c}</div>
+      <div class="status"><span class="sdot ${g.on?'on':''}"></span>${g.state}<span class="card-size">${g.s}</span></div>
+      ${g.progress?`<div class="bar" style="height:4px;margin-top:9px"><div class="fill" style="width:${g.progress}%"></div></div>`:''}
+      <div class="btn sm card-btn" style="margin-top:12px">${g.action}</div>
+    </div>
+  </div>`;
+}
+
+const PAGES = {
+ home: () => `
+  <div class="head">
+    <div><div class="page-title">Welcome back</div><div class="page-sub">Your gaming experience starts here.</div></div>
+    <div class="tools">
+      <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></svg><span>Rechercher un jeu…</span></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"/></svg></div>
+      <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M18 9.5a6 6 0 1 0-12 0c0 5-2 6-2 6h16s-2-1-2-6"/><path d="M10 19.5a2.2 2.2 0 0 0 4 0"/></svg></div>
+    </div>
+  </div>
+  <div class="featured">
+    <div class="featured-bg"></div>
+    <div class="featured-shade"></div>
+    <div class="avail"><span class="dot"></span>Disponible · Prêt à jouer</div>
+    <div class="featured-body">
+      <div class="tag"><svg viewBox="0 0 24 24"><path d="M12 2.2 14.4 9.6 21.8 12 14.4 14.4 12 21.8 9.6 14.4 2.2 12 9.6 9.6Z" fill="#fff"/></svg>FEATURED</div>
+      <div class="featured-title">Eclipse Protocol</div>
+      <div class="featured-desc">Un thriller orbital : infiltration, gravité variable et décisions qui laissent des traces dans le réseau SIRUS.</div>
+      <div class="meta"><span>Action</span><span class="sep"></span><span>48,2 Go</span><span class="sep"></span><span>NIVEAU 2</span></div>
+      <div class="actions"><div class="btn">JOUER</div><div class="btn">DÉTAILS</div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-head"><div class="section-title">Recently Played</div></div>
+    <div class="recent-row">
+      ${[['Eclipse Protocol','Action · Aventure','EP','art1'],['Silent Harbour','Enquête · Narratif','SH','art4']].map(([n,c,a,art])=>`
+      <div class="recent">
+        <div class="recent-thumb"><svg viewBox="0 0 70 92" preserveAspectRatio="none"><rect width="70" height="92" fill="url(#${art})"/></svg>
+          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:rgba(255,255,255,.2)">${a}</div></div>
+        <div><div class="recent-name">${n}</div><div class="recent-cat">${c}</div><div class="recent-time">Joué le 2 déc.</div></div>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-head"><div class="section-title">Popular Games</div><div class="count">4</div></div>
+    <div class="grid">${GAMES.map(card).join('')}</div>
+  </div>`,
+
+ library: () => `
+  <div class="head"><div><div class="page-title">My Library</div><div class="page-sub">Tous vos jeux, au même endroit.</div></div></div>
+  <div class="stats">
+    <div class="stat"><div class="stat-value">4</div><div class="stat-label">JEUX AU TOTAL</div></div>
+    <div class="stat"><div class="stat-value">2</div><div class="stat-label">INSTALLÉS</div></div>
+    <div class="stat"><div class="stat-value">2</div><div class="stat-label">NON INSTALLÉS</div></div>
+  </div>
+  <div style="display:flex;gap:14px;align-items:center;margin-bottom:26px">
+    <div class="search" style="flex:1;width:auto"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/></svg><span>Rechercher dans la bibliothèque…</span></div>
+    <div style="display:flex;gap:8px">
+      <div class="chip active">ALL GAMES</div><div class="chip">INSTALLED</div><div class="chip">NOT INSTALLED</div>
+    </div>
+    <div class="select">Nom A–Z<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+  </div>
+  <div class="grid">${GAMES.map(card).join('')}</div>`,
+
+ downloads: () => `
+  <div class="head"><div><div class="page-title">Downloads</div><div class="page-sub">Gérez vos téléchargements en temps réel.</div></div></div>
+  <div class="stats four">
+    <div class="stat"><div class="stat-value">2</div><div class="stat-label">TÉLÉCHARGEMENTS ACTIFS</div><div class="stat-sub">En cours + en pause</div></div>
+    <div class="stat"><div class="stat-value">7</div><div class="stat-label">TERMINÉS</div><div class="stat-sub">Historique complet</div></div>
+    <div class="stat"><div class="stat-value">38,4 Mo/s</div><div class="stat-label">VITESSE TOTALE</div><div class="stat-sub">Réception en direct</div></div>
+    <div class="stat"><div class="stat-value">6,2 Mo/s</div><div class="stat-label">ENVOI</div><div class="stat-sub">Partage en direct</div></div>
+  </div>
+  <div class="section-head"><div class="section-title">Téléchargements actifs</div><div class="count">2</div></div>
+  <div class="dl-row">
+    <div class="dl-thumb">SH</div>
+    <div>
+      <div class="dl-top"><span class="dl-name">Silent Harbour</span><span class="dl-pct">64,0 %</span></div>
+      <div class="bar"><div class="fill" style="width:64%"></div></div>
+      <div class="dl-meta"><span>14,7 Go / 22,9 Go</span><span class="sep"></span><span>38,4 Mo/s</span><span class="sep"></span><span>Restant 3 min 12 s</span></div>
+    </div>
+    <div class="dl-actions"><div class="btn sm">PAUSE</div><div class="btn sm">ANNULER</div>
+      <div class="mini-icon"><svg viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v8A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/></svg></div></div>
+  </div>
+  <div class="dl-row">
+    <div class="dl-thumb">NR</div>
+    <div>
+      <div class="dl-top"><span class="dl-name">Nightfall Requiem</span><span class="dl-pct">12,3 %</span></div>
+      <div class="bar"><div class="fill" style="width:12.3%;background:#4c4c4c"></div></div>
+      <div class="dl-meta"><span>3,9 Go / 31,7 Go</span><span class="sep"></span><span>0 o/s</span><span class="sep"></span><span>Restant —</span>
+        <span style="border:1px solid var(--line2);border-radius:99px;padding:1px 8px;font-size:9.5px;letter-spacing:.12em;font-weight:700;color:#fff">EN PAUSE</span></div>
+    </div>
+    <div class="dl-actions"><div class="btn sm">REPRENDRE</div><div class="btn sm">ANNULER</div>
+      <div class="mini-icon"><svg viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v8A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"/></svg></div></div>
+  </div>
+  <div class="section-head" style="margin-top:24px"><div class="section-title">Historique</div><div class="btn sm">EFFACER L’HISTORIQUE</div></div>
+  ${[['Eclipse Protocol','Terminé le 1 déc. 2026','48,2 Go','EP'],['Atlas Drift','Terminé le 28 nov. 2026','12,4 Go','AD']].map(([n,d,s,a])=>`
+  <div class="hist">
+    <div class="hist-thumb">${a}</div>
+    <div><div class="hist-name">${n}</div><div class="hist-sub">Installé</div></div>
+    <div style="font-size:12px;color:var(--gray)">${s}</div>
+    <div class="done"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>TERMINÉ</div>
+  </div>`).join('')}`,
+
+ settings: () => `
+  <div class="head"><div><div class="page-title">Settings</div><div class="page-sub">Personnalisez votre expérience SIRUS.</div></div></div>
+  <div class="settings">
+    <div class="tabs">
+      <div class="stab active">General</div><div class="stab">Appearance</div>
+      <div class="stab">Downloads</div><div class="stab">About SIRUS</div>
+    </div>
+    <div>
+      <div class="panel-title">General</div>
+      <div class="panel-desc">Comportement général du launcher.</div>
+      <div class="set-row">
+        <div><div class="set-label">Langue</div><div class="set-desc">Langue de l’interface du launcher.</div></div>
+        <div style="font-size:13px;color:var(--gray)">Français</div>
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">Démarrage automatique</div><div class="set-desc">Lancer SIRUS au démarrage de Windows.</div></div>
+        <div class="toggle"></div>
+      </div>
+      <div class="set-row">
+        <div><div class="set-label">Compte SIRUS</div><div class="set-desc">Niveau 2 — actif jusqu’au 14 mars 2027.</div></div>
+        <div class="btn sm">OUVRIR LE COMPTE</div>
+      </div>
+      <div class="set-row" style="border-bottom:0">
+        <div><div class="set-label">Abonnement</div><div class="set-desc">Vérifié le 2 déc. 2026.</div></div>
+        <div class="btn sm">VÉRIFIER</div>
+      </div>
+    </div>
+  </div>`,
+
+ account: () => `
+  <div class="overlay">
+    <div class="modal">
+      <div class="close"><svg viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></svg></div>
+      <div class="modal-title">Compte</div>
+      <div class="modal-sub">Vos informations, votre niveau et l’état de l’abonnement.</div>
+      <div class="account-head">
+        <div class="account-avatar">L</div>
+        <div><div class="account-name">Lukas</div><div class="account-status">NIVEAU 2 — ACTIF</div></div>
+      </div>
+      <div class="field-label">PSEUDO</div>
+      <div class="input">Lukas</div>
+      <div class="field-label">ADRESSE E-MAIL</div>
+      <div class="input" style="color:var(--gray)">lukas@exemple.fr</div>
+      <div class="stats2">
+        <div class="stat"><div class="stat-label" style="font-size:9px">NIVEAU</div><div style="font-size:13px;font-weight:600;margin-top:4px">Niveau 2</div></div>
+        <div class="stat"><div class="stat-label" style="font-size:9px">EXPIRATION</div><div style="font-size:13px;font-weight:600;margin-top:4px">14 mars 2027</div></div>
+        <div class="stat"><div class="stat-label" style="font-size:9px">JEUX INSTALLÉS</div><div style="font-size:13px;font-weight:600;margin-top:4px">2</div></div>
+        <div class="stat"><div class="stat-label" style="font-size:9px">EN ATTENTE</div><div style="font-size:13px;font-weight:600;margin-top:4px">2</div></div>
+      </div>
+      <div class="modal-actions"><div class="btn">FERMER</div><div class="btn">ENREGISTRER</div></div>
+    </div>
+  </div>`
+};
+
+const params = new URLSearchParams(location.search);
+const which = params.get('p') || 'home';
+if (params.get('tall')) {
+  const st = document.createElement('style');
+  st.textContent = 'body{height:auto}.app{height:auto;align-items:stretch}.sidebar{height:1420px}'
+    + '.page{overflow:visible;padding-bottom:46px}.titlebar{position:absolute;right:0;top:0;left:250px}';
+  document.head.appendChild(st);
+}
+document.getElementById('page').innerHTML = PAGES[which]();
+if (which === 'account') {
+  document.getElementById('page').innerHTML = PAGES.home();
+  document.body.insertAdjacentHTML('beforeend', `<div style="position:fixed;inset:0;z-index:99">${PAGES.account()}</div>`);
+}
+</script>
+</body>
+</html>

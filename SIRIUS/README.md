@@ -72,6 +72,24 @@ Précisions utiles :
 - le format accepté est celui d'une table Supabase **ou** d'un simple fichier `catalog.json` servi en HTTPS (même structure que la table `catalogue`) — dans ce cas, la clé n'est pas nécessaire ;
 - `size_bytes` est facultatif : il sert à afficher la taille avant le téléchargement.
 
+## 1 ter. Aperçu de l'interface
+
+| Accueil | Bibliothèque |
+| --- | --- |
+| ![Accueil](docs/apercu/01-accueil.png) | ![Bibliothèque](docs/apercu/03-bibliotheque.png) |
+
+| Téléchargements | Paramètres |
+| --- | --- |
+| ![Téléchargements](docs/apercu/04-telechargements.png) | ![Paramètres](docs/apercu/05-parametres.png) |
+
+![Modale Compte](docs/apercu/06-compte.png)
+
+Ces images sont des **reconstitutions** de l'interface codée (rendu HTML aux
+mêmes valeurs, 1280 × 820), pas des captures de `Sirius.exe` : le client est une
+application Windows qui ne peut être lancée que sous Windows. Voir
+[`docs/apercu/README.md`](docs/apercu/README.md) pour les détails et les limites
+(police, jeux d'exemple, jaquettes de repli).
+
 ## 1 quater. Débit maximal
 
 **Paramètres → Téléchargements → Débit maximal (sans limite)** supprime la limite Sirius Free et le plafond d'envoi, et pousse le moteur à 500 connexions (250 par torrent), 60 connexions semi-ouvertes, 16 slots d'envoi et 64 Mo de cache disque.
