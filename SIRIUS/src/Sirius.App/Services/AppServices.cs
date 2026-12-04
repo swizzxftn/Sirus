@@ -59,6 +59,12 @@ public sealed class AppServices : IAsyncDisposable
             ? null
             : Catalog.Get(id!)?.CoverPath;
 
+        // Le niveau d'abonnement suit l'installation : la bibliothèque garde le
+        // verrou même si la fiche est retirée du catalogue plus tard.
+        Coordinator.TierResolver = id => string.IsNullOrWhiteSpace(id)
+            ? 0
+            : Catalog.Get(id!)?.RequiredTier ?? 0;
+
         // Chaque contenu terminé est verrouillé : l'Explorateur ne pourra pas
         // lancer le programme, seul SIRIUS le fera (et seulement avec un
         // abonnement en cours de validité).

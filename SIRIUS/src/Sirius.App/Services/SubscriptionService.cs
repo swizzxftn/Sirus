@@ -66,9 +66,9 @@ public sealed class SubscriptionService
 
             return ActiveTier switch
             {
-                1 => "Niveau 1 — petits jeux",
-                2 => "Niveau 2 — petits et moyens jeux",
-                3 => "Niveau 3 — tous les jeux",
+                1 => TierNames.Label(1),
+                2 => TierNames.Label(2),
+                3 => TierNames.Label(3),
                 _ => "Abonnement actif"
             };
         }

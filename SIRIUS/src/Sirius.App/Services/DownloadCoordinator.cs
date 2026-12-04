@@ -55,6 +55,9 @@ public sealed class DownloadCoordinator : IDisposable
     /// </summary>
     public Func<string?, string?>? CoverResolver { get; set; }
 
+    /// <summary>Palier d'abonnement de la fiche, mémorisé avec l'installation.</summary>
+    public Func<string?, int>? TierResolver { get; set; }
+
     public event EventHandler<IReadOnlyList<DownloadSnapshot>>? SnapshotsUpdated;
     public event EventHandler<DownloadSnapshot>? DownloadCompleted;
     public event EventHandler? DownloadsChanged;
@@ -272,6 +275,7 @@ public sealed class DownloadCoordinator : IDisposable
                 CompletedUtc = DateTime.UtcNow,
                 SourceTitle = record.DisplayName,
                 CatalogItemId = record.CatalogItemId,
+                RequiredTier = TierResolver?.Invoke(record.CatalogItemId) ?? 0,
                 CoverPath = CoverResolver?.Invoke(record.CatalogItemId)
             });
 
@@ -637,6 +641,7 @@ public sealed class DownloadCoordinator : IDisposable
                 SourceTitle = snapshot.Name,
                 TorrentPath = record?.TorrentFilePath,
                 CatalogItemId = record?.CatalogItemId,
+                RequiredTier = TierResolver?.Invoke(record?.CatalogItemId) ?? 0,
                 CoverPath = CoverResolver?.Invoke(record?.CatalogItemId)
             });
 

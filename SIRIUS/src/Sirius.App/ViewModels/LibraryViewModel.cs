@@ -51,13 +51,7 @@ public sealed class LibraryRowViewModel
 
     public bool CanLaunch => ExecutablePath is not null;
 
-    public string TierBadge => RequiredTier switch
-    {
-        1 => "NIVEAU 1",
-        2 => "NIVEAU 2",
-        3 => "NIVEAU 3",
-        _ => "LIBRE"
-    };
+    public string TierBadge => TierNames.Badge(RequiredTier);
 
     public string LaunchHint => CanLaunch
         ? System.IO.Path.GetFileName(ExecutablePath!)
@@ -265,7 +259,7 @@ public sealed class LibraryViewModel : ObservableObject
                 : new CatalogItemViewModel(fiche, _services.CatalogLinks.Get(fiche.Id));
 
             var row = ToRow(entry, item);
-            var niveau = item?.RequiredTier ?? row.RequiredTier;
+            var niveau = row.RequiredTier;
 
             cards.Add(new GameCardViewModel
             {
@@ -317,7 +311,9 @@ public sealed class LibraryViewModel : ObservableObject
             ? 0
             : Math.Clamp(record.DownloadedBytes * 100.0 / record.TotalBytes, 0, 100);
 
-        var niveau = item?.RequiredTier ?? row?.RequiredTier ?? 0;
+        // row.RequiredTier tient déjà compte de la fiche ET du palier mémorisé
+        // à l'installation : c'est la valeur la plus fiable pour un jeu installé.
+        var niveau = row?.RequiredTier ?? item?.RequiredTier ?? 0;
 
         return new GameCardViewModel
         {
@@ -347,10 +343,21 @@ public sealed class LibraryViewModel : ObservableObject
             Location = entry.Location,
             InfoHash = entry.InfoHash,
             ExecutablePath = ContentVault.FindLaunchExecutable(entry.Location),
-            RequiredTier = vm?.RequiredTier ?? 0,
+            RequiredTier = ResolveTier(entry, vm),
             CoverPath = ResolveCover(entry, vm),
             Category = vm?.Category ?? string.Empty
         };
+    }
+
+    /// <summary>
+    /// Palier d'un contenu installé : celui de la fiche si elle est encore en
+    /// ligne, sinon celui mémorisé à l'installation. Un contenu installé sans
+    /// information demande au minimum Basic, jamais l'accès libre.
+    /// </summary>
+    private static int ResolveTier(LibraryEntry entry, CatalogItemViewModel? item)
+    {
+        var palier = Math.Max(item?.RequiredTier ?? 0, entry.RequiredTier);
+        return palier <= 0 ? 1 : palier;
     }
 
     private void Apply()

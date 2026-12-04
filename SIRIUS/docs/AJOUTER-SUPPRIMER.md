@@ -65,7 +65,7 @@ lieu. Reprenez la fiche, choisissez la jaquette, publiez.
    (`.zip`, `.exe`, `.7z`…) si le jeu est hébergé ailleurs.
 3. **Choisir…** à côté de *Jaquette* : `jpg`, `jpeg` ou `png`. Sans jaquette, le
    client affiche l'initiale du titre sur un fond graphite.
-4. Choisir le niveau (1 à 3), cocher *Afficher dans « À la une »* si le jeu doit
+4. Choisir l'abonnement requis — **Basic** (1), **Plus** (2) ou **Max** (3), cocher *Afficher dans « À la une »* si le jeu doit
    occuper la bannière de l'accueil.
 5. **Publier sur Supabase**.
 

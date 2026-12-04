@@ -238,19 +238,11 @@ public sealed class DetailViewModel : ObservableObject
         : Path.Combine(_services.Settings.Current.DownloadDirectory, Sanitize(Item?.Title ?? "SIRIUS"));
 
     /// <summary>Formulation du niveau manquant, réutilisée par l'interface.</summary>
-    public string TierRequirementText => Item?.RequiredTier switch
-    {
-        1 => "le niveau 1 (petits jeux)",
-        2 => "le niveau 2 (petits et moyens jeux)",
-        3 => "le niveau 3 (tous les jeux)",
-        _ => "un abonnement actif"
-    };
+    public string TierRequirementText => TierNames.Requirement(Item?.RequiredTier ?? 0);
 
     public string TierText => Item?.RequiredTier switch
     {
-        1 => "Niveau 1 — petits jeux",
-        2 => "Niveau 2 — petits et moyens jeux",
-        3 => "Niveau 3 — tous les jeux",
+        > 0 and <= 3 => TierNames.Label(Item.RequiredTier),
         _ => IsLibraryMode ? "Contenu hors catalogue" : "Accès libre"
     };
 

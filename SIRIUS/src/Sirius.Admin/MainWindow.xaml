@@ -166,13 +166,13 @@
                                 <Button Grid.Column="1" Content="Choisir…" Margin="8,0,0,0" Click="BrowseCover_Click" />
                             </Grid>
 
-                            <TextBlock Text="Niveau d'abonnement requis" FontSize="11.5"
+                            <TextBlock Text="Abonnement requis pour installer et jouer" FontSize="11.5"
                                        Foreground="{StaticResource AdminMuted}" />
                             <ComboBox x:Name="NiveauBox" Height="32" Margin="0,5,0,6"
                                       SelectionChanged="Niveau_SelectionChanged">
-                                <ComboBoxItem Content="Niveau 1 — petits jeux" Tag="1" />
-                                <ComboBoxItem Content="Niveau 2 — petits et moyens jeux" Tag="2" />
-                                <ComboBoxItem Content="Niveau 3 — tous les jeux" Tag="3" />
+                                <ComboBoxItem Content="Basic — petits jeux" Tag="1" />
+                                <ComboBoxItem Content="Plus — petits et moyens jeux" Tag="2" />
+                                <ComboBoxItem Content="Max — tous les jeux" Tag="3" />
                             </ComboBox>
 
                             <!-- Ce que voit le client : niveau exigé, en clair. -->
@@ -181,7 +181,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding SelectedItem.LevelText, ElementName=ItemsList, TargetNullValue='Aucune fiche sélectionnée'}"
                                                FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Text="Sans ce niveau, le client grise Installer et Jouer : le jeu ne peut être ni téléchargé ni lancé."
+                                    <TextBlock Text="Sans cet abonnement, le client grise Installer et Jouer : le jeu ne peut être ni téléchargé ni lancé, même s'il est déjà installé."
                                                FontSize="10" Foreground="{StaticResource AdminMuted}"
                                                TextWrapping="Wrap" Margin="0,3,0,0" />
                                 </StackPanel>
