@@ -239,6 +239,7 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
 .modal{position:relative;width:min(520px,100%);max-height:90vh;overflow-y:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r-lg);padding:32px;box-shadow:0 50px 110px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08);transform:translateY(16px) scale(.965);transition:transform .3s var(--ease)}
 .overlay.open .modal{transform:none}
 .modal-close{position:absolute;top:16px;right:16px}
+.modal.wide{width:min(1040px,100%)}
 .modal-title{font-size:21px;font-weight:650;margin-bottom:6px;padding-right:44px}
 .modal-sub{font-size:13px;color:var(--gray);margin-bottom:22px}
 .modal-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
@@ -263,6 +264,55 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
 @keyframes toastIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
 @keyframes toastOut{to{opacity:0;transform:translateX(26px)}}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes shine{0%{background-position:-220% 0}100%{background-position:220% 0}}
+
+/* ---------- Apparition au défilement ---------- */
+[data-reveal]{opacity:0;transform:translateY(26px);
+  transition:opacity .75s var(--ease),transform .75s var(--ease)}
+[data-reveal].in{opacity:1;transform:none}
+[data-reveal][data-delay="1"]{transition-delay:.08s}
+[data-reveal][data-delay="2"]{transition-delay:.16s}
+[data-reveal][data-delay="3"]{transition-delay:.24s}
+
+/* ---------- Visuel du launcher ---------- */
+.hero-shot{animation:floaty 7s ease-in-out infinite}
+.hero-shot:hover{animation-play-state:paused}
+.hero-shot img{display:block}
+
+/* ---------- Galerie ---------- */
+.gallery{display:grid;grid-template-columns:repeat(2,1fr);gap:18px;margin-top:46px}
+.shot{position:relative;border-radius:var(--r-md);overflow:hidden;border:1px solid var(--line);
+  background:var(--card);cursor:zoom-in;transition:transform .45s var(--ease),border-color .3s var(--ease),box-shadow .45s var(--ease)}
+.shot img{display:block;width:100%;transition:transform .7s var(--ease),filter .45s var(--ease)}
+.shot:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:0 34px 80px rgba(0,0,0,.55)}
+.shot:hover img{transform:scale(1.045);filter:brightness(1.04)}
+.shot-cap{display:flex;flex-direction:column;gap:3px;padding:14px 16px 16px;
+  border-top:1px solid var(--line);background:var(--bg2)}
+.shot-cap .t{font-size:13px;font-weight:700;letter-spacing:.02em}
+.shot-cap .c{font-size:11.5px;color:var(--gray)}
+.shot::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.07) 50%,transparent 60%);
+  transform:translateX(-120%);transition:transform .9s var(--ease)}
+.shot:hover::after{transform:translateX(120%)}
+
+/* ---------- Liens de téléchargement ---------- */
+.dl-alt{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.dl-alt a{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:10px;
+  border:1px solid var(--line);color:var(--gray);font-size:11.5px;font-weight:600;
+  text-decoration:none;transition:all .22s var(--ease)}
+.dl-alt a:hover{color:#fff;border-color:var(--line2);background:rgba(255,255,255,.04)}
+.dl-alt svg{width:13px;height:13px}
+#dl-btn{position:relative;overflow:hidden}
+#dl-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(0,0,0,.16) 50%,transparent 65%);
+  background-size:220% 100%;animation:shine 3.6s linear infinite;pointer-events:none;opacity:.7}
+
+@media (prefers-reduced-motion:reduce){
+  [data-reveal]{opacity:1;transform:none;transition:none}
+  .hero-shot{animation:none}
+  #dl-btn::after{animation:none;opacity:0}
+  .shot:hover img{transform:none}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* ---------- Responsive ---------- */
@@ -332,7 +382,7 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
         </button>
       </div>
       <p class="hero-note">Windows 10/11 · Gratuit · Aucune carte requise pour démarrer</p>
-      <div class="hero-shot"><img id="hero-img" alt="Aperçu du launcher SIRUS"></div>
+      <div class="hero-shot" data-reveal><img id="hero-img" src="assets/launcher-accueil.jpg" alt="Aperçu du launcher SIRUS"></div>
     </div>
   </div>
 
@@ -342,6 +392,17 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
       <h2 class="h2">Tout votre univers de jeu, au même endroit.</h2>
       <p class="lead">Une interface rapide et élégante, des services pensés pour les joueurs exigeants.</p>
       <div class="feat-grid" id="feat-grid"></div>
+    </div>
+  </div>
+
+  <!-- Aperçu réel du launcher -->
+  <div class="section" id="apercu">
+    <div class="wrap center">
+      <span class="eyebrow" data-reveal>Dans l'application</span>
+      <h2 class="h2" data-reveal data-delay="1">Le launcher, écran par écran.</h2>
+      <p class="lead" data-reveal data-delay="2">Accueil, bibliothèque, téléchargements et compte. Cliquez sur une vignette pour l'agrandir.</p>
+      <p class="hero-note" data-reveal data-delay="2" style="margin-top:14px">Aperçus de l'interface SIRUS (reconstitution fidèle du rendu Windows).</p>
+      <div class="gallery" id="gallery"></div>
     </div>
   </div>
 
@@ -381,16 +442,32 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
         <p class="lead" style="margin:0 auto">Le launcher complet, gratuit, prêt à installer.</p>
       </div>
       <div class="dl-layout">
-        <div class="dl-shot">
+        <div class="dl-shot" data-reveal>
           <span class="tag">SIRUS · Black Chrome</span>
-          <img id="dl-img" alt="Interface du launcher SIRUS">
+          <img id="dl-img" src="assets/launcher-bibliotheque.jpg" alt="Bibliothèque du launcher SIRUS">
         </div>
         <div>
           <div class="dl-meta" id="dl-meta"></div>
-          <button class="btn lg block" id="dl-btn">
+          <button class="btn lg block" id="dl-btn" data-reveal data-delay="1">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
             Télécharger pour Windows
           </button>
+
+          <div class="dl-alt">
+            <a id="dl-exe" href="https://github.com/swizzxftn/SiriuS/releases/latest/download/Sirius.exe">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
+              <span id="dl-exe-label">Sirius.exe seul</span>
+            </a>
+            <a id="dl-sums" href="https://github.com/swizzxftn/SiriuS/releases/latest/download/SHA256SUMS.txt">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+              Sommes SHA-256
+            </a>
+            <a id="dl-repo" href="https://github.com/swizzxftn/SiriuS/releases/latest">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg>
+              Toutes les versions
+            </a>
+          </div>
+
           <ul class="req">
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg> Windows 10 ou 11 (64 bits)</li>
             <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg> 4 Go de RAM minimum</li>
@@ -456,9 +533,27 @@ const CONFIG = {
   supabaseAnonKey: '',   // ← collez ici la clé qui commence par « eyJ… »
   adminEmail: 'lukapagnoux3@gmail.com',
   discordUrl: 'https://discord.gg/sirus',    // ← votre lien Discord
-  downloadUrl: 'SIRUS-Launcher.html',        // ← votre installateur (.exe) ou lien
   version: '1.0.0',
   build: '2612',
+
+  // Téléchargement : les fichiers publiés par la CI sur GitHub.
+  // « latest/download » suit toujours la dernière release, rien à mettre à jour.
+  repoUrl:      'https://github.com/swizzxftn/SiriuS',
+  releaseUrl:   'https://github.com/swizzxftn/SiriuS/releases/latest',
+  downloadUrl:  'https://github.com/swizzxftn/SiriuS/releases/latest/download/Sirius-win-x64.zip',
+  downloadExe:  'https://github.com/swizzxftn/SiriuS/releases/latest/download/Sirius.exe',
+  downloadSums: 'https://github.com/swizzxftn/SiriuS/releases/latest/download/SHA256SUMS.txt',
+  downloadSize: '62 Mo',
+  downloadExeSize: '68 Mo',
+
+  // Visuels du launcher (fichiers du dossier assets/).
+  shotUrl: 'assets/launcher-accueil.jpg',
+  gallery: [
+    { src:'assets/launcher-accueil.jpg',        title:'Accueil',        caption:'Bannière, recherche et catalogue en direct' },
+    { src:'assets/launcher-bibliotheque.jpg',   title:'Bibliothèque',   caption:'Les jeux installés, prêts à être lancés' },
+    { src:'assets/launcher-telechargements.jpg',title:'Téléchargements',caption:'Débit, progression et reprise après coupure' },
+    { src:'assets/launcher-compte.jpg',         title:'Compte',         caption:'Abonnement Basic, Plus ou Max' },
+  ],
 };
 const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
 
@@ -698,8 +793,9 @@ function toast(msg, ico){
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 4000);
 }
 let confirmCb = null;
-function openModal(html){
+function openModal(html, opts){
   confirmCb = null;
+  $('#modal').className = 'modal' + (opts && opts.wide ? ' wide' : '');
   $('#modal').innerHTML = '<button class="icon-btn sm modal-close" data-action="modal-close" aria-label="Fermer">' + IC.x + '</button>' + html;
   const ov = $('#overlay'); ov.classList.add('open'); ov.setAttribute('aria-hidden','false');
 }
@@ -743,14 +839,39 @@ async function renderPricing(){
   }).join('');
 }
 function renderDownload(){
-  const img = settings.imageUrl || window.SIRUS_SHOT;
-  $('#hero-img').src = img; $('#dl-img').src = img;
+  // Visuel : celui du dossier assets/, remplaçable depuis l'admin.
+  const img = settings.imageUrl || CONFIG.shotUrl;
+  if ($('#hero-img')) $('#hero-img').src = img;
+  if ($('#dl-img')) $('#dl-img').src = CONFIG.gallery[1].src;
+
+  const dl = settings.downloadUrl || CONFIG.downloadUrl;
   $('#dl-meta').innerHTML =
     '<div class="dl-meta-row"><span class="k">Version</span><span class="v mono">v' + CONFIG.version + ' · build ' + CONFIG.build + '</span></div>' +
     '<div class="dl-meta-row"><span class="k">Plateforme</span><span class="v">Windows 10 / 11 · 64 bits</span></div>' +
-    '<div class="dl-meta-row"><span class="k">Taille</span><span class="v mono">~ 250 Mo</span></div>' +
+    '<div class="dl-meta-row"><span class="k">Taille</span><span class="v mono">' + CONFIG.downloadSize + ' (zip)</span></div>' +
+    '<div class="dl-meta-row"><span class="k">Source</span><span class="v">GitHub · release officielle</span></div>' +
     '<div class="dl-meta-row"><span class="k">Licence</span><span class="v">Gratuit · services optionnels</span></div>';
+
+  const exe = $('#dl-exe'), sums = $('#dl-sums'), repo = $('#dl-repo');
+  if (exe) exe.href = CONFIG.downloadExe;
+  if (sums) sums.href = CONFIG.downloadSums;
+  if (repo) repo.href = CONFIG.releaseUrl;
+  const lbl = $('#dl-exe-label');
+  if (lbl) lbl.textContent = 'Sirius.exe seul (' + CONFIG.downloadExeSize + ')';
+
   $('#cta-discord').href = settings.discordUrl; $('#footer-discord').href = settings.discordUrl;
+}
+
+/* Galerie « écran par écran » */
+function renderGallery(){
+  const host = $('#gallery');
+  if (!host) return;
+
+  host.innerHTML = CONFIG.gallery.map((g, i) =>
+    '<figure class="shot" data-reveal data-delay="' + (i % 3) + '" data-action="zoom" data-src="' + g.src + '" data-title="' + esc(g.title) + '">' +
+      '<img src="' + g.src + '" alt="' + esc(g.title) + ' — ' + esc(g.caption) + '" loading="lazy">' +
+      '<figcaption class="shot-cap"><span class="t">' + esc(g.title) + '</span><span class="c">' + esc(g.caption) + '</span></figcaption>' +
+    '</figure>').join('');
 }
 
 /* --------------------------------------------------------------------------
@@ -903,8 +1024,43 @@ function go(page){
   if (page === 'abonnements') renderPricing();
   if (page === 'compte') renderAccount();
   if (page === 'admin') renderAdmin();
+  initReveals();
   try { history.replaceState(null,'','#'+page); } catch(e){}
 }
+
+/* --------------------------------------------------------------------------
+   12. ANIMATIONS — apparition au défilement et léger parallaxe
+   -------------------------------------------------------------------------- */
+function initReveals(){
+  const cibles = $$('[data-reveal]').filter(el => !el.classList.contains('in'));
+
+  if (!('IntersectionObserver' in window)){
+    cibles.forEach(el => el.classList.add('in'));
+    return;
+  }
+
+  const io = new IntersectionObserver(entrees => {
+    entrees.forEach(e => {
+      if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  }, { rootMargin:'0px 0px -6% 0px', threshold:0.08 });
+
+  cibles.forEach(el => io.observe(el));
+}
+
+let _parallaxe = 0;
+window.addEventListener('scroll', () => {
+  if (_parallaxe) return;
+
+  _parallaxe = requestAnimationFrame(() => {
+    _parallaxe = 0;
+    const img = document.querySelector('.hero-shot img');
+    if (!img || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const y = Math.min(window.scrollY, 700);
+    img.style.transform = 'translateY(' + (y * -0.035).toFixed(2) + 'px)';
+  });
+}, { passive:true });
 function renderNav(){
   const nu = $('#nav-user');
   $('#nav-admin').hidden = !(session && session.role === 'admin');
@@ -915,7 +1071,7 @@ function renderNav(){
     nu.innerHTML = '<button class="btn sm" data-action="nav" data-page="compte">' + IC.user + ' Se connecter</button>';
   }
 }
-function renderAll(){ renderNav(); renderFeatures(); renderDownload(); renderPricing(); renderAccount(); renderAdmin(); }
+function renderAll(){ renderNav(); renderFeatures(); renderGallery(); renderDownload(); renderPricing(); renderAccount(); renderAdmin(); }
 
 /* --------------------------------------------------------------------------
    10. ÉVÉNEMENTS
@@ -925,6 +1081,16 @@ document.addEventListener('click', async e => {
   if (!el) return;
   const a = el.dataset.action;
   if (a === 'nav'){ e.preventDefault(); go(el.dataset.page); return; }
+  if (a === 'zoom'){
+    e.preventDefault();
+    openModal('<div class="modal-title">' + esc(el.dataset.title || 'Aperçu') + '</div>' +
+      '<div class="modal-sub">Interface SIRUS · aperçu du rendu Windows</div>' +
+      '<img src="' + el.dataset.src + '" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line2);display:block">' +
+      '<div class="modal-actions"><a class="btn" href="' + CONFIG.downloadUrl + '" target="_blank" rel="noopener">Télécharger SIRUS</a>' +
+      '<button class="btn" data-action="modal-close">Fermer</button></div>',
+      { wide: true });
+    return;
+  }
   if (a === 'modal-close'){ closeModal(); return; }
   if (a === 'confirm-ok'){ const cb = confirmCb; closeModal(); if (cb) cb(); return; }
   if (a === 'auth-tab'){ authTab = el.dataset.tab; renderAccount(); return; }
@@ -974,10 +1140,10 @@ document.addEventListener('change', async e => {
     await Backend.adminUpdate(u.id,{sub:{...u.sub,plan,status:'active',expiresAt:plan==='basic'?null:Date.now()+30*864e5}}); toast('Plan mis à jour.','check'); renderAdmin(); }
 });
 $('#dl-btn').addEventListener('click', () => {
-  const url = settings.downloadUrl;
-  const a = document.createElement('a'); a.href = url; a.download = 'SIRUS-Launcher'; a.rel = 'noopener';
-  document.body.appendChild(a); a.click(); a.remove();
-  toast('Téléchargement de SIRUS lancé.','down');
+  // Le fichier vient de la dernière release GitHub : le lien ne change jamais.
+  const url = settings.downloadUrl || CONFIG.downloadUrl;
+  window.open(url, '_blank', 'noopener');
+  toast('Téléchargement de SIRUS lancé depuis GitHub.','down');
 });
 $('#nav-burger').addEventListener('click', () => $('#nav-links').classList.toggle('open'));
 $('#overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
@@ -989,9 +1155,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 (async function init(){
   await initBackend();
   renderAll();
+  initReveals();
   const h = (location.hash||'').replace('#','');
   go(PAGES.includes(h) ? h : 'home');
 })();
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a64d0344e8513805',t:'MTc5NjQxMDM5NA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a64d0344e8513805',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
