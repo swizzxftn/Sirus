@@ -4,6 +4,15 @@ Le client `Sirius.exe` ne contient **aucun jeu en dur** : il affiche exactement
 la table `public.catalogue` du projet Supabase. Pour changer le catalogue, on
 passe donc par `SiriusAdmin.exe` (l'atelier), jamais par le client.
 
+## 0. Le SQL à exécuter (une seule fois)
+
+Supabase → **SQL Editor** → *New query* → coller le contenu de
+[`supabase/catalogue-seul.sql`](../supabase/catalogue-seul.sql) → **Run**.
+Ce script crée la table `public.catalogue`, le bucket public `sirius`, la
+lecture publique du catalogue et du bucket. Il est idempotent : le relancer ne
+casse rien. Pour installer aussi les comptes, abonnements et liens de paiement,
+utilisez `supabase/installation.sql`.
+
 ## 1. Brancher l'atelier (une seule fois)
 
 1. Ouvrir le projet Supabase → **Project Settings → API**.
@@ -26,7 +35,7 @@ Si une ligne est en `ÉCHEC`, la cause est écrite à côté :
 | Message | Cause | Correction |
 | --- | --- | --- |
 | `401` / `row-level security` | clé `anon` collée au lieu de `service_role` | recopier la clé service_role |
-| `404` sur la table | `supabase/installation.sql` jamais exécuté | exécuter le script dans le SQL Editor |
+| `404` sur la table | script SQL jamais exécuté | exécuter [`supabase/catalogue-seul.sql`](../supabase/catalogue-seul.sql) (ou `installation.sql` pour tout) |
 | `bucket « sirius » absent` | script partiel | ré-exécuter `installation.sql` (section stockage) |
 | `écriture refusée` | bucket privé / politiques absentes | ré-exécuter la section stockage du script |
 
