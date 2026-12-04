@@ -22,14 +22,10 @@ public partial class LibraryView : UserControl
         }
     }
 
-    /// <summary>Réapplique les filtres par défaut depuis l'état vide.</summary>
-    private void Reset_Click(object sender, RoutedEventArgs e)
+    /// <summary>Depuis l'état vide, renvoie vers le catalogue de l'accueil.</summary>
+    private void Browse_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not LibraryViewModel library)
-            return;
-
-        library.Search = string.Empty;
-        library.Sort = "name";
-        library.SetFilterCommand.Execute("all");
+        if (DataContext is LibraryViewModel library)
+            library.GoToCatalogCommand.Execute(null);
     }
 }

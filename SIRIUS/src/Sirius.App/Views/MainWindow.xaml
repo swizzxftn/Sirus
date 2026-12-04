@@ -85,15 +85,15 @@
                     CommandParameter="{Binding Key}">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="20" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Viewbox Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,13,0">
+                    <Viewbox Width="19" Height="19" VerticalAlignment="Center" Margin="0,0,13,0">
                         <Canvas Width="24" Height="24">
                             <Path Data="{Binding IconData}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                                  StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   StrokeLineJoin="Round" Fill="Transparent" />
                         </Canvas>
                     </Viewbox>
@@ -504,11 +504,22 @@
                             </Border>
                         </UniformGrid>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
-                            <Button Content="FERMER" Style="{StaticResource GhostButton}" Click="AccountClose_Click" />
-                            <Button Content="ENREGISTRER" Style="{StaticResource PrimaryButton}" Margin="11,0,0,0"
-                                    Click="AccountSave_Click" />
-                        </StackPanel>
+                        <Grid Margin="0,24,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="FERMER" Style="{StaticResource GhostButton}" Click="AccountClose_Click" />
+                                <Button Content="ENREGISTRER" Style="{StaticResource PrimaryButton}" Margin="11,0,0,0"
+                                        Click="AccountSave_Click" />
+                            </StackPanel>
+
+                            <!-- Déconnexion : coupe l'accès et verrouille de nouveau le lancement. -->
+                            <Button Content="SE DÉCONNECTER" Style="{StaticResource GhostButton}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Foreground="#FFE59A9A" BorderBrush="#33FF8A8A"
+                                    Command="{Binding SignOutCommand}"
+                                    Click="AccountClose_Click"
+                                    Visibility="{Binding IsSignedIn, Converter={StaticResource BoolToVis}}"
+                                    ToolTip="Ferme la session sur ce PC et reverrouille le lancement des contenus" />
+                        </Grid>
                     </StackPanel>
                 </Border>
             </Grid>

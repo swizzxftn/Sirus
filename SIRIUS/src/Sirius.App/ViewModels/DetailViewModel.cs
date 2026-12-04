@@ -204,9 +204,11 @@ public sealed class DetailViewModel : ObservableObject
 
     public bool HasSource => Item is { HasSource: true };
 
+    /// <summary>Court, pour tenir sur une ligne : le détail est juste en dessous.</summary>
     public string SourceStatus => IsLibraryMode
         ? "Installé sur ce disque"
-        : HasSource ? "Source BitTorrent associée" : "Aucune source associée";
+        : Item is { HasDirectSource: true } ? "Lien direct (HTTPS)"
+        : HasSource ? "BitTorrent" : "Aucune source";
 
     public string SourceDetail => IsLibraryMode
         ? _libraryRow?.Location ?? "—"
@@ -214,7 +216,7 @@ public sealed class DetailViewModel : ObservableObject
         ? string.IsNullOrWhiteSpace(association.TorrentFilePath)
             ? (association.MagnetUri ?? "—")
             : Path.GetFileName(association.TorrentFilePath)
-        : "Aucun fichier .torrent ou lien magnet associé";
+        : "Aucun fichier .torrent associé";
 
     public string Destination => IsLibraryMode
         ? _libraryRow?.Location ?? "—"
@@ -248,10 +250,10 @@ public sealed class DetailViewModel : ObservableObject
     public string SourceHint => IsLibraryMode
         ? "Ce contenu est installé. Utilisez JOUER : le programme ne démarre jamais depuis l'Explorateur."
         : Item is { HasDirectSource: true }
-        ? "Fichier servi directement par votre serveur (HTTPS) : le bouton lance un téléchargement classique, sans BitTorrent."
+        ? "Le fichier est hébergé sur le serveur du catalogue et téléchargé en HTTPS. Rien n'est livré avec l'application : seule la copie téléchargée arrive sur ce disque."
         : HasSource
-            ? "Source BitTorrent fournie par le catalogue : le bouton lance ce téléchargement réel."
-            : "Aucune source pour cette fiche. Ajoutez-la dans SIRIUS Admin ou dans votre catalogue en ligne (Supabase).";
+            ? "Le .torrent vient du catalogue en ligne (Supabase), pas de ce disque. Le bouton lance le téléchargement, puis le contenu est installé dans DESTINATION."
+            : "Aucune source pour cette fiche. Ajoutez-la dans SIRIUS Admin : c'est le catalogue en ligne qui alimente l'application.";
 
 
     public ICommand BackCommand { get; }
