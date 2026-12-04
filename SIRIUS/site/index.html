@@ -240,6 +240,11 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
 .overlay.open .modal{transform:none}
 .modal-close{position:absolute;top:16px;right:16px}
 .modal.wide{width:min(1040px,100%)}
+.auth-demo{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--gray)}
+.auth-demo summary{cursor:pointer;color:var(--gray);font-weight:600;letter-spacing:.02em}
+.auth-demo summary:hover{color:var(--white)}
+.auth-demo p{margin:10px 0 0;line-height:1.6}
+.auth-demo b{color:var(--white)}
 .modal-title{font-size:21px;font-weight:650;margin-bottom:6px;padding-right:44px}
 .modal-sub{font-size:13px;color:var(--gray);margin-bottom:22px}
 .modal-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
@@ -891,7 +896,9 @@ async function renderAccount(){
         '<div class="field"><label>E-mail</label><input class="input" id="auth-email" type="email" placeholder="vous@exemple.com" autocomplete="email"></div>' +
         '<div class="field"><label>Mot de passe</label><input class="input" id="auth-pw" type="password" placeholder="••••••••" autocomplete="' + (authTab==='login'?'current-password':'new-password') + '"></div>' +
         '<button class="btn block" data-action="auth-submit">' + (authTab==='login'?'Se connecter':'Créer mon compte') + '</button>' +
-        (MODE==='demo' ? '<p class="auth-note">Mode démo local. Admin de test : <b>' + esc(CONFIG.adminEmail) + '</b> · mot de passe <b>sirus-admin</b>. Branchez Supabase (clé anon) pour un vrai backend.</p>' : '') +
+        (MODE==='demo' ? '<p class="auth-note">Mode démo local : les comptes sont stockés dans ce navigateur. Branchez Supabase (clé <code>anon</code>) pour retrouver les mêmes comptes que l\'application.</p>' +
+          '<details class="auth-demo"><summary>Identifiants de démonstration</summary>' +
+          '<p>Administrateur : <b>' + esc(CONFIG.adminEmail) + '</b><br>Mot de passe : <b>sirus-admin</b></p></details>' : '') +
       '</div>';
     return;
   }
@@ -1006,7 +1013,7 @@ async function renderAdmin(){
       '<div class="panel"><div class="panel-title">Backend</div><div class="panel-desc">État de la connexion.</div>' +
         '<div class="kv-grid"><div class="kv"><div class="k">Mode</div><div class="v">' + (MODE==='supabase'?'Supabase (live)':'Démo locale') + '</div></div>' +
         '<div class="kv"><div class="k">Projet</div><div class="v mono" style="font-size:11px;word-break:break-all">' + esc(CONFIG.supabaseUrl) + '</div></div></div>' +
-        (MODE==='demo'?'<p class="auth-note" style="margin-top:16px">Pour passer en production : collez la clé <b>anon</b> dans CONFIG.supabaseAnonKey, exécutez le SQL fourni (sirus-schema.sql) et donnez le rôle admin à votre compte. N’utilisez jamais la clé service_role dans le site.</p>':'') +
+        (MODE==='demo'?'<p class="auth-note" style="margin-top:16px">Pour passer en production : collez la clé <b>anon</b> dans CONFIG.supabaseAnonKey, exécutez le SQL fourni (SIRIUS/supabase/installation.sql) et donnez le rôle admin à votre compte. N’utilisez jamais la clé service_role dans le site.</p>':'') +
       '</div>';
   }
 }
