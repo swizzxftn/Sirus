@@ -553,7 +553,7 @@
                             </ToggleButton.Template>
                         </ToggleButton>
 
-                        <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True"
+                        <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True"
                                Focusable="False" PopupAnimation="Fade">
                             <Border Background="#FF0A0A0A" BorderBrush="#29FFFFFF" BorderThickness="1" CornerRadius="12"
                                     Margin="0,6,0,0" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"

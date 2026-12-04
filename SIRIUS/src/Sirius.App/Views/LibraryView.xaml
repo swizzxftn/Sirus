@@ -62,7 +62,8 @@
 
                     <StackPanel Margin="14,14,14,16">
                         <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis" Cursor="Hand" MouseLeftButtonUp="Card_Click"
+                                   TextTrimming="CharacterEllipsis" Cursor="Hand" Tag="{Binding}"
+                                   MouseLeftButtonUp="Card_Click"
                                    ToolTip="{Binding Title}" />
                         <TextBlock Text="{Binding Category}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
                                    Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
