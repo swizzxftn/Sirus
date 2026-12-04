@@ -601,7 +601,9 @@ const CONFIG = {
   //    JAMAIS la clé service_role dans une page web.
   //    Où la trouver : Supabase → Project Settings → API → « anon public ».
   //    Sans elle, le site reste en mode démonstration locale.
-  supabaseAnonKey: '',   // ← collez ici la clé qui commence par « eyJ… »
+  // Clé publique du projet (rôle « anon ») : c'est NORMAL qu'elle soit ici.
+  // Elle ne donne accès qu'à ce que les politiques RLS autorisent.
+  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpaGRjb2hjam56ZHRmZWlzZndqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTY1MTUsImV4cCI6MjExMTc5MjUxNX0.E3QoD6BDk738880VtZ-9U-2QpJqewtVJRGH8g08O1q0',
   adminEmail: 'lukapagnoux3@gmail.com',
   discordUrl: 'https://discord.gg/sirus',    // ← votre lien Discord
   version: '1.0.0',
