@@ -9,97 +9,226 @@
         <conv:BooleanToVisibilityConverter x:Key="BoolToVis" />
         <conv:InverseBooleanToVisibilityConverter x:Key="InvBoolToVis" />
 
-        <DataTemplate x:Key="LibraryCard">
-            <Button Style="{StaticResource CardButton}" Width="252" Height="286" Margin="0,0,16,16"
-                    Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                    CommandParameter="{Binding}"
-                    ToolTip="Ouvrir : jouer ou désinstaller">
+        <Style x:Key="StatValue" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        </Style>
+
+        <Style x:Key="StatLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+
+        <Style x:Key="FilterChip" TargetType="Button" BasedOn="{StaticResource ChipButton}">
+            <Setter Property="Padding" Value="13,6" />
+            <Setter Property="FontSize" Value="10.5" />
+        </Style>
+
+        <Style x:Key="ChipAll" TargetType="Button" BasedOn="{StaticResource FilterChip}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAll}" Value="True">
+                    <Setter Property="Background" Value="#F2FFFFFF" />
+                    <Setter Property="Foreground" Value="#0B0B0E" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ChipInstalled" TargetType="Button" BasedOn="{StaticResource FilterChip}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsInstalledFilter}" Value="True">
+                    <Setter Property="Background" Value="#F2FFFFFF" />
+                    <Setter Property="Foreground" Value="#0B0B0E" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="ChipMissing" TargetType="Button" BasedOn="{StaticResource FilterChip}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMissingFilter}" Value="True">
+                    <Setter Property="Background" Value="#F2FFFFFF" />
+                    <Setter Property="Foreground" Value="#0B0B0E" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="GameCard">
+            <Border Style="{StaticResource Card}" Width="216" Height="316" Margin="0,0,14,16" Padding="0"
+                    CornerRadius="16">
                 <Grid>
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="150" />
+                        <RowDefinition Height="184" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border CornerRadius="17,17,0,0" ClipToBounds="True" Background="#FF0D0F16">
+                    <!-- Visuel -->
+                    <Border CornerRadius="15,15,0,0" ClipToBounds="True" Cursor="Hand"
+                            MouseLeftButtonUp="Card_Click" Tag="{Binding}">
                         <Grid>
+                            <Border>
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#16202F" Offset="0" />
+                                        <GradientStop Color="#0A0A10" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
+                            <TextBlock Text="{Binding Initials}" FontFamily="{StaticResource DisplaySemiFont}"
+                                       FontSize="32" Foreground="#7F8FB5" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Visibility="{Binding HasCover, Converter={StaticResource InvBoolToVis}}" />
                             <Image Source="{Binding CoverPath, Converter={StaticResource Asset}}" Stretch="UniformToFill"
                                    Visibility="{Binding HasCover, Converter={StaticResource BoolToVis}}" />
 
-                            <!-- Sans visuel : repli typographique, jamais une case vide. -->
-                            <Border Visibility="{Binding HasCover, Converter={StaticResource InvBoolToVis}}">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                        <GradientStop Color="#FF1A2130" Offset="0" />
-                                        <GradientStop Color="#FF0B0D13" Offset="1" />
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                                <TextBlock Text="{Binding Initials}" FontFamily="{StaticResource DisplayFont}"
-                                           FontSize="34" Foreground="#33FFFFFF"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-
-                            <Border VerticalAlignment="Bottom" Height="58">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#00050506" Offset="0" />
-                                        <GradientStop Color="#F2050506" Offset="1" />
-                                    </LinearGradientBrush>
-                                </Border.Background>
-                            </Border>
-
-                            <Border Style="{StaticResource Pill}" HorizontalAlignment="Left" VerticalAlignment="Top"
-                                    Margin="10" Padding="8,3">
-                                <TextBlock Text="{Binding TierBadge}" FontSize="8.5" FontWeight="SemiBold"
+                            <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Margin="9" Padding="7,2">
+                                <TextBlock Text="{Binding TierBadge}" FontSize="8" FontWeight="SemiBold"
                                            Foreground="{StaticResource TextSecondaryBrush}" />
                             </Border>
+
+                            <!-- Avancement du téléchargement -->
+                            <ProgressBar Height="3" VerticalAlignment="Bottom" Minimum="0" Maximum="100"
+                                         Value="{Binding Progress, Mode=OneWay}" BorderThickness="0"
+                                         Background="#22FFFFFF" Foreground="#FF9FB4FF"
+                                         Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVis}}" />
                         </Grid>
                     </Border>
 
-                    <StackPanel Grid.Row="1" Margin="15,12,15,12">
-                        <TextBlock Text="{Binding Name}" FontFamily="{StaticResource DisplaySemiFont}" FontSize="13.5"
-                                   TextWrapping="Wrap" MaxHeight="38" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding SizeText}" FontSize="10" Foreground="{StaticResource MutedBrush}"
-                                   Margin="0,6,0,0" />
-                        <TextBlock Text="Ouvrir pour jouer" FontSize="9.5" Foreground="{StaticResource IceBrush}"
-                                   Margin="0,10,0,0" />
+                    <!-- Texte et action -->
+                    <StackPanel Grid.Row="1" Margin="13,10,13,12">
+                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplaySemiFont}" FontSize="13.5"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Category}" FontSize="10" Foreground="{StaticResource MutedBrush}"
+                                   TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+
+                        <Grid Margin="0,9,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="5" Height="5" VerticalAlignment="Center"
+                                         Fill="{Binding StateAccent}" />
+                                <TextBlock Text="{Binding StateText}" FontSize="8.5" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextSecondaryBrush}" Margin="6,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding SizeText}" FontSize="8.5" Foreground="{StaticResource MutedBrush}"
+                                       HorizontalAlignment="Right" />
+                        </Grid>
+
+                        <Button Style="{StaticResource GhostButton}" Height="30" Margin="0,9,0,0" FontSize="10"
+                                Content="{Binding ActionText}"
+                                Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}" />
                     </StackPanel>
                 </Grid>
-            </Button>
+            </Border>
         </DataTemplate>
     </UserControl.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="30,10,30,30">
-            <Grid Margin="0,0,0,18">
+    <Grid Margin="34,22,34,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+            <TextBlock Text="Ma bibliothèque" Style="{StaticResource H1}" FontSize="28" />
+            <TextBlock Text="Tous les jeux publiés, au même endroit." Style="{StaticResource Caption}"
+                       FontSize="12" Margin="0,6,0,0" />
+        </StackPanel>
+
+        <!-- Chiffres -->
+        <Grid Grid.Row="1" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Card}" CornerRadius="14" Padding="18,14">
                 <StackPanel>
-                    <TextBlock Text="Bibliothèque" Style="{StaticResource H2}" />
-                    <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" Margin="0,6,0,0" />
-                </StackPanel>
-                <Button Content="Actualiser" Style="{StaticResource GhostButton}" HorizontalAlignment="Right"
-                        VerticalAlignment="Center" FontSize="11" Padding="14,8" Command="{Binding RefreshCommand}" />
-            </Grid>
-
-            <ItemsControl ItemsSource="{Binding Items}" ItemTemplate="{StaticResource LibraryCard}"
-                          Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-
-            <Border Style="{StaticResource Card}" Padding="40"
-                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
-                <StackPanel HorizontalAlignment="Center">
-                    <Image Source="{StaticResource LibraryEmptyArt}" Width="260" Height="130"
-                           HorizontalAlignment="Center" Margin="0,4,0,0" />
-                    <TextBlock Text="Votre bibliothèque est vide" FontSize="16" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" Margin="0,12,0,0" />
-                    <TextBlock Text="Installez un jeu depuis l'accueil : il apparaîtra ici. Ouvrez-le pour le lancer ou le désinstaller."
-                               Style="{StaticResource Caption}" MaxWidth="440" TextAlignment="Center"
-                               HorizontalAlignment="Center" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding TotalText}" Style="{StaticResource StatValue}" />
+                    <TextBlock Text="JEUX AU TOTAL" Style="{StaticResource StatLabel}" />
                 </StackPanel>
             </Border>
-        </StackPanel>
-    </ScrollViewer>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}" CornerRadius="14" Padding="18,14">
+                <StackPanel>
+                    <TextBlock Text="{Binding InstalledText}" Style="{StaticResource StatValue}" />
+                    <TextBlock Text="INSTALLÉS" Style="{StaticResource StatLabel}" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="4" Style="{StaticResource Card}" CornerRadius="14" Padding="18,14">
+                <StackPanel>
+                    <TextBlock Text="{Binding MissingText}" Style="{StaticResource StatValue}" />
+                    <TextBlock Text="NON INSTALLÉS" Style="{StaticResource StatLabel}" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Recherche + filtres -->
+        <Grid Grid.Row="2" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Card}" CornerRadius="11" Height="36" Padding="12,0" MaxWidth="420"
+                    HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource SymbolFont}" FontSize="12"
+                               Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                    <TextBox x:Name="SearchBox" Text="{Binding Search, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             Tag="Rechercher dans la bibliothèque…" BorderThickness="0" Background="Transparent"
+                             FontSize="11" Margin="8,0,0,0" Width="330" Height="32"
+                             VerticalContentAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="TOUS LES JEUX" Style="{StaticResource ChipAll}" Margin="0,0,8,0"
+                        Command="{Binding SetFilterCommand}" CommandParameter="all" />
+                <Button Content="INSTALLÉS" Style="{StaticResource ChipInstalled}" Margin="0,0,8,0"
+                        Command="{Binding SetFilterCommand}" CommandParameter="installed" />
+                <Button Content="NON INSTALLÉS" Style="{StaticResource ChipMissing}" Margin="0,0,12,0"
+                        Command="{Binding SetFilterCommand}" CommandParameter="missing" />
+                <ComboBox Width="132" Height="32" SelectedValue="{Binding Sort, Mode=TwoWay}"
+                          SelectedValuePath="Tag">
+                    <ComboBoxItem Content="Nom A-Z" Tag="name" />
+                    <ComboBoxItem Content="Taille" Tag="size" />
+                    <ComboBoxItem Content="État" Tag="status" />
+                </ComboBox>
+            </StackPanel>
+        </Grid>
+
+        <!-- Grille -->
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,0,20">
+                <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource GameCard}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+
+                <Border Style="{StaticResource Card}" Padding="40" Margin="0,4,14,0"
+                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+                    <StackPanel HorizontalAlignment="Center">
+                        <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource SymbolFont}" FontSize="26"
+                                   Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="Aucun jeu à afficher" FontSize="14.5" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" Margin="0,12,0,0" />
+                        <TextBlock Text="Publiez une fiche, ou changez le filtre de recherche."
+                                   Style="{StaticResource Caption}" FontSize="11" TextAlignment="Center"
+                                   Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

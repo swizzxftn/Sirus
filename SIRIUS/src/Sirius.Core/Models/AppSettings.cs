@@ -40,6 +40,9 @@ public sealed class AppSettings
     public bool ReducedAnimations { get; set; }
     public bool HasSeenWelcome { get; set; }
 
+    /// <summary>Pseudo affiché dans le client (modale « Compte SIRUS »).</summary>
+    public string DisplayName { get; set; } = string.Empty;
+
     /// <summary>Mode débit maximal : aucune limite Sirius, aucun plafond d'envoi.</summary>
 
     /// <summary>Pose un refus d'exécution sur les programmes téléchargés.</summary>

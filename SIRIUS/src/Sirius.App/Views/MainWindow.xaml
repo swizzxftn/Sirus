@@ -7,7 +7,7 @@
         xmlns:vm="clr-namespace:Sirius.App.ViewModels"
         xmlns:conv="clr-namespace:Sirius.App.Converters"
         Title="SIRIUS — Your downloads. Your universe."
-        Width="1150" Height="760" MinWidth="950" MinHeight="650"
+        Width="1180" Height="780" MinWidth="1000" MinHeight="660"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="CanResize"
@@ -19,7 +19,7 @@
         Foreground="{StaticResource TextPrimaryBrush}">
 
     <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="58"
+        <shell:WindowChrome CaptionHeight="46"
                             ResizeBorderThickness="6"
                             CornerRadius="14"
                             GlassFrameThickness="0"
@@ -55,105 +55,179 @@
             <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <Style x:Key="NavItem" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Root" CornerRadius="9" Background="{TemplateBinding Background}"
+                                Padding="10,8" SnapsToDevicePixels="True">
+                            <Grid>
+                                <Border x:Name="Marque" Width="2" HorizontalAlignment="Left" CornerRadius="2"
+                                        Background="{StaticResource IceBrush}" Margin="-10,2,0,2"
+                                        Visibility="Collapsed" />
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#08FFFFFF" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="#10FFFFFF" />
+                                <Setter TargetName="Marque" Property="Visibility" Value="Visible" />
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="NavTemplate">
+            <Button Style="{StaticResource NavItem}" Margin="0,1"
+                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding Key}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="26" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource SymbolFont}" FontSize="13"
+                               VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+
+                    <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="11.5" VerticalAlignment="Center"
+                               Margin="6,0,0,0"
+                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+
+                    <Border Grid.Column="2" CornerRadius="9" Background="#26FFFFFF" Padding="6,1"
+                            VerticalAlignment="Center"
+                            Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding Badge}" FontSize="8.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                    </Border>
+                </Grid>
+            </Button>
+        </DataTemplate>
+
     </Window.Resources>
 
     <Border x:Name="RootBorder" Background="{StaticResource BackgroundBrush}"
             BorderBrush="#1CFFFFFF" BorderThickness="1" CornerRadius="14" ClipToBounds="True">
         <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="58" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="232" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-            <!-- Trame technique et halo froid, purement décoratifs -->
-            <Rectangle Grid.RowSpan="2" Fill="{StaticResource GridBrush}" IsHitTestVisible="False" Opacity="0.55" />
-            <Rectangle Grid.RowSpan="2" IsHitTestVisible="False">
-                <Rectangle.Fill>
-                    <RadialGradientBrush Center="0.5,0.02" GradientOrigin="0.5,0.02" RadiusX="0.85" RadiusY="0.55">
-                        <GradientStop Color="#1C6FA8FF" Offset="0" />
-                        <GradientStop Color="#00000000" Offset="1" />
-                    </RadialGradientBrush>
-                </Rectangle.Fill>
-            </Rectangle>
+            <!-- ================= Barre latérale ================= -->
+            <Border Grid.Column="0" Background="#F708080C" BorderBrush="#14FFFFFF" BorderThickness="0,0,1,0">
+                <Grid Margin="16,16,14,16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
 
-            <!-- ================= Barre supérieure ================= -->
-            <Grid x:Name="TitleBar" Grid.Row="0" Margin="10,4,10,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <controls:HamburgerButton x:Name="MenuButton"
-                                          shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                          VerticalAlignment="Center" />
-
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                    <controls:SiriusLogo3D x:Name="TopLogo" Width="32" Height="32" IsCompact="True" />
-                    <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="11.5"
-                               VerticalAlignment="Center" Margin="8,0,0,0" />
-                </StackPanel>
-
-                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                    <Button Style="{StaticResource ChipButton}" Click="AccountChip_Click"
-                            shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                            ToolTip="Ouvrir mon compte et mon abonnement" Margin="0,0,12,0">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="6" Height="6" VerticalAlignment="Center">
-                                <Ellipse.Style>
-                                    <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="{StaticResource MutedBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding AccountChipActive}" Value="True">
-                                                <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Ellipse.Style>
-                            </Ellipse>
-                            <TextBlock Text="{Binding AccountChipText}" FontSize="9" Margin="7,0,0,0"
-                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                    <!-- Marque -->
+                    <StackPanel Orientation="Horizontal" Margin="6,4,0,0">
+                        <controls:SiriusLogo3D x:Name="TopLogo" Width="30" Height="30" IsCompact="True" />
+                        <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
+                            <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="13" />
+                            <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                <Ellipse Width="5" Height="5" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="EN LIGNE" FontSize="8" Foreground="{StaticResource MutedBrush}"
+                                           Margin="5,0,0,0" />
+                            </StackPanel>
                         </StackPanel>
-                    </Button>
+                    </StackPanel>
 
-                    <TextBlock Text="↓" Foreground="{StaticResource SuccessBrush}" FontSize="12" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding DownloadSpeedText}" Style="{StaticResource CaptionText}" Width="66" Margin="4,0,0,0" />
-                    <TextBlock Text="↑" Foreground="#FF9FB4FF" FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
-                    <TextBlock Text="{Binding UploadSpeedText}" Style="{StaticResource CaptionText}" Width="66" Margin="4,0,0,0" />
+                    <Border Grid.Row="1" Height="1" Background="#12FFFFFF" Margin="6,18,6,14" />
 
-                    <Border Style="{StaticResource FlatPill}" Padding="11,5" Margin="10,0,0,0">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="6" Height="6" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding EngineStatusText}" FontSize="9" Margin="6,0,0,0"
-                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                    <!-- Navigation -->
+                    <ItemsControl Grid.Row="2" ItemsSource="{Binding Menu}" ItemTemplate="{StaticResource NavTemplate}"
+                                  Margin="0,0,0,0" />
+
+                    <!-- Bas de barre -->
+                    <StackPanel Grid.Row="3">
+                        <Border Height="1" Background="#12FFFFFF" Margin="6,10,6,14" />
+
+                        <StackPanel Margin="6,0,6,10">
+                            <TextBlock Text="{Binding ClockTime}" FontFamily="{StaticResource DisplaySemiFont}"
+                                       FontSize="19" />
+                            <TextBlock Text="{Binding ClockDate}" FontSize="9" Foreground="{StaticResource MutedBrush}"
+                                       Margin="0,2,0,0" />
                         </StackPanel>
-                    </Border>
-                </StackPanel>
 
-                <Border Grid.ColumnSpan="5" Height="1" VerticalAlignment="Bottom" Margin="4,0,4,0"
-                        Background="{StaticResource IceGradient}" Opacity="0.16" IsHitTestVisible="False" />
+                        <Button Style="{StaticResource NavItem}" Click="AccountChip_Click" Margin="0,0,0,8"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True"
+                                ToolTip="Ouvrir mon compte et mon abonnement">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="30" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click"
-                            shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Réduire">
-                        <TextBlock Text="—" FontSize="12" FontFamily="Segoe UI" />
-                    </Button>
-                    <Button Style="{StaticResource ChromeButton}" Click="Maximize_Click"
-                            shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Agrandir">
-                        <TextBlock x:Name="MaxGlyph" Text="☐" FontSize="12" FontFamily="Segoe UI" />
-                    </Button>
-                    <Button Style="{StaticResource CloseChromeButton}" Click="Close_Click"
-                            shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Fermer">
-                        <TextBlock Text="✕" FontSize="12" FontFamily="Segoe UI" />
-                    </Button>
-                </StackPanel>
-            </Grid>
+                                <Border Width="26" Height="26" CornerRadius="13" Background="#1AFFFFFF"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE77B;" FontFamily="{StaticResource SymbolFont}" FontSize="11"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
 
-            <!-- ================= Pages ================= -->
-            <Grid Grid.Row="1" Margin="0,4,0,0">
-                <ContentControl x:Name="PageHost" Content="{Binding CurrentPage}" Focusable="False">
+                                <StackPanel Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding UserName}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding UserCaption}" FontSize="8.5"
+                                               Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+                        </Button>
+
+                        <StackPanel Orientation="Horizontal" Margin="10,4,0,4">
+                            <Ellipse Width="5" Height="5" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Systèmes opérationnels" FontSize="8.5" Foreground="{StaticResource MutedBrush}"
+                                       Margin="6,0,0,0" />
+                        </StackPanel>
+
+                        <TextBlock Text="SIRIUS 1.0.0" FontSize="8" Foreground="#FF3E3E48" Margin="10,2,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ================= Contenu ================= -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="46" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Bandeau de fenêtre -->
+                <Grid Margin="16,0,10,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Réduire">
+                            <TextBlock Text="—" FontSize="12" FontFamily="Segoe UI" />
+                        </Button>
+                        <Button Style="{StaticResource ChromeButton}" Click="Maximize_Click"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Agrandir">
+                            <TextBlock x:Name="MaxGlyph" Text="☐" FontSize="12" FontFamily="Segoe UI" />
+                        </Button>
+                        <Button Style="{StaticResource CloseChromeButton}" Click="Close_Click"
+                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Fermer">
+                            <TextBlock Text="✕" FontSize="12" FontFamily="Segoe UI" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Pages -->
+                <ContentControl x:Name="PageHost" Grid.Row="1" Content="{Binding CurrentPage}" Focusable="False">
                     <ContentControl.RenderTransform>
                         <TranslateTransform x:Name="PageShift" X="0" Y="0" />
                     </ContentControl.RenderTransform>
@@ -161,7 +235,7 @@
             </Grid>
 
             <!-- ================= Accès : authentification obligatoire ================= -->
-            <Grid x:Name="AuthGate" Grid.RowSpan="2" Panel.ZIndex="60" Background="#FF05060A"
+            <Grid x:Name="AuthGate" Grid.ColumnSpan="2" Panel.ZIndex="60" Background="#FF05060A"
                   Visibility="{Binding Auth.IsGateVisible, Converter={StaticResource BoolToVis}}">
                 <Rectangle IsHitTestVisible="False" Opacity="0.75">
                     <Rectangle.Fill>
@@ -308,68 +382,84 @@
                 </Grid>
             </Grid>
 
-            <!-- ================= Tiroir latéral ================= -->
-            <Grid x:Name="DrawerLayer" Grid.RowSpan="2" Visibility="Collapsed" Panel.ZIndex="20">
-                <Border x:Name="DrawerDim" Background="#C9000000" MouseLeftButtonDown="DrawerDim_MouseLeftButtonDown" />
+                                    <!-- ================= Compte SIRIUS ================= -->
+            <Grid x:Name="AccountLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Panel.ZIndex="50">
+                <Border x:Name="AccountDim" Background="#E6000000" MouseLeftButtonDown="AccountDim_MouseLeftButtonDown" />
 
-                <Border x:Name="DrawerPanel" Width="332" HorizontalAlignment="Left"
-                        Background="#FA07070B" BorderBrush="#18FFFFFF" BorderThickness="0,0,1,0"
-                        CornerRadius="14,0,0,14">
+                <Border x:Name="AccountPanel" Width="520" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Padding="30" Opacity="0"
+                        Background="{StaticResource CardGradient}" BorderBrush="#2AFFFFFF" BorderThickness="1"
+                        CornerRadius="22" RenderTransformOrigin="0.5,0.5">
                     <Border.RenderTransform>
-                        <TranslateTransform x:Name="DrawerShift" X="-340" />
+                        <ScaleTransform x:Name="AccountScale" ScaleX="0.96" ScaleY="0.96" />
                     </Border.RenderTransform>
-                    <Grid Margin="22,22,18,18">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="46" ShadowDepth="0" Opacity="0.7" Color="#FF000000" />
+                    </Border.Effect>
 
-                        <StackPanel Orientation="Horizontal" Margin="4,4,0,26">
-                            <controls:SiriusLogo3D Width="46" Height="46" IsCompact="True" />
-                            <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
-                                <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="16" />
-                                <TextBlock Text="Your downloads. Your universe." Style="{StaticResource Caption}" FontSize="10" />
+                    <StackPanel DataContext="{Binding SettingsPage}">
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="38" Height="38" CornerRadius="19" Background="#1AFFFFFF">
+                                    <TextBlock Text="{Binding DisplayInitial}" FontFamily="{StaticResource DisplayFont}"
+                                               FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <TextBlock Text="Compte SIRIUS" FontFamily="{StaticResource DisplaySemiFont}"
+                                               FontSize="16" />
+                                    <TextBlock Text="{Binding SubscriptionStatusText}" Style="{StaticResource Caption}"
+                                               FontSize="9.5" Margin="0,3,0,0" />
+                                </StackPanel>
                             </StackPanel>
-                        </StackPanel>
 
-                        <ItemsControl x:Name="DrawerItems" Grid.Row="1" ItemsSource="{Binding Menu}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Style="{StaticResource DrawerItem}" Margin="0,2"
-                                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            CommandParameter="{Binding Key}">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="40" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Border Width="32" Height="32" CornerRadius="10" Background="#12FFFFFF" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource SymbolFont}"
-                                                           FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                            </Border>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Label}" FontSize="13" />
-                                                <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{StaticResource MutedBrush}" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                            <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    Click="AccountClose_Click" ToolTip="Fermer">
+                                <TextBlock Text="&#xE711;" FontFamily="{StaticResource SymbolFont}" FontSize="11" />
+                            </Button>
+                        </Grid>
 
-                        <StackPanel Grid.Row="2">
-                            <Border Height="1" Background="#14FFFFFF" Margin="4,14,4,14" />
-                            <TextBlock Text="SIRIUS 1.0.0 • Moteur embarqué" FontSize="10" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,2" />
-                            <TextBlock Text="Toutes vos données restent dans %APPDATA%\SIRIUS" FontSize="10"
-                                       Foreground="#FF4A4A56" Margin="4,0,0,0" TextWrapping="Wrap" />
+                        <Border Height="1" Background="#12FFFFFF" Margin="0,20,0,20" />
+
+                        <TextBlock Text="PSEUDO" Style="{StaticResource Eyebrow}" FontSize="8.5" />
+                        <TextBox Text="{Binding DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,8,0,18" />
+
+                        <TextBlock Text="ADRESSE E-MAIL" Style="{StaticResource Eyebrow}" FontSize="8.5" />
+                        <TextBlock Text="{Binding SubscriptionEmailText}" FontSize="12" Margin="0,8,0,18"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+
+                        <UniformGrid Columns="4" Margin="0,4,0,0">
+                            <StackPanel>
+                                <TextBlock Text="NIVEAU" Style="{StaticResource Eyebrow}" FontSize="8" />
+                                <TextBlock Text="{Binding TierNowText}" FontSize="12" Margin="0,5,0,0" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="EXPIRATION" Style="{StaticResource Eyebrow}" FontSize="8" />
+                                <TextBlock Text="{Binding ExpirationText}" FontSize="12" Margin="0,5,0,0" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="JEUX INSTALLÉS" Style="{StaticResource Eyebrow}" FontSize="8" />
+                                <TextBlock Text="{Binding DataContext.Library.InstalledText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                           FontSize="12" Margin="0,5,0,0" />
+                            </StackPanel>
+                            <StackPanel>
+                                <TextBlock Text="EN ATTENTE" Style="{StaticResource Eyebrow}" FontSize="8" />
+                                <TextBlock Text="{Binding DataContext.Downloads.ActiveCountText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                           FontSize="12" Margin="0,5,0,0" />
+                            </StackPanel>
+                        </UniformGrid>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,26,0,0">
+                            <Button Content="FERMER" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="16,9"
+                                    Click="AccountClose_Click" />
+                            <Button Content="ENREGISTRER" Style="{StaticResource PrimaryButton}" FontSize="10.5"
+                                    Height="34" MinWidth="130" Margin="10,0,0,0" Click="AccountSave_Click" />
                         </StackPanel>
-                    </Grid>
+                    </StackPanel>
                 </Border>
             </Grid>
 
-            <!-- ================= Détail de carte ================= -->
-            <Grid x:Name="DetailLayer" Grid.RowSpan="2" Visibility="Collapsed" Panel.ZIndex="30">
+            <Grid x:Name="DetailLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Panel.ZIndex="30">
                 <Border x:Name="DetailDim" Background="#E3000000" MouseLeftButtonDown="DetailDim_MouseLeftButtonDown" />
 
                 <Border x:Name="DetailPanel" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -388,9 +478,9 @@
                 </Border>
             </Grid>
 
-            <!-- ================= Notifications ================= -->
-            <StackPanel x:Name="ToastStack" Grid.RowSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+            <StackPanel x:Name="ToastStack" Grid.ColumnSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                         Margin="0,0,26,24" Panel.ZIndex="40" />
+
         </Grid>
     </Border>
 </Window>

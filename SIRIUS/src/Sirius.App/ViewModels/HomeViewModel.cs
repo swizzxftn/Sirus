@@ -52,17 +52,67 @@ public sealed class HomeViewModel : ObservableObject
             if (parameter is string key)
                 _shell?.Navigate(key);
         });
+
+        PlayRecentCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is LibraryRowViewModel row)
+                _shell?.OpenLibraryItem(row);
+        });
+
+        DetailCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is CatalogItemViewModel item)
+                _shell?.OpenDetail(item);
+            else if (Hero is { } vedette)
+                _shell?.OpenDetail(vedette);
+        });
+
+        PlayHeroCommand = new RelayCommand(_ =>
+        {
+            if (Hero is not { } vedette)
+                return;
+
+            var installé = _services.Library.GetAll().FirstOrDefault(e =>
+                !string.IsNullOrWhiteSpace(e.CatalogItemId) &&
+                string.Equals(e.CatalogItemId, vedette.Id, StringComparison.OrdinalIgnoreCase));
+
+            if (installé is not null)
+            {
+                var row = new LibraryRowViewModel
+                {
+                    Id = installé.Id,
+                    Name = installé.Name,
+                    SizeBytes = installé.SizeBytes,
+                    CompletedUtc = installé.CompletedUtc,
+                    Location = installé.Location,
+                    InfoHash = installé.InfoHash,
+                    ExecutablePath = ContentVault.FindLaunchExecutable(installé.Location),
+                    RequiredTier = vedette.RequiredTier,
+                    CoverPath = CoverLookup.Resolve(installé, _services.Catalog, _services.CatalogLinks),
+                    Category = vedette.Category
+                };
+
+                _shell?.OpenLibraryItem(row);
+                return;
+            }
+
+            _shell?.OpenDetail(vedette);
+        });
     }
 
     public void Attach(MainViewModel shell) => _shell = shell;
 
     public ObservableCollection<CatalogItemViewModel> Featured { get; } = new();
+    public ObservableCollection<LibraryRowViewModel> RecentlyPlayed { get; } = new();
     public ObservableCollection<CatalogItemViewModel> Catalog { get; } = new();
     public ObservableCollection<ActivityRow> Activity { get; } = new();
 
     public ICommand OpenItemCommand { get; }
     public ICommand ImportTorrentCommand { get; }
     public ICommand NavigateCommand { get; }
+    public ICommand PlayRecentCommand { get; }
+    public ICommand DetailCommand { get; }
+    public ICommand PlayHeroCommand { get; }
 
     public string WelcomeEyebrow => "VOTRE UNIVERS NUMÉRIQUE";
     public string WelcomeTitle => "Bienvenue dans SIRIUS";
@@ -78,17 +128,26 @@ public sealed class HomeViewModel : ObservableObject
         }
     }
 
-    /// <summary>Fiche mise en avant, s'il y en a une sur le serveur.</summary>
-    public string HeroActionId => HeroItem?.Id ?? string.Empty;
+    /// <summary>Fiche mise en avant : celle marquée « à la une » du serveur.</summary>
+    public CatalogItemViewModel? Hero => Featured.FirstOrDefault() ?? Catalog.FirstOrDefault();
 
-    public string HeroActionText => HeroItem is null
-        ? "Catalogue vide"
-        : $"Découvrir {HeroItem.Title}";
+    public bool HasHero => Hero is not null;
+    public bool HasCatalog => Catalog.Count > 0;
+    public bool HasRecent => RecentlyPlayed.Count > 0;
 
-    public bool HasCatalog => _services.Catalog.Count > 0;
+    public string HeroTitle => Hero?.Title ?? "Aucun jeu publié";
+    public string HeroDescription => Hero?.Description ?? "Le catalogue apparaîtra ici dès qu'une fiche sera publiée sur le serveur.";
+    public string HeroCategory => Hero?.Category ?? string.Empty;
+    public string HeroCover => Hero?.CoverPath ?? string.Empty;
+    public bool HeroHasCover => Hero?.HasCover == true;
+    public string HeroInitials => Hero?.Initials ?? "SR";
+    public string HeroSize => Hero?.SizeLabel ?? "—";
+    public string HeroTier => Hero?.TierLabel ?? "LIBRE";
+    public bool HeroInstalled => Hero is not null && _services.Library.GetAll().Any(e =>
+        !string.IsNullOrWhiteSpace(e.CatalogItemId) &&
+        string.Equals(e.CatalogItemId, Hero.Id, StringComparison.OrdinalIgnoreCase));
 
-    private Sirius.Core.Models.CatalogItem? HeroItem =>
-        _services.Catalog.GetFeatured().FirstOrDefault() ?? _services.Catalog.GetAll().FirstOrDefault();
+    public string HeroActionText => Hero is null ? "Aucun jeu" : HeroInstalled ? "JOUER" : "INSTALLER";
 
     public bool HasActivity => Activity.Count > 0;
     public bool HasFeatured => Featured.Count > 0;
@@ -98,6 +157,23 @@ public sealed class HomeViewModel : ObservableObject
         Featured.Clear();
         Catalog.Clear();
         Activity.Clear();
+        RecentlyPlayed.Clear();
+
+        foreach (var entry in _services.Library.GetAll().OrderByDescending(e => e.CompletedUtc).Take(6))
+        {
+            RecentlyPlayed.Add(new LibraryRowViewModel
+            {
+                Id = entry.Id,
+                Name = entry.Name,
+                SizeBytes = entry.SizeBytes,
+                CompletedUtc = entry.CompletedUtc,
+                Location = entry.Location,
+                InfoHash = entry.InfoHash,
+                ExecutablePath = ContentVault.FindLaunchExecutable(entry.Location),
+                CoverPath = CoverLookup.Resolve(entry, _services.Catalog, _services.CatalogLinks),
+                Category = _services.Catalog.Get(entry.CatalogItemId ?? string.Empty)?.Category ?? string.Empty
+            });
+        }
 
         foreach (var item in _services.Catalog.GetAll())
             Catalog.Add(BuildItem(item)!);
@@ -133,9 +209,20 @@ public sealed class HomeViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(WelcomeSubtitle));
-        OnPropertyChanged(nameof(HeroActionId));
+        OnPropertyChanged(nameof(Hero));
+        OnPropertyChanged(nameof(HasHero));
+        OnPropertyChanged(nameof(HeroTitle));
+        OnPropertyChanged(nameof(HeroDescription));
+        OnPropertyChanged(nameof(HeroCategory));
+        OnPropertyChanged(nameof(HeroCover));
+        OnPropertyChanged(nameof(HeroHasCover));
+        OnPropertyChanged(nameof(HeroInitials));
+        OnPropertyChanged(nameof(HeroSize));
+        OnPropertyChanged(nameof(HeroTier));
+        OnPropertyChanged(nameof(HeroInstalled));
         OnPropertyChanged(nameof(HeroActionText));
         OnPropertyChanged(nameof(HasCatalog));
+        OnPropertyChanged(nameof(HasRecent));
         OnPropertyChanged(nameof(HasActivity));
         OnPropertyChanged(nameof(HasFeatured));
     }
