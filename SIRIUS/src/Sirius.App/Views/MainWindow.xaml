@@ -6,22 +6,22 @@
         xmlns:views="clr-namespace:Sirius.App.Views"
         xmlns:vm="clr-namespace:Sirius.App.ViewModels"
         xmlns:conv="clr-namespace:Sirius.App.Converters"
-        Title="SIRIUS — Your downloads. Your universe."
-        Width="1180" Height="780" MinWidth="1000" MinHeight="660"
+        Title="SIRUS — Game Launcher"
+        Width="1280" Height="820" MinWidth="1060" MinHeight="680"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="CanResize"
-        Background="#FF050506"
+        Background="#FF050505"
         SnapsToDevicePixels="True"
         UseLayoutRounding="True"
         FontFamily="{StaticResource TextFont}"
-        FontSize="13.5"
+        FontSize="14"
         Foreground="{StaticResource TextPrimaryBrush}">
 
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="46"
                             ResizeBorderThickness="6"
-                            CornerRadius="14"
+                            CornerRadius="0"
                             GlassFrameThickness="0"
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
@@ -50,37 +50,28 @@
             <views:AboutView />
         </DataTemplate>
 
-        <Style x:Key="CaptionText" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
+        <!-- Entrée de navigation : .nav-item de la maquette -->
         <Style x:Key="NavItem" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Padding" Value="0" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Root" CornerRadius="9" Background="{TemplateBinding Background}"
-                                Padding="10,8" SnapsToDevicePixels="True">
-                            <Grid>
-                                <Border x:Name="Marque" Width="2" HorizontalAlignment="Left" CornerRadius="2"
-                                        Background="{StaticResource IceBrush}" Margin="-10,2,0,2"
-                                        Visibility="Collapsed" />
-                                <ContentPresenter VerticalAlignment="Center" />
-                            </Grid>
+                        <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="Transparent"
+                                BorderThickness="1" CornerRadius="12" Padding="14,12">
+                            <ContentPresenter VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="#08FFFFFF" />
+                                <Setter TargetName="Root" Property="Background" Value="#0BFFFFFF" />
+                                <Setter Property="Foreground" Value="#FFFFFFFF" />
                             </Trigger>
                             <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="#10FFFFFF" />
-                                <Setter TargetName="Marque" Property="Visibility" Value="Visible" />
-                                <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                                <Setter TargetName="Root" Property="Background" Value="{StaticResource GlowGradient}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="#29FFFFFF" />
+                                <Setter Property="Foreground" Value="#FFFFFFFF" />
                             </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -89,144 +80,176 @@
         </Style>
 
         <DataTemplate x:Key="NavTemplate">
-            <Button Style="{StaticResource NavItem}" Margin="0,1"
+            <Button Style="{StaticResource NavItem}" Margin="0,0,0,6"
                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                     CommandParameter="{Binding Key}">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="26" />
+                        <ColumnDefinition Width="18" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource SymbolFont}" FontSize="13"
-                               VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    <Viewbox Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,13,0">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="{Binding IconData}" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round" Fill="Transparent" />
+                        </Canvas>
+                    </Viewbox>
 
-                    <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="11.5" VerticalAlignment="Center"
-                               Margin="6,0,0,0"
+                    <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="11.5" FontWeight="SemiBold"
+                               VerticalAlignment="Center"
                                Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
 
-                    <Border Grid.Column="2" CornerRadius="9" Background="#26FFFFFF" Padding="6,1"
+                    <Border Grid.Column="2" Background="#FFFFFFFF" CornerRadius="999" Padding="7,2"
                             VerticalAlignment="Center"
                             Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{Binding Badge}" FontSize="8.5" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding Badge}" FontSize="9.5" FontWeight="Bold" Foreground="#FF000000" />
                     </Border>
                 </Grid>
             </Button>
         </DataTemplate>
-
     </Window.Resources>
 
-    <Border x:Name="RootBorder" Background="{StaticResource BackgroundBrush}"
-            BorderBrush="#1CFFFFFF" BorderThickness="1" CornerRadius="14" ClipToBounds="True">
+    <Border x:Name="RootBorder" Background="{StaticResource BackgroundBrush}" ClipToBounds="True">
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="232" />
+                <ColumnDefinition Width="250" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- ================= Barre latérale ================= -->
-            <Border Grid.Column="0" Background="#F708080C" BorderBrush="#14FFFFFF" BorderThickness="0,0,1,0">
-                <Grid Margin="16,16,14,16">
+            <!-- ===================== SIDEBAR (250 px, —bg2) ===================== -->
+            <Border Grid.Column="0" Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="#12FFFFFF" BorderThickness="0,0,1,0">
+                <Grid Margin="18,26,18,20">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Marque -->
-                    <StackPanel Orientation="Horizontal" Margin="6,4,0,0">
-                        <controls:SiriusLogo3D x:Name="TopLogo" Width="30" Height="30" IsCompact="True" />
-                        <StackPanel VerticalAlignment="Center" Margin="10,0,0,0">
-                            <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="13" />
-                            <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                <Ellipse Width="5" Height="5" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="EN LIGNE" FontSize="8" Foreground="{StaticResource MutedBrush}"
-                                           Margin="5,0,0,0" />
-                            </StackPanel>
+                    <!-- Marque + pastille ONLINE -->
+                    <StackPanel Margin="8,0,8,24">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="30" Height="30">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M12 2.2 14.4 9.6 21.8 12 14.4 14.4 12 21.8 9.6 14.4 2.2 12 9.6 9.6Z"
+                                          Fill="{StaticResource ChromeGradient}" />
+                                </Canvas>
+                            </Viewbox>
+                            <TextBlock Text="SIRUS" FontFamily="{StaticResource DisplayFont}" FontSize="19"
+                                       FontWeight="Bold" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <TextBlock.Foreground>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.4,1">
+                                        <GradientStop Color="#FFFFFFFF" Offset="0.2" />
+                                        <GradientStop Color="#FF8D8D8D" Offset="0.55" />
+                                        <GradientStop Color="#FFE9E9E9" Offset="0.9" />
+                                    </LinearGradientBrush>
+                                </TextBlock.Foreground>
+                            </TextBlock>
                         </StackPanel>
+
+                        <Border HorizontalAlignment="Left" Margin="0,14,0,0" Padding="12,5" CornerRadius="999"
+                                BorderBrush="#12FFFFFF" BorderThickness="1">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="6" Height="6" Fill="#FFFFFFFF" VerticalAlignment="Center" />
+                                <TextBlock Text="ONLINE" FontSize="9.5" FontWeight="Bold" Margin="7,0,0,0"
+                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
-                    <Border Grid.Row="1" Height="1" Background="#12FFFFFF" Margin="6,18,6,14" />
+                    <Border Grid.Row="0" Height="1" Background="#12FFFFFF" VerticalAlignment="Bottom" />
 
                     <!-- Navigation -->
-                    <ItemsControl Grid.Row="2" ItemsSource="{Binding Menu}" ItemTemplate="{StaticResource NavTemplate}"
-                                  Margin="0,0,0,0" />
+                    <ItemsControl Grid.Row="1" ItemsSource="{Binding Menu}" ItemTemplate="{StaticResource NavTemplate}"
+                                  Margin="0,22,0,0" />
 
                     <!-- Bas de barre -->
-                    <StackPanel Grid.Row="3">
-                        <Border Height="1" Background="#12FFFFFF" Margin="6,10,6,14" />
+                    <StackPanel Grid.Row="2" Margin="8,0,8,0">
+                        <Border Height="1" Background="#12FFFFFF" Margin="0,0,0,16" />
 
-                        <StackPanel Margin="6,0,6,10">
-                            <TextBlock Text="{Binding ClockTime}" FontFamily="{StaticResource DisplaySemiFont}"
-                                       FontSize="19" />
-                            <TextBlock Text="{Binding ClockDate}" FontSize="9" Foreground="{StaticResource MutedBrush}"
-                                       Margin="0,2,0,0" />
-                        </StackPanel>
+                        <TextBlock Text="{Binding ClockTime}" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding ClockDate}" FontSize="10" FontWeight="Medium" Margin="0,5,0,0"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
 
-                        <Button Style="{StaticResource NavItem}" Click="AccountChip_Click" Margin="0,0,0,8"
+                        <Button Style="{StaticResource NavItem}" Click="AccountChip_Click" Margin="0,13,0,0"
+                                Padding="8"
                                 shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                ToolTip="Ouvrir mon compte et mon abonnement">
+                                ToolTip="Ouvrir le compte">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="30" />
+                                    <ColumnDefinition Width="36" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <Border Width="26" Height="26" CornerRadius="13" Background="#1AFFFFFF"
-                                        VerticalAlignment="Center">
-                                    <TextBlock Text="&#xE77B;" FontFamily="{StaticResource SymbolFont}" FontSize="11"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Border Width="36" Height="36" CornerRadius="18">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                                            <GradientStop Color="#FF2A2A2A" Offset="0" />
+                                            <GradientStop Color="#FF101010" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Border.BorderBrush>
+                                        <SolidColorBrush Color="#29FFFFFF" />
+                                    </Border.BorderBrush>
+                                    <Border.BorderThickness>1</Border.BorderThickness>
+                                    <Viewbox Width="17" Height="17">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="M8.4 8a3.6 3.6 0 1 1 7.2 0 3.6 3.6 0 0 1-7.2 0Z M4.5 20.5c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4"
+                                                  Stroke="#FFA0A0A0" StrokeThickness="1.7" StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                        </Canvas>
+                                    </Viewbox>
                                 </Border>
 
-                                <StackPanel Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding UserName}" FontSize="11" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{Binding UserCaption}" FontSize="8.5"
-                                               Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding UserName}" FontSize="12.5" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding UserCaption}" FontSize="10.5"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                 </StackPanel>
                             </Grid>
                         </Button>
 
-                        <StackPanel Orientation="Horizontal" Margin="10,4,0,4">
-                            <Ellipse Width="5" Height="5" Fill="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="Systèmes opérationnels" FontSize="8.5" Foreground="{StaticResource MutedBrush}"
-                                       Margin="6,0,0,0" />
+                        <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                            <Ellipse Width="6" Height="6" Fill="#FFFFFFFF" VerticalAlignment="Center" />
+                            <TextBlock Text="Systèmes opérationnels" FontSize="10.5" Margin="8,0,0,0"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
                         </StackPanel>
 
-                        <TextBlock Text="SIRIUS 1.0.0" FontSize="8" Foreground="#FF3E3E48" Margin="10,2,0,0" />
+                        <TextBlock Text="SIRUS v1.0.0 · build 2612" FontSize="10" Margin="0,13,0,0"
+                                   Foreground="#FF5C5C5C" />
                     </StackPanel>
                 </Grid>
             </Border>
 
-            <!-- ================= Contenu ================= -->
-            <Grid Grid.Column="1">
+            <!-- ===================== CONTENU ===================== -->
+            <Grid Grid.Column="1" Background="{StaticResource BackgroundBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="46" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- Bandeau de fenêtre -->
-                <Grid Margin="16,0,10,0">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click"
-                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Réduire">
-                            <TextBlock Text="—" FontSize="12" FontFamily="Segoe UI" />
-                        </Button>
-                        <Button Style="{StaticResource ChromeButton}" Click="Maximize_Click"
-                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Agrandir">
-                            <TextBlock x:Name="MaxGlyph" Text="☐" FontSize="12" FontFamily="Segoe UI" />
-                        </Button>
-                        <Button Style="{StaticResource CloseChromeButton}" Click="Close_Click"
-                                shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Fermer">
-                            <TextBlock Text="✕" FontSize="12" FontFamily="Segoe UI" />
-                        </Button>
-                    </StackPanel>
-                </Grid>
+                <!-- Bandeau de fenêtre : boutons système seulement -->
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Margin="0,0,12,0">
+                    <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Réduire">
+                        <TextBlock Text="&#xE921;" FontFamily="{StaticResource SymbolFont}" FontSize="10" />
+                    </Button>
+                    <Button Style="{StaticResource ChromeButton}" Click="Maximize_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Agrandir">
+                        <TextBlock x:Name="MaxGlyph" Text="&#xE922;" FontFamily="{StaticResource SymbolFont}" FontSize="10" />
+                    </Button>
+                    <Button Style="{StaticResource CloseChromeButton}" Click="Close_Click"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Fermer">
+                        <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource SymbolFont}" FontSize="10" />
+                    </Button>
+                </StackPanel>
 
-                <!-- Pages -->
                 <ContentControl x:Name="PageHost" Grid.Row="1" Content="{Binding CurrentPage}" Focusable="False">
                     <ContentControl.RenderTransform>
                         <TranslateTransform x:Name="PageShift" X="0" Y="0" />
@@ -234,7 +257,6 @@
                 </ContentControl>
             </Grid>
 
-            <!-- ================= Accès : authentification obligatoire ================= -->
             <Grid x:Name="AuthGate" Grid.ColumnSpan="2" Panel.ZIndex="60" Background="#FF05060A"
                   Visibility="{Binding Auth.IsGateVisible, Converter={StaticResource BoolToVis}}">
                 <Rectangle IsHitTestVisible="False" Opacity="0.75">
@@ -382,78 +404,110 @@
                 </Grid>
             </Grid>
 
-                                    <!-- ================= Compte SIRIUS ================= -->
+                                                <!-- ===================== MODALE COMPTE (maquette .modal) ===================== -->
             <Grid x:Name="AccountLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Panel.ZIndex="50">
-                <Border x:Name="AccountDim" Background="#E6000000" MouseLeftButtonDown="AccountDim_MouseLeftButtonDown" />
+                <Border x:Name="AccountDim" Background="#B8000000" MouseLeftButtonDown="AccountDim_MouseLeftButtonDown" />
 
-                <Border x:Name="AccountPanel" Width="520" HorizontalAlignment="Center" VerticalAlignment="Center"
+                <Border x:Name="AccountPanel" Width="660" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Padding="30" Opacity="0"
-                        Background="{StaticResource CardGradient}" BorderBrush="#2AFFFFFF" BorderThickness="1"
-                        CornerRadius="22" RenderTransformOrigin="0.5,0.5">
+                        Background="{StaticResource SurfaceBrush}" BorderBrush="#29FFFFFF" BorderThickness="1"
+                        CornerRadius="20" RenderTransformOrigin="0.5,0.5">
                     <Border.RenderTransform>
-                        <ScaleTransform x:Name="AccountScale" ScaleX="0.96" ScaleY="0.96" />
+                        <ScaleTransform x:Name="AccountScale" ScaleX="0.965" ScaleY="0.965" />
                     </Border.RenderTransform>
                     <Border.Effect>
-                        <DropShadowEffect BlurRadius="46" ShadowDepth="0" Opacity="0.7" Color="#FF000000" />
+                        <DropShadowEffect BlurRadius="60" ShadowDepth="0" Opacity="0.7" Color="#FF000000" />
                     </Border.Effect>
 
                     <StackPanel DataContext="{Binding SettingsPage}">
-                        <Grid>
-                            <StackPanel Orientation="Horizontal">
-                                <Border Width="38" Height="38" CornerRadius="19" Background="#1AFFFFFF">
-                                    <TextBlock Text="{Binding DisplayInitial}" FontFamily="{StaticResource DisplayFont}"
-                                               FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Button Style="{StaticResource IconButton}" Width="31" Height="31"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-8,-8,0"
+                                Click="AccountClose_Click" ToolTip="Fermer">
+                            <Viewbox Width="14" Height="14">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M6 6 L18 18 M18 6 L6 18" Stroke="#FFFFFFFF" StrokeThickness="2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+
+                        <StackPanel Margin="0,-26,0,0">
+                            <TextBlock Text="Compte" FontFamily="{StaticResource DisplayFont}" FontSize="21"
+                                       FontWeight="SemiBold" />
+                            <TextBlock Text="Vos informations, votre niveau et l'état de l'abonnement."
+                                       FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                       Margin="0,6,0,0" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,22,0,20">
+                            <Border Width="58" Height="58" CornerRadius="29">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.6,1">
+                                        <GradientStop Color="#FF2A2A2A" Offset="0" />
+                                        <GradientStop Color="#FF101010" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Border.BorderBrush>
+                                    <SolidColorBrush Color="#29FFFFFF" />
+                                </Border.BorderBrush>
+                                <Border.BorderThickness>1</Border.BorderThickness>
+                                <TextBlock Text="{Binding DisplayInitial}" FontSize="22" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+
+                            <StackPanel VerticalAlignment="Center" Margin="16,0,0,0">
+                                <TextBlock Text="{Binding AccountTitle}" FontSize="19" FontWeight="SemiBold" />
+                                <Border HorizontalAlignment="Left" Margin="0,6,0,0" Padding="10,3" CornerRadius="999"
+                                        BorderBrush="#12FFFFFF" BorderThickness="1">
+                                    <TextBlock Text="{Binding SubscriptionStatusText}" FontSize="9.5" FontWeight="Bold"
+                                               Foreground="{StaticResource TextSecondaryBrush}" />
                                 </Border>
-                                <StackPanel VerticalAlignment="Center" Margin="12,0,0,0">
-                                    <TextBlock Text="Compte SIRIUS" FontFamily="{StaticResource DisplaySemiFont}"
-                                               FontSize="16" />
-                                    <TextBlock Text="{Binding SubscriptionStatusText}" Style="{StaticResource Caption}"
-                                               FontSize="9.5" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,0,18">
+                            <TextBlock Text="PSEUDO" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                     Margin="0,0,0,14" />
+
+                            <TextBlock Text="ADRESSE E-MAIL" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding SubscriptionEmailText}" IsReadOnly="True"
+                                     Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <UniformGrid Columns="2" Rows="2" Margin="0,0,0,4">
+                            <Border Style="{StaticResource Card}" Padding="13,11" Margin="0,0,5,5">
+                                <StackPanel>
+                                    <TextBlock Text="NIVEAU" Style="{StaticResource Eyebrow}" FontSize="9" />
+                                    <TextBlock Text="{Binding TierNowText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
                                 </StackPanel>
-                            </StackPanel>
-
-                            <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                    Click="AccountClose_Click" ToolTip="Fermer">
-                                <TextBlock Text="&#xE711;" FontFamily="{StaticResource SymbolFont}" FontSize="11" />
-                            </Button>
-                        </Grid>
-
-                        <Border Height="1" Background="#12FFFFFF" Margin="0,20,0,20" />
-
-                        <TextBlock Text="PSEUDO" Style="{StaticResource Eyebrow}" FontSize="8.5" />
-                        <TextBox Text="{Binding DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                 Margin="0,8,0,18" />
-
-                        <TextBlock Text="ADRESSE E-MAIL" Style="{StaticResource Eyebrow}" FontSize="8.5" />
-                        <TextBlock Text="{Binding SubscriptionEmailText}" FontSize="12" Margin="0,8,0,18"
-                                   Foreground="{StaticResource TextSecondaryBrush}" />
-
-                        <UniformGrid Columns="4" Margin="0,4,0,0">
-                            <StackPanel>
-                                <TextBlock Text="NIVEAU" Style="{StaticResource Eyebrow}" FontSize="8" />
-                                <TextBlock Text="{Binding TierNowText}" FontSize="12" Margin="0,5,0,0" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="EXPIRATION" Style="{StaticResource Eyebrow}" FontSize="8" />
-                                <TextBlock Text="{Binding ExpirationText}" FontSize="12" Margin="0,5,0,0" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="JEUX INSTALLÉS" Style="{StaticResource Eyebrow}" FontSize="8" />
-                                <TextBlock Text="{Binding DataContext.Library.InstalledText, RelativeSource={RelativeSource AncestorType=Window}}"
-                                           FontSize="12" Margin="0,5,0,0" />
-                            </StackPanel>
-                            <StackPanel>
-                                <TextBlock Text="EN ATTENTE" Style="{StaticResource Eyebrow}" FontSize="8" />
-                                <TextBlock Text="{Binding DataContext.Downloads.ActiveCountText, RelativeSource={RelativeSource AncestorType=Window}}"
-                                           FontSize="12" Margin="0,5,0,0" />
-                            </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="13,11" Margin="5,0,0,5">
+                                <StackPanel>
+                                    <TextBlock Text="EXPIRATION" Style="{StaticResource Eyebrow}" FontSize="9" />
+                                    <TextBlock Text="{Binding ExpirationText}" FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="13,11" Margin="0,5,5,0">
+                                <StackPanel>
+                                    <TextBlock Text="JEUX INSTALLÉS" Style="{StaticResource Eyebrow}" FontSize="9" />
+                                    <TextBlock Text="{Binding DataContext.Library.InstalledText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                               FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="13,11" Margin="5,5,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="EN ATTENTE" Style="{StaticResource Eyebrow}" FontSize="9" />
+                                    <TextBlock Text="{Binding DataContext.Downloads.ActiveCountText, RelativeSource={RelativeSource AncestorType=Window}}"
+                                               FontSize="13" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
                         </UniformGrid>
 
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,26,0,0">
-                            <Button Content="FERMER" Style="{StaticResource GhostButton}" FontSize="10.5" Padding="16,9"
-                                    Click="AccountClose_Click" />
-                            <Button Content="ENREGISTRER" Style="{StaticResource PrimaryButton}" FontSize="10.5"
-                                    Height="34" MinWidth="130" Margin="10,0,0,0" Click="AccountSave_Click" />
+                        <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                            <Button Content="FERMER" Style="{StaticResource GhostButton}" Click="AccountClose_Click" />
+                            <Button Content="ENREGISTRER" Style="{StaticResource PrimaryButton}" Margin="11,0,0,0"
+                                    Click="AccountSave_Click" />
                         </StackPanel>
                     </StackPanel>
                 </Border>

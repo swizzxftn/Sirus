@@ -8,178 +8,229 @@
         <conv:BooleanToVisibilityConverter x:Key="BoolToVis" />
         <conv:InverseBooleanToVisibilityConverter x:Key="InvBoolToVis" />
         <conv:DownloadStateBrushConverter x:Key="StateBrush" />
+
+        <!-- .dl-thumb : vignette graphite avec l'initiale du transfert -->
+        <DataTemplate x:Key="DownloadThumb">
+            <Border Width="62" Height="62" CornerRadius="11" Background="{StaticResource GraphiteBrush}"
+                    BorderBrush="#12FFFFFF" BorderThickness="1">
+                <TextBlock Text="{Binding Initial}" FontSize="18" FontWeight="SemiBold" Foreground="#FF808080"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+        </DataTemplate>
     </UserControl.Resources>
 
-    <Grid Margin="30,10,30,24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="46,38,46,60">
 
-        <!-- En-tête -->
-        <Grid Margin="0,0,0,18">
-            <StackPanel>
-                <TextBlock Text="Téléchargements" Style="{StaticResource H1}" FontSize="22" />
-                <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+            <!-- .page-head -->
+            <StackPanel Margin="0,0,0,30">
+                <TextBlock Text="Downloads" Style="{StaticResource H1}" />
+                <TextBlock Text="Gérez vos téléchargements en temps réel." Style="{StaticResource Caption}" Margin="0,6,0,0" />
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Border Style="{StaticResource FlatPill}" Padding="14,8" Margin="0,0,12,0">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="↓" Foreground="{StaticResource SuccessBrush}" FontSize="11" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding TotalSpeedText}" FontSize="11" Margin="5,0,12,0" />
-                        <TextBlock Text="↑" Foreground="#FF9FB4FF" FontSize="11" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding TotalUploadText}" FontSize="11" Margin="5,0,0,0" />
+            <!-- .stats-grid -->
+            <UniformGrid Columns="4" Margin="0,0,0,36">
+                <Border Style="{StaticResource StatCard}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ActiveCountText}" Style="{StaticResource ValueText}" />
+                        <TextBlock Text="TÉLÉCHARGEMENTS ACTIFS" Style="{StaticResource Eyebrow}" Margin="0,5,0,0" />
+                        <TextBlock Text="En cours + en pause" FontSize="10.5" Foreground="{StaticResource DimBrush}"
+                                   Margin="0,7,0,0" />
                     </StackPanel>
                 </Border>
-                <Button Content="Nettoyer les terminés" Style="{StaticResource GhostButton}" FontSize="11" Padding="14,8"
-                        Command="{Binding ClearCompletedCommand}" />
-            </StackPanel>
-        </Grid>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding CompletedCountText}" Style="{StaticResource ValueText}" />
+                        <TextBlock Text="TERMINÉS" Style="{StaticResource Eyebrow}" Margin="0,5,0,0" />
+                        <TextBlock Text="Historique complet" FontSize="10.5" Foreground="{StaticResource DimBrush}"
+                                   Margin="0,7,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TotalSpeedText}" Style="{StaticResource ValueText}" />
+                        <TextBlock Text="VITESSE TOTALE" Style="{StaticResource Eyebrow}" Margin="0,5,0,0" />
+                        <TextBlock Text="Réception en direct" FontSize="10.5" Foreground="{StaticResource DimBrush}"
+                                   Margin="0,7,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCard}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TotalUploadText}" Style="{StaticResource ValueText}" />
+                        <TextBlock Text="ENVOI" Style="{StaticResource Eyebrow}" Margin="0,5,0,0" />
+                        <TextBlock Text="Partage en direct" FontSize="10.5" Foreground="{StaticResource DimBrush}"
+                                   Margin="0,7,0,0" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
 
-        <!-- KPI -->
-        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,18">
-            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,12,0">
-                <StackPanel>
-                    <TextBlock Text="ACTIFS" Style="{StaticResource Eyebrow}" FontSize="8.5" />
-                    <TextBlock Text="{Binding ActiveCountText}" FontFamily="{StaticResource DisplaySemiFont}"
-                               FontSize="24" Margin="0,6,0,0" />
-                    <TextBlock Text="en cours de transfert" FontSize="9" Foreground="{StaticResource MutedBrush}"
-                               Margin="0,2,0,0" />
-                </StackPanel>
-            </Border>
+            <!-- ===== Téléchargements actifs ===== -->
+            <StackPanel Margin="0,0,0,38">
+                <Grid Margin="0,0,0,18">
+                    <TextBlock Text="Téléchargements actifs" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{Binding ActiveCountText}" FontSize="11" Foreground="#FF666666"
+                               HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                </Grid>
 
-            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,12,0">
-                <StackPanel>
-                    <TextBlock Text="VITESSE DESCENDANTE" Style="{StaticResource Eyebrow}" FontSize="8.5" />
-                    <TextBlock Text="{Binding TotalSpeedText}" FontFamily="{StaticResource DisplaySemiFont}"
-                               FontSize="24" Margin="0,6,0,0" />
-                    <TextBlock Text="réception totale" FontSize="9" Foreground="{StaticResource MutedBrush}"
-                               Margin="0,2,0,0" />
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,12,0">
-                <StackPanel>
-                    <TextBlock Text="ENVOI" Style="{StaticResource Eyebrow}" FontSize="8.5" />
-                    <TextBlock Text="{Binding TotalUploadText}" FontFamily="{StaticResource DisplaySemiFont}"
-                               FontSize="24" Margin="0,6,0,0" />
-                    <TextBlock Text="partage total" FontSize="9" Foreground="{StaticResource MutedBrush}"
-                               Margin="0,2,0,0" />
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource Card}" Padding="18,14">
-                <StackPanel>
-                    <TextBlock Text="TERMINÉS" Style="{StaticResource Eyebrow}" FontSize="8.5" />
-                    <TextBlock Text="{Binding CompletedCountText}" FontFamily="{StaticResource DisplaySemiFont}"
-                               FontSize="24" Margin="0,6,0,0" />
-                    <TextBlock Text="prêts à jouer" FontSize="9" Foreground="{StaticResource MutedBrush}"
-                               Margin="0,2,0,0" />
-                </StackPanel>
-            </Border>
-        </UniformGrid>
-
-        <!-- Liste -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl ItemsSource="{Binding ActiveItems}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource Card}" Padding="20,18" Margin="0,0,0,12">
+                            <Border Style="{StaticResource Card}" Padding="18,16" Margin="0,0,0,13">
                                 <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="62" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
 
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
+                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource DownloadThumb}"
+                                                    Focusable="False" />
 
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                                <Border Style="{StaticResource Pill}" Padding="8,2">
-                                                    <TextBlock Text="{Binding StateLabel}" FontSize="9" FontWeight="SemiBold"
-                                                               Foreground="{Binding State, Converter={StaticResource StateBrush}}" />
-                                                </Border>
-                                                <TextBlock Text="{Binding SourcesText}" FontSize="10" Foreground="{StaticResource MutedBrush}"
-                                                           VerticalAlignment="Center" Margin="10,0,0,0" />
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding TrackerSummary}" FontSize="9.5"
-                                                       Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0"
-                                                       TextTrimming="CharacterEllipsis" MaxWidth="520"
-                                                       HorizontalAlignment="Left" />
-                                        </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="18,0,18,0" VerticalAlignment="Center">
+                                        <Grid Margin="0,0,0,9">
+                                            <TextBlock Text="{Binding Name}" FontSize="14.5" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,0,70,0" />
+                                            <TextBlock Text="{Binding ProgressText}" FontSize="14" FontWeight="SemiBold"
+                                                       HorizontalAlignment="Right" />
+                                        </Grid>
 
-                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-                                            <TextBlock Text="{Binding ProgressText}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Right" />
-                                            <TextBlock Text="{Binding SpeedText}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"
-                                                       HorizontalAlignment="Right" Margin="0,3,0,0" />
-                                        </StackPanel>
-                                    </Grid>
+                                        <ProgressBar Style="{StaticResource SiriusProgress}"
+                                                     Value="{Binding Progress, Mode=OneWay}" Maximum="100" />
 
-                                    <ProgressBar Grid.Row="1" Style="{StaticResource SiriusProgress}" Value="{Binding Progress, Mode=OneWay}"
-                                                 Maximum="100" Margin="0,14,0,0" />
-
-                                    <Grid Grid.Row="2" Margin="0,14,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding SizeText}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
-                                            <TextBlock Text="•" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="10,0" />
-                                            <TextBlock Text="Reste : " FontSize="11" Foreground="{StaticResource MutedBrush}" />
-                                            <TextBlock Text="{Binding EtaText}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
-                                            <TextBlock Text="{Binding ErrorMessage}" FontSize="10" Foreground="{StaticResource DangerBrush}"
-                                                       Margin="14,0,0,0" TextTrimming="CharacterEllipsis"
+                                        <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
+                                            <TextBlock Text="{Binding SizeText}" FontSize="11.5"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                                            <Ellipse Width="3" Height="3" Fill="#FF3C3C3C" VerticalAlignment="Center"
+                                                     Margin="9,0" />
+                                            <TextBlock Text="{Binding SpeedText}" FontSize="11.5"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                                            <Ellipse Width="3" Height="3" Fill="#FF3C3C3C" VerticalAlignment="Center"
+                                                     Margin="9,0" />
+                                            <TextBlock Text="{Binding EtaText}" FontSize="11.5"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                                            <Border Margin="9,0,0,0" Padding="8,1" CornerRadius="999"
+                                                    BorderBrush="#29FFFFFF" BorderThickness="1"
+                                                    Visibility="{Binding IsPaused, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Text="EN PAUSE" FontSize="9.5" FontWeight="Bold" />
+                                            </Border>
+                                            <TextBlock Text="{Binding ErrorMessage}" FontSize="11"
+                                                       Foreground="{StaticResource DangerBrush}" Margin="12,0,0,0"
+                                                       TextTrimming="CharacterEllipsis"
                                                        Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" />
                                         </StackPanel>
+                                    </StackPanel>
 
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                            <Button Content="Pause" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
-                                                    Command="{Binding PauseCommand}"
-                                                    Visibility="{Binding CanPause, Converter={StaticResource BoolToVis}}" />
-                                            <Button Content="Reprendre" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
-                                                    Command="{Binding ResumeCommand}"
-                                                    Visibility="{Binding CanResume, Converter={StaticResource BoolToVis}}" />
-                                            <Button Content="Vérifier" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
-                                                    Margin="8,0,0,0" Command="{Binding VerifyCommand}" ToolTip="Relance le hachage des pièces présentes sur le disque" />
-                                            <Button Content="Annoncer" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
-                                                    Margin="8,0,0,0" Command="{Binding AnnounceCommand}" ToolTip="Force une annonce vers les trackers" />
-                                            <Button Content="Dossier" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
-                                                    Margin="8,0,0,0" Command="{Binding OpenFolderCommand}" />
-                                            <Button Content="Annuler" Style="{StaticResource GhostButton}" FontSize="10" Padding="12,6"
-                                                    Margin="8,0,0,0" Command="{Binding CancelCommand}" />
-                                        </StackPanel>
-                                    </Grid>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="PAUSE" Style="{StaticResource BtnSmall}"
+                                                Command="{Binding PauseCommand}"
+                                                Visibility="{Binding CanPause, Converter={StaticResource BoolToVis}}" />
+                                        <Button Content="REPRENDRE" Style="{StaticResource BtnSmall}"
+                                                Command="{Binding ResumeCommand}"
+                                                Visibility="{Binding CanResume, Converter={StaticResource BoolToVis}}" />
+                                        <Button Content="ANNULER" Style="{StaticResource BtnSmall}" Margin="8,0,0,0"
+                                                Command="{Binding CancelCommand}" />
+                                        <Button Style="{StaticResource IconButtonSmall}" Margin="8,0,0,0"
+                                                Command="{Binding OpenFolderCommand}" ToolTip="Ouvrir le dossier">
+                                            <Viewbox Width="14" Height="14">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Data="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v8A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z"
+                                                          Stroke="#FFFFFFFF" StrokeThickness="1.7" StrokeStartLineCap="Round"
+                                                          StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                                </Canvas>
+                                            </Viewbox>
+                                        </Button>
+                                    </StackPanel>
                                 </Grid>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- État vide -->
-                <Border Style="{StaticResource Card}" Padding="40" Margin="0,4,0,0"
-                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+                <!-- .empty-state -->
+                <Border BorderBrush="#29FFFFFF" BorderThickness="1" CornerRadius="16" Padding="42,24"
+                        Visibility="{Binding HasActive, Converter={StaticResource InvBoolToVis}}">
                     <StackPanel HorizontalAlignment="Center">
-                        <Image Source="{StaticResource DownloadsEmptyArt}" Width="260" Height="130"
-                               HorizontalAlignment="Center" Margin="0,4,0,0" />
-                        <TextBlock Text="Aucun téléchargement actif" FontSize="16" FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" Margin="0,12,0,0" />
-                        <TextBlock Text="Ouvrez un jeu du catalogue depuis l'accueil, puis lancez INSTALLER : le moteur embarqué s'occupe du reste."
-                                   Style="{StaticResource Caption}" MaxWidth="440" TextAlignment="Center"
-                                   HorizontalAlignment="Center" Margin="0,8,0,0" />
+                        <Border Width="46" Height="46" CornerRadius="14" Background="{StaticResource ElevatedBrush}"
+                                BorderBrush="#12FFFFFF" BorderThickness="1" HorizontalAlignment="Center">
+                            <Viewbox Width="20" Height="20">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="M12 3v11 M7 10l5 5 5-5 M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"
+                                          Stroke="#FF666666" StrokeThickness="1.7" StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Border>
+                        <TextBlock Text="Aucun téléchargement actif pour le moment." FontSize="13"
+                                   Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"
+                                   Margin="0,14,0,0" />
+                        <Button Content="PARCOURIR LA BIBLIOTHÈQUE" Style="{StaticResource BtnSmall}"
+                                HorizontalAlignment="Center" Margin="0,14,0,0"
+                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="library" />
                     </StackPanel>
                 </Border>
             </StackPanel>
-        </ScrollViewer>
-    </Grid>
+
+            <!-- ===== Historique ===== -->
+            <StackPanel>
+                <Grid Margin="0,0,0,18">
+                    <TextBlock Text="Historique" Style="{StaticResource SectionTitle}" />
+                    <Button Content="EFFACER L’HISTORIQUE" Style="{StaticResource BtnSmall}"
+                            HorizontalAlignment="Right" Command="{Binding ClearCompletedCommand}" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding CompletedItems}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,12">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="50" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Width="50" Height="50" CornerRadius="9" Background="{StaticResource GraphiteBrush}"
+                                            BorderBrush="#12FFFFFF" BorderThickness="1">
+                                        <TextBlock Text="{Binding Initial}" FontSize="15" FontWeight="SemiBold"
+                                                   Foreground="#FF808080" HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding StateLabel}" FontSize="11"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+
+                                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontSize="12"
+                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center" Margin="16,0" />
+
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Viewbox Width="12" Height="12" VerticalAlignment="Center">
+                                            <Canvas Width="24" Height="24">
+                                                <Path Data="M5 12.5 9.5 17 19 7.5" Stroke="#FFFFFFFF" StrokeThickness="2.2"
+                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      StrokeLineJoin="Round" />
+                                            </Canvas>
+                                        </Viewbox>
+                                        <TextBlock Text="TERMINÉ" FontSize="10" FontWeight="Bold" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border BorderBrush="#29FFFFFF" BorderThickness="1" CornerRadius="16" Padding="42,24"
+                        Visibility="{Binding HasCompleted, Converter={StaticResource InvBoolToVis}}">
+                    <TextBlock Text="Aucun téléchargement terminé pour le moment." FontSize="13"
+                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

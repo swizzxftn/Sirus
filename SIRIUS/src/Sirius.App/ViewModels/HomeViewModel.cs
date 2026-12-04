@@ -100,11 +100,16 @@ public sealed class HomeViewModel : ObservableObject
         });
     }
 
-    public void Attach(MainViewModel shell) => _shell = shell;
+    public void Attach(MainViewModel shell)
+    {
+        _shell = shell;
+        Refresh();
+    }
 
     public ObservableCollection<CatalogItemViewModel> Featured { get; } = new();
     public ObservableCollection<LibraryRowViewModel> RecentlyPlayed { get; } = new();
-    public ObservableCollection<CatalogItemViewModel> Catalog { get; } = new();
+    /// <summary>Cartes du catalogue, identiques à celles de la bibliothèque.</summary>
+    public ObservableCollection<GameCardViewModel> Cards { get; } = new();
     public ObservableCollection<ActivityRow> Activity { get; } = new();
 
     public ICommand OpenItemCommand { get; }
@@ -129,10 +134,30 @@ public sealed class HomeViewModel : ObservableObject
     }
 
     /// <summary>Fiche mise en avant : celle marquée « à la une » du serveur.</summary>
-    public CatalogItemViewModel? Hero => Featured.FirstOrDefault() ?? Catalog.FirstOrDefault();
+    public CatalogItemViewModel? Hero => Featured.FirstOrDefault() ?? Cards.FirstOrDefault()?.Item;
 
     public bool HasHero => Hero is not null;
-    public bool HasCatalog => Catalog.Count > 0;
+
+    /// <summary>La bannière disparaît pendant une recherche, comme dans la maquette.</summary>
+    public bool ShowFeatured => HasHero && !IsSearching;
+
+    public bool IsSearching => !string.IsNullOrWhiteSpace(_search);
+
+    public string Search
+    {
+        get => _search;
+        set
+        {
+            if (!SetProperty(ref _search, value))
+                return;
+
+            Refresh();
+        }
+    }
+
+    public string ResultCount => Cards.Count.ToString();
+
+    public bool HasCatalog => Cards.Count > 0;
     public bool HasRecent => RecentlyPlayed.Count > 0;
 
     public string HeroTitle => Hero?.Title ?? "Aucun jeu publié";
@@ -143,19 +168,37 @@ public sealed class HomeViewModel : ObservableObject
     public string HeroInitials => Hero?.Initials ?? "SR";
     public string HeroSize => Hero?.SizeLabel ?? "—";
     public string HeroTier => Hero?.TierLabel ?? "LIBRE";
+    private string _search = string.Empty;
+
     public bool HeroInstalled => Hero is not null && _services.Library.GetAll().Any(e =>
         !string.IsNullOrWhiteSpace(e.CatalogItemId) &&
         string.Equals(e.CatalogItemId, Hero.Id, StringComparison.OrdinalIgnoreCase));
 
     public string HeroActionText => Hero is null ? "Aucun jeu" : HeroInstalled ? "JOUER" : "INSTALLER";
 
+    /// <summary>Pastille en haut à droite de la bannière (maquette : « Disponible… »).</summary>
+    public string HeroAvailability => Hero is null
+        ? "Catalogue vide"
+        : HeroInstalled
+            ? "Disponible · Prêt à jouer"
+            : Hero is not null && _services.Coordinator.Records.Any(r =>
+                !r.Completed && string.Equals(r.CatalogItemId, Hero.Id, StringComparison.OrdinalIgnoreCase))
+                ? "Téléchargement en cours"
+                : "Disponible à l'installation";
+
+    public ICommand AccountCommand => _shell!.AccountCommand;
+
     public bool HasActivity => Activity.Count > 0;
     public bool HasFeatured => Featured.Count > 0;
 
     public void Refresh()
     {
+        // Les cartes passent par la bibliothèque : sans coquille, rien à afficher.
+        if (_shell is null)
+            return;
+
         Featured.Clear();
-        Catalog.Clear();
+        Cards.Clear();
         Activity.Clear();
         RecentlyPlayed.Clear();
 
@@ -175,8 +218,16 @@ public sealed class HomeViewModel : ObservableObject
             });
         }
 
+        var query = _search.Trim();
         foreach (var item in _services.Catalog.GetAll())
-            Catalog.Add(BuildItem(item)!);
+        {
+            if (query.Length > 0 &&
+                !item.Title.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                !item.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            Cards.Add(_shell.Library.CardFor(item));
+        }
 
         foreach (var item in _services.Catalog.GetFeatured())
             Featured.Add(BuildItem(item)!);
@@ -221,7 +272,11 @@ public sealed class HomeViewModel : ObservableObject
         OnPropertyChanged(nameof(HeroTier));
         OnPropertyChanged(nameof(HeroInstalled));
         OnPropertyChanged(nameof(HeroActionText));
+        OnPropertyChanged(nameof(HeroAvailability));
         OnPropertyChanged(nameof(HasCatalog));
+        OnPropertyChanged(nameof(ShowFeatured));
+        OnPropertyChanged(nameof(IsSearching));
+        OnPropertyChanged(nameof(ResultCount));
         OnPropertyChanged(nameof(HasRecent));
         OnPropertyChanged(nameof(HasActivity));
         OnPropertyChanged(nameof(HasFeatured));
@@ -232,6 +287,11 @@ public sealed class HomeViewModel : ObservableObject
         var item = _services.Catalog.Get(id);
         return item is null ? null : new CatalogItemViewModel(item, _services.CatalogLinks.Get(id));
     }
+
+    /// <summary>Commandes d'action des cartes : celles de la bibliothèque.</summary>
+    public ICommand CardActionCommand => _shell!.Library.CardActionCommand;
+
+    public ICommand OpenCardCommand => _shell!.Library.OpenCardCommand;
 
     private CatalogItemViewModel? BuildItem(CatalogItem item)
         => new(item, _services.CatalogLinks.Get(item.Id));

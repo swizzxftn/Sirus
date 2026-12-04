@@ -30,6 +30,7 @@ public partial class MainWindow : Window
 
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         _viewModel.PageChanged += _ => AnimatePageChange();
+        _viewModel.AccountRequested += OpenAccount;
         _viewModel.Detail.PropertyChanged += Detail_PropertyChanged;
         _viewModel.Auth.PasswordResetRequested += (_, _) => AuthPassword.Clear();
         _viewModel.Auth.PropertyChanged += (_, args) =>
@@ -370,13 +371,13 @@ public partial class MainWindow : Window
         {
             RootBorder.Margin = new Thickness(7);
             RootBorder.CornerRadius = new CornerRadius(0);
-            MaxGlyph.Text = "❐";
+            MaxGlyph.Text = "\uE923";
         }
         else
         {
             RootBorder.Margin = new Thickness(0);
-            RootBorder.CornerRadius = new CornerRadius(14);
-            MaxGlyph.Text = "☐";
+            RootBorder.CornerRadius = new CornerRadius(0);
+            MaxGlyph.Text = "\uE922";
         }
     }
 

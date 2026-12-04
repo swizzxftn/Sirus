@@ -97,6 +97,11 @@ public sealed class DownloadRowViewModel : ObservableObject
     public string ProgressText => Progress < 10 ? $"{Progress:0.00} %" : $"{Progress:0.0} %";
 
     public bool IsCompleted => State == DownloadState.Completed;
+
+    /// <summary>Initiale affichée dans la vignette carrée de la maquette.</summary>
+    public string Initial => string.IsNullOrWhiteSpace(Name)
+        ? "?"
+        : Name.Trim()[..1].ToUpperInvariant();
     public bool IsPaused => State == DownloadState.Paused;
     public bool CanPause => State is DownloadState.Downloading or DownloadState.Connecting or DownloadState.Queued;
     public bool CanResume => State is DownloadState.Paused or DownloadState.Error;
@@ -188,6 +193,16 @@ public sealed class DownloadsViewModel : ObservableObject
 
     public ObservableCollection<DownloadRowViewModel> Items { get; } = new();
 
+    /// <summary>Transferts en cours ou en pause (section « Actifs »).</summary>
+    public ObservableCollection<DownloadRowViewModel> ActiveItems { get; } = new();
+
+    /// <summary>Transferts terminés (section « Historique »).</summary>
+    public ObservableCollection<DownloadRowViewModel> CompletedItems { get; } = new();
+
+    public bool HasActive => ActiveItems.Count > 0;
+
+    public bool HasCompleted => CompletedItems.Count > 0;
+
     public ICommand ImportTorrentCommand { get; }
     public ICommand ClearCompletedCommand { get; }
 
@@ -197,15 +212,30 @@ public sealed class DownloadsViewModel : ObservableObject
     public string TotalUploadText { get => _totalUploadText; private set => SetProperty(ref _totalUploadText, value); }
     public string CountText => $"{Items.Count} téléchargement(s) suivi(s) par le moteur";
 
-    public string ActiveCountText => Items.Count(r => !r.IsCompleted).ToString();
+    public string ActiveCountText => ActiveItems.Count.ToString();
 
-    public string CompletedCountText => Items.Count(r => r.IsCompleted).ToString();
+    public string CompletedCountText => CompletedItems.Count.ToString();
 
     private void NotifyTotals()
     {
+        ActiveItems.Clear();
+        CompletedItems.Clear();
+
+        foreach (var row in Items)
+        {
+            if (row.IsCompleted)
+                CompletedItems.Add(row);
+            else
+                ActiveItems.Add(row);
+        }
+
         OnPropertyChanged(nameof(ActiveCountText));
         OnPropertyChanged(nameof(CompletedCountText));
+        OnPropertyChanged(nameof(HasActive));
+        OnPropertyChanged(nameof(HasCompleted));
     }
+
+    public bool HasAny => Items.Count > 0;
 
     public void SyncFromRecords()
     {
