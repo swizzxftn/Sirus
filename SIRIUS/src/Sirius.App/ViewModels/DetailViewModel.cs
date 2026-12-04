@@ -181,7 +181,22 @@ public sealed class DetailViewModel : ObservableObject
 
     public string PrimaryActionText => IsLibraryMode ? "JOUER" : InstallLabel;
 
-    public bool PrimaryActionEnabled => IsLibraryMode ? _libraryRow?.CanLaunch == true : HasSource;
+    /// <summary>
+    /// Le bouton principal n'est actif que si le contenu a une source **et** si
+    /// l'abonnement couvre son niveau : sinon il reste grisé et ne réagit pas.
+    /// </summary>
+    public bool PrimaryActionEnabled => IsLibraryMode
+        ? _libraryRow?.CanLaunch == true && _services.Subscription.CanLaunch(_libraryRow?.RequiredTier ?? 0)
+        : HasSource && _services.Subscription.CanLaunch(Item?.RequiredTier ?? 0);
+
+    public string? PrimaryActionTooltip => IsMissingTier
+        ? $"Abonnement niveau {Item?.RequiredTier} requis : rendez-vous dans Paramètres → Abonnement"
+        : null;
+
+    /// <summary>Vrai quand seul l'abonnement bloque (la source, elle, existe).</summary>
+    public bool IsMissingTier => !IsLibraryMode
+        ? Item is not null && HasSource && !_services.Subscription.CanLaunch(Item.RequiredTier)
+        : _libraryRow is not null && !_services.Subscription.CanLaunch(_libraryRow.RequiredTier);
 
     public string Title => Item?.Title ?? string.Empty;
     public string Description => Item?.Description ?? string.Empty;
@@ -204,9 +219,11 @@ public sealed class DetailViewModel : ObservableObject
 
     public bool HasSource => Item is { HasSource: true };
 
+    /// <summary>Court, pour tenir sur une ligne : le détail est juste en dessous.</summary>
     public string SourceStatus => IsLibraryMode
         ? "Installé sur ce disque"
-        : HasSource ? "Source BitTorrent associée" : "Aucune source associée";
+        : Item is { HasDirectSource: true } ? "Lien direct (HTTPS)"
+        : HasSource ? "BitTorrent" : "Aucune source";
 
     public string SourceDetail => IsLibraryMode
         ? _libraryRow?.Location ?? "—"
@@ -214,26 +231,18 @@ public sealed class DetailViewModel : ObservableObject
         ? string.IsNullOrWhiteSpace(association.TorrentFilePath)
             ? (association.MagnetUri ?? "—")
             : Path.GetFileName(association.TorrentFilePath)
-        : "Aucun fichier .torrent ou lien magnet associé";
+        : "Aucun fichier .torrent associé";
 
     public string Destination => IsLibraryMode
         ? _libraryRow?.Location ?? "—"
         : Path.Combine(_services.Settings.Current.DownloadDirectory, Sanitize(Item?.Title ?? "SIRIUS"));
 
     /// <summary>Formulation du niveau manquant, réutilisée par l'interface.</summary>
-    public string TierRequirementText => Item?.RequiredTier switch
-    {
-        1 => "le niveau 1 (petits jeux)",
-        2 => "le niveau 2 (petits et moyens jeux)",
-        3 => "le niveau 3 (tous les jeux)",
-        _ => "un abonnement actif"
-    };
+    public string TierRequirementText => TierNames.Requirement(Item?.RequiredTier ?? 0);
 
     public string TierText => Item?.RequiredTier switch
     {
-        1 => "Niveau 1 — petits jeux",
-        2 => "Niveau 2 — petits et moyens jeux",
-        3 => "Niveau 3 — tous les jeux",
+        > 0 and <= 3 => TierNames.Label(Item.RequiredTier),
         _ => IsLibraryMode ? "Contenu hors catalogue" : "Accès libre"
     };
 
@@ -248,10 +257,10 @@ public sealed class DetailViewModel : ObservableObject
     public string SourceHint => IsLibraryMode
         ? "Ce contenu est installé. Utilisez JOUER : le programme ne démarre jamais depuis l'Explorateur."
         : Item is { HasDirectSource: true }
-        ? "Fichier servi directement par votre serveur (HTTPS) : le bouton lance un téléchargement classique, sans BitTorrent."
+        ? "Le fichier est hébergé sur le serveur du catalogue et téléchargé en HTTPS. Rien n'est livré avec l'application : seule la copie téléchargée arrive sur ce disque."
         : HasSource
-            ? "Source BitTorrent fournie par le catalogue : le bouton lance ce téléchargement réel."
-            : "Aucune source pour cette fiche. Ajoutez-la dans SIRIUS Admin ou dans votre catalogue en ligne (Supabase).";
+            ? "Le .torrent vient du catalogue en ligne (Supabase), pas de ce disque. Le bouton lance le téléchargement, puis le contenu est installé dans DESTINATION."
+            : "Aucune source pour cette fiche. Ajoutez-la dans SIRIUS Admin : c'est le catalogue en ligne qui alimente l'application.";
 
 
     public ICommand BackCommand { get; }
@@ -333,6 +342,8 @@ public sealed class DetailViewModel : ObservableObject
         OnPropertyChanged(nameof(HeaderEyebrow));
         OnPropertyChanged(nameof(PrimaryActionText));
         OnPropertyChanged(nameof(PrimaryActionEnabled));
+        OnPropertyChanged(nameof(PrimaryActionTooltip));
+        OnPropertyChanged(nameof(IsMissingTier));
         OnPropertyChanged(nameof(SourceStatus));
         OnPropertyChanged(nameof(SourceDetail));
         OnPropertyChanged(nameof(SourceHint));

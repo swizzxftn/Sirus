@@ -111,6 +111,17 @@
 
     <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource H2}" />
 
+    <!-- Valeurs de fiche (taille, source, fichier, destination) : lisibles,
+         jamais énormes. Le 26 px est réservé aux chiffres des cartes de stats. -->
+    <Style x:Key="DetailValue" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource DisplaySemiFont}" />
+        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+
     <Style x:Key="ValueText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
         <Setter Property="FontSize" Value="26" />
@@ -349,7 +360,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Root" Background="{TemplateBinding Background}" BorderBrush="#12FFFFFF"
-                            BorderThickness="1" CornerRadius="999" Padding="{TemplateBinding Padding}">
+                            BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                     </Border>
                     <ControlTemplate.Triggers>

@@ -51,13 +51,7 @@ public sealed class LibraryRowViewModel
 
     public bool CanLaunch => ExecutablePath is not null;
 
-    public string TierBadge => RequiredTier switch
-    {
-        1 => "NIVEAU 1",
-        2 => "NIVEAU 2",
-        3 => "NIVEAU 3",
-        _ => "LIBRE"
-    };
+    public string TierBadge => TierNames.Badge(RequiredTier);
 
     public string LaunchHint => CanLaunch
         ? System.IO.Path.GetFileName(ExecutablePath!)
@@ -68,9 +62,9 @@ public sealed class LibraryRowViewModel
 }
 
 /// <summary>
-/// Une carte de la bibliothèque : la fiche du catalogue et, si le contenu est
-/// installé sur ce disque, l'entrée correspondante. La bibliothèque montre donc
-/// tous les jeux publiés, avec leur état réel (installé, en cours, absent).
+/// Une carte de la bibliothèque : uniquement des contenus réellement installés
+/// sur ce disque. Le catalogue complet reste sur l'accueil ; ici, on lance et on
+/// désinstalle.
 /// </summary>
 public sealed class GameCardViewModel
 {
@@ -87,6 +81,19 @@ public sealed class GameCardViewModel
     public bool IsInstalled => Installed is not null;
     public bool IsDownloading { get; init; }
     public double Progress { get; init; }
+
+    /// <summary>Niveau d'abonnement demandé par la fiche (0 = contenu libre).</summary>
+    public int RequiredTier { get; init; }
+
+    /// <summary>
+    /// Faux quand l'abonnement en cours ne couvre pas le niveau de la fiche :
+    /// le bouton Installer / Jouer est alors désactivé, il ne réagit plus au clic.
+    /// </summary>
+    public bool IsUnlocked { get; init; } = true;
+
+    public string? ActionTooltip => IsUnlocked
+        ? null
+        : $"Abonnement niveau {RequiredTier} requis pour installer ou jouer à ce jeu";
 
     public string SizeText => Installed?.SizeText is { Length: > 0 } taille && taille != "0 o"
         ? taille
@@ -112,8 +119,7 @@ public sealed class LibraryViewModel : ObservableObject
     private MainViewModel? _shell;
     private readonly List<GameCardViewModel> _all = new();
     private string _search = string.Empty;
-    private string _filter = "all";
-    private string _sort = "name";
+    private string _sort = "recent";
 
     public LibraryViewModel(AppServices services)
     {
@@ -168,6 +174,8 @@ public sealed class LibraryViewModel : ObservableObject
 
         RefreshCommand = new RelayCommand(Refresh);
 
+        GoToCatalogCommand = new RelayCommand(_ => _shell?.Navigate("home"));
+
         RefreshFromServerCommand = new AsyncRelayCommand(async () =>
         {
             var (ok, _, message) = await _services.RefreshCatalogAsync();
@@ -177,15 +185,6 @@ public sealed class LibraryViewModel : ObservableObject
             else
                 _services.Notifications.Warning("Catalogue en ligne", message);
         });
-        SetFilterCommand = new RelayCommand(parameter =>
-        {
-            if (parameter is not string filtre)
-                return;
-
-            _filter = filtre;
-            Apply();
-        });
-
         Refresh();
     }
 
@@ -205,7 +204,9 @@ public sealed class LibraryViewModel : ObservableObject
     public ICommand CardActionCommand { get; }
 
     public ICommand OpenCardCommand { get; }
-    public ICommand SetFilterCommand { get; }
+
+    /// <summary>Depuis une bibliothèque vide : retour au catalogue de l'accueil.</summary>
+    public ICommand GoToCatalogCommand { get; }
 
     public string Search
     {
@@ -216,25 +217,6 @@ public sealed class LibraryViewModel : ObservableObject
                 Apply();
         }
     }
-
-    /// <summary>Filtre courant : <c>all</c>, <c>installed</c> ou <c>missing</c>.</summary>
-    public string Filter
-    {
-        get => _filter;
-        private set
-        {
-            if (SetProperty(ref _filter, value))
-            {
-                OnPropertyChanged(nameof(IsAll));
-                OnPropertyChanged(nameof(IsInstalledFilter));
-                OnPropertyChanged(nameof(IsMissingFilter));
-            }
-        }
-    }
-
-    public bool IsAll => _filter == "all";
-    public bool IsInstalledFilter => _filter == "installed";
-    public bool IsMissingFilter => _filter == "missing";
 
     public string Sort
     {
@@ -249,53 +231,52 @@ public sealed class LibraryViewModel : ObservableObject
     public bool HasItems => Cards.Count > 0;
     public bool IsEmpty => Cards.Count == 0;
 
-    public string CountText => $"{Cards.Count} jeu(x) affiché(s) — lancement et désinstallation depuis cet écran";
+    public string CountText => Cards.Count == 0
+        ? "Aucun jeu installé pour l'instant"
+        : $"{Cards.Count} jeu(x) installé(s) — lancement et désinstallation depuis cet écran";
 
-    public int TotalCount => _all.Count;
-    public int InstalledCount => _all.Count(c => c.IsInstalled);
-    public int MissingCount => _all.Count(c => c.IsMissing);
-
-    public string TotalText => TotalCount.ToString();
+    public int InstalledCount => _all.Count;
     public string InstalledText => InstalledCount.ToString();
-    public string MissingText => MissingCount.ToString();
+
+    /// <summary>Espace réellement occupé par les contenus installés.</summary>
+    public long DiskBytes => _all.Sum(c => c.Installed?.SizeBytes ?? 0L);
+    public string DiskText => ByteFormatter.Format(DiskBytes);
 
     public void Refresh()
     {
-        var installed = _services.Library.GetAll();
         var cards = new List<GameCardViewModel>();
-        var utilisés = new HashSet<Guid>();
 
-        // 1. Chaque fiche du catalogue, avec l'installation correspondante.
-        foreach (var item in _services.Catalog.GetAll())
+        // Uniquement ce qui est réellement installé sur ce disque. La fiche du
+        // catalogue sert à retrouver le visuel, le niveau et la catégorie.
+        foreach (var entry in _services.Library.GetAll())
         {
-            var entry = installed.FirstOrDefault(e =>
-                !string.IsNullOrWhiteSpace(e.CatalogItemId) &&
-                string.Equals(e.CatalogItemId, item.Id, StringComparison.OrdinalIgnoreCase));
+            var fiche = string.IsNullOrWhiteSpace(entry.CatalogItemId)
+                ? null
+                : _services.Catalog.Get(entry.CatalogItemId!);
 
-            if (entry is not null)
-                utilisés.Add(entry.Id);
+            var item = fiche is null
+                ? null
+                : new CatalogItemViewModel(fiche, _services.CatalogLinks.Get(fiche.Id));
 
-            var fiche = new CatalogItemViewModel(item, _services.CatalogLinks.Get(item.Id));
-            cards.Add(BuildCard(fiche, entry));
-        }
+            var row = ToRow(entry, item);
+            var niveau = row.RequiredTier;
 
-        // 2. Les contenus installés qui n'ont plus de fiche en ligne
-        //    (fiche supprimée ou ajout manuel) restent lançables.
-        foreach (var entry in installed.Where(e => !utilisés.Contains(e.Id)))
             cards.Add(new GameCardViewModel
             {
-                Installed = ToRow(entry, null)
+                Item = item,
+                Installed = row,
+                RequiredTier = niveau,
+                IsUnlocked = _services.Subscription.CanLaunch(niveau)
             });
+        }
 
         _all.Clear();
         _all.AddRange(cards);
 
-        OnPropertyChanged(nameof(TotalCount));
         OnPropertyChanged(nameof(InstalledCount));
-        OnPropertyChanged(nameof(MissingCount));
-        OnPropertyChanged(nameof(TotalText));
         OnPropertyChanged(nameof(InstalledText));
-        OnPropertyChanged(nameof(MissingText));
+        OnPropertyChanged(nameof(DiskBytes));
+        OnPropertyChanged(nameof(DiskText));
 
         Apply();
     }
@@ -330,12 +311,18 @@ public sealed class LibraryViewModel : ObservableObject
             ? 0
             : Math.Clamp(record.DownloadedBytes * 100.0 / record.TotalBytes, 0, 100);
 
+        // row.RequiredTier tient déjà compte de la fiche ET du palier mémorisé
+        // à l'installation : c'est la valeur la plus fiable pour un jeu installé.
+        var niveau = row?.RequiredTier ?? item?.RequiredTier ?? 0;
+
         return new GameCardViewModel
         {
             Item = item,
             Installed = row,
             IsDownloading = record is not null,
-            Progress = progress
+            Progress = progress,
+            RequiredTier = niveau,
+            IsUnlocked = _services.Subscription.CanLaunch(niveau)
         };
     }
 
@@ -356,10 +343,21 @@ public sealed class LibraryViewModel : ObservableObject
             Location = entry.Location,
             InfoHash = entry.InfoHash,
             ExecutablePath = ContentVault.FindLaunchExecutable(entry.Location),
-            RequiredTier = vm?.RequiredTier ?? 0,
+            RequiredTier = ResolveTier(entry, vm),
             CoverPath = ResolveCover(entry, vm),
             Category = vm?.Category ?? string.Empty
         };
+    }
+
+    /// <summary>
+    /// Palier d'un contenu installé : celui de la fiche si elle est encore en
+    /// ligne, sinon celui mémorisé à l'installation. Un contenu installé sans
+    /// information demande au minimum Basic, jamais l'accès libre.
+    /// </summary>
+    private static int ResolveTier(LibraryEntry entry, CatalogItemViewModel? item)
+    {
+        var palier = Math.Max(item?.RequiredTier ?? 0, entry.RequiredTier);
+        return palier <= 0 ? 1 : palier;
     }
 
     private void Apply()
@@ -367,13 +365,6 @@ public sealed class LibraryViewModel : ObservableObject
         var recherche = _search.Trim();
 
         IEnumerable<GameCardViewModel> vue = _all;
-
-        vue = _filter switch
-        {
-            "installed" => vue.Where(c => c.IsInstalled || c.IsDownloading),
-            "missing" => vue.Where(c => c.IsMissing),
-            _ => vue
-        };
 
         if (recherche.Length > 0)
         {
@@ -384,9 +375,9 @@ public sealed class LibraryViewModel : ObservableObject
 
         vue = _sort switch
         {
+            "name" => vue.OrderBy(c => c.Title, StringComparer.OrdinalIgnoreCase),
             "size" => vue.OrderByDescending(c => c.Installed?.SizeBytes ?? 0),
-            "status" => vue.OrderBy(c => c.StateText),
-            _ => vue.OrderBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
+            _ => vue.OrderByDescending(c => c.Installed?.CompletedUtc ?? DateTime.MinValue)
         };
 
         Cards.Clear();

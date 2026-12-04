@@ -31,7 +31,7 @@ La release contient **deux exécutables** :
 2. **collez la clé `service_role`** du projet (Supabase → *Project Settings →
    API*), puis **Charger le catalogue en ligne** : la liste de l'atelier devient
    celle du client ;
-3. **Nouvelle fiche** ou modification : titre, catégorie, description, niveau
+3. **Nouvelle fiche** ou modification : titre, catégorie, description, palier (Basic / Plus / Max)
    requis, « à la une », visuel, `.torrent`, fichier direct facultatif ;
 4. **Publier sur Supabase** : **tous les fichiers choisis sur le poste sont
    envoyés sur le serveur** — visuels `jpg`/`png`/`webp`, `.torrent`, fichiers

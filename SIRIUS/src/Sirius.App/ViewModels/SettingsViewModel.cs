@@ -331,10 +331,8 @@ public sealed class SettingsViewModel : ObservableObject
 
     public string TierNowText => _services.Subscription.ActiveTier switch
     {
-        1 => "Niveau 1 — petits jeux",
-        2 => "Niveau 2 — petits et moyens jeux",
-        3 => "Niveau 3 — tous les jeux",
-        _ => "Aucun niveau actif"
+        > 0 and <= 3 => TierNames.Label(_services.Subscription.ActiveTier),
+        _ => "Aucun abonnement actif"
     };
 
     public void RefreshAccount()

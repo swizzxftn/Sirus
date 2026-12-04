@@ -65,7 +65,8 @@
                         </Button>
                     </Grid>
 
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource H1}" FontSize="32" Margin="0,10,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource H1}" FontSize="26" Margin="0,8,0,0"
+                               TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="70" />
                     <TextBlock Text="{Binding Description}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
                                TextWrapping="Wrap" LineHeight="20" Margin="0,12,0,0" />
 
@@ -73,9 +74,9 @@
 
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="0.42*" />
                             <ColumnDefinition Width="20" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="0.58*" />
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -85,29 +86,30 @@
 
                         <StackPanel Margin="0,0,0,14">
                             <TextBlock Text="TAILLE" Style="{StaticResource Eyebrow}" />
-                            <TextBlock Text="{Binding SizeText}" Style="{StaticResource ValueText}" Margin="0,5,0,0" />
+                            <TextBlock Text="{Binding SizeText}" Style="{StaticResource DetailValue}" Margin="0,4,0,0" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Margin="0,0,0,14">
                             <TextBlock Text="SOURCE" Style="{StaticResource Eyebrow}" />
-                            <TextBlock Text="{Binding SourceStatus}" Style="{StaticResource ValueText}" Margin="0,5,0,0" />
+                            <TextBlock Text="{Binding SourceStatus}" Style="{StaticResource DetailValue}"
+                                       Margin="0,4,0,0" TextWrapping="Wrap" />
                         </StackPanel>
 
                         <StackPanel Grid.Row="1" Margin="0,0,0,14">
-                            <TextBlock Text="FICHIER ASSOCIÉ" Style="{StaticResource Eyebrow}" />
-                            <TextBlock Text="{Binding SourceDetail}" Style="{StaticResource ValueText}" FontSize="11.5"
-                                       TextTrimming="CharacterEllipsis" Margin="0,5,0,0" />
+                            <TextBlock Text="FICHIER DU CATALOGUE" Style="{StaticResource Eyebrow}" />
+                            <TextBlock Text="{Binding SourceDetail}" Style="{StaticResource DetailValue}" FontSize="12.5"
+                                       TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
                         </StackPanel>
 
                         <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,14">
                             <TextBlock Text="LICENCE" Style="{StaticResource Eyebrow}" />
-                            <TextBlock Text="{Binding LicenseText}" Style="{StaticResource ValueText}" FontSize="11.5" Margin="0,5,0,0" />
+                            <TextBlock Text="{Binding LicenseText}" Style="{StaticResource DetailValue}" FontSize="12.5" Margin="0,4,0,0" />
                         </StackPanel>
 
                         <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
-                            <TextBlock Text="DESTINATION" Style="{StaticResource Eyebrow}" />
-                            <TextBlock Text="{Binding Destination}" Style="{StaticResource ValueText}" FontSize="11.5"
-                                       TextWrapping="Wrap" Margin="0,5,0,0" />
+                            <TextBlock Text="INSTALLÉ DANS (CE PC)" Style="{StaticResource Eyebrow}" />
+                            <TextBlock Text="{Binding Destination}" Style="{StaticResource DetailValue}" FontSize="12.5"
+                                       TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
 
@@ -129,9 +131,9 @@
                     <Border Background="#0CFFFFFF" CornerRadius="12" Padding="14" Margin="0,12,0,0"
                             BorderBrush="#16FFFFFF" BorderThickness="1">
                         <StackPanel>
-                            <TextBlock Text="Source BitTorrent" FontSize="11" FontWeight="SemiBold" />
+                            <TextBlock Text="D'où vient le fichier" FontSize="11" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding SourceHint}"
-                                       Style="{StaticResource Caption}" FontSize="10.5" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                       Style="{StaticResource Caption}" FontSize="10.5" Margin="0,4,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -141,7 +143,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Button Content="{Binding PrimaryActionText}" Style="{StaticResource PrimaryButton}" MinWidth="150"
                             Command="{Binding PrimaryCommand}" IsEnabled="{Binding PrimaryActionEnabled}"
-                            ToolTip="Lance le téléchargement, ou démarre le contenu installé" />
+                            ToolTip="{Binding PrimaryActionTooltip, TargetNullValue='Lance le téléchargement, ou démarre le contenu installé'}" />
                     <Button Content="RETOUR" Style="{StaticResource GhostButton}" Margin="10,0,0,0" Command="{Binding BackCommand}" />
                 </StackPanel>
 

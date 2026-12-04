@@ -23,7 +23,7 @@ create table if not exists public.catalogue (
   size_bytes      bigint,
   file_size_bytes bigint,
   featured        boolean default false,  -- bannière « À la une »
-  niveau          int default 1,          -- 1 petits jeux, 2 moyens, 3 tous
+  niveau          int default 1,          -- 1 Basic, 2 Plus, 3 Max
   position        int default 0,          -- ordre d'affichage
   created_at      timestamptz default now()
 );

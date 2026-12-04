@@ -68,7 +68,7 @@ Un téléchargement interrompu (fermeture, coupure) est **repris automatiquement
 Le catalogue complet, en cartes identiques à celles de la bibliothèque. Un clic ouvre la fiche, d'où part l'**installation**. Sans abonnement couvrant le niveau du jeu, l'installation est refusée avec un message explicite.
 
 ### Bibliothèque — lancer et désinstaller
-Les contenus réellement installés, présentés en cartes comme sur l'accueil (visuel de la fiche, nom, taille, niveau).
+Les contenus réellement installés, et **eux seuls** — le catalogue complet reste sur l'accueil. Cartes identiques à celles de l'accueil (visuel, nom, taille, palier).
 
 Un clic sur une carte ouvre **la même fiche que l'accueil**, mais adaptée à un contenu déjà installé :
 - **JOUER** à la place d'INSTALLER (SIRIUS lève le verrou du fichier, démarre le programme, puis le remet en place) ;
@@ -98,18 +98,18 @@ les abonnements et les liens de paiement, et il est relançable sans risque.
 Côté tableau de bord : **Authentication → Providers → Email** activé ; pour tester sans e-mail,
 désactivez **Confirm email** (sinon chaque inscription demande un clic dans la boîte mail).
 
-L'application est verrouillée : **les programmes téléchargés ne se lancent que depuis SIRIUS**, et seulement avec un abonnement en cours de validité. Trois niveaux existent, et **chaque fiche porte son niveau** (réglé sur le serveur, colonne `niveau` du catalogue).
+L'application est verrouillée : **les programmes téléchargés ne se lancent que depuis SIRIUS**, et seulement avec un abonnement en cours de validité. Trois paliers existent, et **chaque fiche porte son palier** (réglé sur le serveur, colonne `niveau` du catalogue : 1, 2 ou 3).
 
-| Niveau | Contenu couvert |
-|---|---|
-| 1 | petits jeux |
-| 2 | petits **et** moyens jeux |
-| 3 | tous les jeux |
+| Palier | `niveau` | Contenu couvert |
+|---|---|---|
+| **Basic** | 1 | petits jeux |
+| **Plus** | 2 | petits **et** moyens jeux |
+| **Max** | 3 | tous les jeux |
 
 - **Compte** : création de compte et connexion par e-mail / mot de passe (Supabase Auth). Le mot de passe n'est jamais stocké par l'application ; le jeton de session est rafraîchi automatiquement.
 - **Paiement SumUp** : les boutons « S'abonner » ouvrent la page de paiement SumUp du niveau choisi. Après encaissement, l'abonnement s'active côté serveur ; « Vérifier l'abonnement » le constate immédiatement.
 - **Connexion obligatoire** : au démarrage, une page d'authentification plein écran couvre l'application. Le catalogue reste invisible tant que vous n'êtes pas connecté.
-- **Contrôle d'accès** : l'**installation** (accueil) et le **lancement** (bibliothèque) vérifient le niveau du contenu contre celui de l'abonnement. Un niveau insuffisant affiche un message explicite et ne fait rien.
+- **Contrôle d'accès** : l'**installation** (accueil) et le **lancement** (bibliothèque) vérifient le palier du contenu contre celui de l'abonnement. Sans le palier requis, les boutons `Installer` et `Jouer` sont **grisés** (accueil, bibliothèque et fiche) et ne réagissent pas au clic. Les jeux **déjà installés** gardent le palier mémorisé à l'installation : ils restent verrouillés même si leur fiche disparaît du catalogue.
 - **Verrouillage du fichier** : un refus d'**exécution**, d'**écriture** et de **suppression** est posé sur chaque `.exe` téléchargé. L'Explorateur ne peut donc ni le lancer, ni le modifier, ni le déplacer ; SIRIUS lève ces droits le temps du lancement, puis les remet.
 
 ### Mettre le paiement en service (SumUp)

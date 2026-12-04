@@ -21,6 +21,12 @@ public sealed class SupabaseSession
     public required string Email { get; init; }
     public string? UserId { get; init; }
 
+    /// <summary>
+    /// Avertissement affiché dès la saisie : la clé publique ne peut pas écrire
+    /// le catalogue, inutile d'attendre l'erreur 403 pour le comprendre.
+    /// </summary>
+    public string? KeyWarning { get; init; }
+
     public bool IsExpired => DateTime.UtcNow >= ExpiresUtc.AddMinutes(-1);
 
     public string BaseUrl => ProjectUrl.Trim().TrimEnd('/');
@@ -56,6 +62,7 @@ public static class SupabaseSessionFactory
             throw new InvalidOperationException("Collez la clé API du projet (Project Settings → API → service_role).");
 
         var raw = key.Trim();
+        var role = RoleOf(raw);
 
         return new SupabaseSession
         {
@@ -64,7 +71,18 @@ public static class SupabaseSessionFactory
             AccessToken = raw,
             RefreshToken = string.Empty,
             ExpiresUtc = DateTime.MaxValue,
-            Email = RoleOf(raw) ?? "clé inconnue"
+            Email = role ?? "clé inconnue",
+            KeyWarning = role switch
+            {
+                "anon" or "authenticated" =>
+                    $"Cette clé est la clé publique « {role} » : elle lit le catalogue mais ne peut pas " +
+                    "l'écrire ni déposer de fichier (d'où l'erreur « row-level security policy »). " +
+                    "Collez la clé « service_role » du projet (Project Settings → API → service_role).",
+                null =>
+                    "Cette clé n'expose pas de rôle lisible : vérifiez qu'il s'agit bien de la clé " +
+                    "« service_role » du projet (Project Settings → API).",
+                _ => null
+            }
         };
     }
 

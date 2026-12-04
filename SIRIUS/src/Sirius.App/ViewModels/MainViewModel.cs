@@ -117,6 +117,17 @@ public sealed class MainViewModel : ObservableObject
             Library.Refresh();
         };
 
+        // Connexion, déconnexion, vérification d'abonnement : les niveaux
+        // autorisés changent, donc les boutons Installer / Jouer aussi.
+        _services.Subscription.Changed += (_, _) =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                OnPropertyChanged(nameof(UserCaption));
+                OnPropertyChanged(nameof(UserName));
+                Home.Refresh();
+                Library.Refresh();
+            }));
+
         _services.Coordinator.SnapshotsUpdated += (_, snapshots) =>
         {
             DownloadSpeedText = ByteFormatter.FormatSpeed(snapshots.Sum(s => s.DownloadRate));
@@ -199,9 +210,20 @@ public sealed class MainViewModel : ObservableObject
         ? _services.Subscription.Email ?? "Mon compte"
         : "Invité";
 
-    public string UserCaption => _services.Subscription.IsSignedIn
-        ? $"Niveau {_services.Subscription.ActiveTier} — connecté"
-        : "Mode démonstration";
+    public string UserCaption
+    {
+        get
+        {
+            if (!_services.Subscription.IsSignedIn)
+                return "Mode démonstration";
+
+            var palier = _services.Subscription.ActiveTier;
+
+            return palier > 0
+                ? $"Abonnement {TierNames.Short(palier)} — connecté"
+                : "Connecté — aucun abonnement actif";
+        }
+    }
 
     public AppServices Services => _services;
 

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Sirius.Core.Common;
 using System.IO;
 using System.Runtime.CompilerServices;
 
@@ -119,7 +120,7 @@ public sealed class AdminItem : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Niveau d'abonnement requis : 1 petits jeux, 2 avec les moyens, 3 tous.</summary>
+    /// <summary>Abonnement requis : 1 Basic, 2 Plus, 3 Max.</summary>
     public int Niveau
     {
         get => _niveau;
@@ -127,7 +128,11 @@ public sealed class AdminItem : INotifyPropertyChanged
         {
             var clamped = Math.Clamp(value, 1, 3);
             if (Set(ref _niveau, clamped))
+            {
                 OnPropertyChanged(nameof(Summary));
+                OnPropertyChanged(nameof(LevelText));
+                OnPropertyChanged(nameof(LevelBadge));
+            }
         }
     }
 
@@ -136,6 +141,11 @@ public sealed class AdminItem : INotifyPropertyChanged
         get => _featured;
         set => Set(ref _featured, value);
     }
+
+    /// <summary>Abonnement requis, écrit en clair pour la liste et le formulaire.</summary>
+    public string LevelText => TierNames.Label(Niveau);
+
+    public string LevelBadge => TierNames.Badge(Niveau);
 
     public string Summary
     {
@@ -152,7 +162,7 @@ public sealed class AdminItem : INotifyPropertyChanged
                 : "aucun visuel";
 
             var etat = IsPublished ? "publiée" : "brouillon";
-            return $"{etat} · niveau {Niveau} · {torrent} · {cover}";
+            return $"{etat} · {TierNames.Short(Niveau)} · {torrent} · {cover}";
         }
     }
 

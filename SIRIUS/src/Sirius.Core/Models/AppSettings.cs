@@ -224,6 +224,13 @@ public sealed class LibraryEntry
     public string? CatalogItemId { get; set; }
 
     /// <summary>
+    /// Palier exigé, mémorisé au moment de l'installation (1 Basic, 2 Plus,
+    /// 3 Max, 0 inconnu). Un jeu déjà installé reste donc verrouillé même si
+    /// sa fiche disparaît du catalogue en ligne.
+    /// </summary>
+    public int RequiredTier { get; set; }
+
+    /// <summary>
     /// Visuel de la fiche, mémorisé à l'installation : la bibliothèque garde
     /// l'image du jeu même si la fiche change ou disparaît du serveur.
     /// </summary>

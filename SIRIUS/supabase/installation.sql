@@ -25,7 +25,7 @@ create table if not exists public.catalogue (
   size_bytes      bigint,
   file_size_bytes bigint,
   featured        boolean default false, -- bannière « À la une »
-  niveau          int default 1,         -- 1 petits jeux, 2 moyens, 3 tous
+  niveau          int default 1,         -- 1 Basic, 2 Plus, 3 Max
   position        int default 0,         -- ordre d'affichage
   created_at      timestamptz default now()
 );
@@ -81,7 +81,7 @@ create table if not exists public.abonnements (
   user_id uuid primary key references auth.users (id) on delete cascade,
   email   text,
   statut  text not null default 'inactif',  -- 'actif' ou 'inactif'
-  niveau  int  not null default 1,          -- 1 petits, 2 + moyens, 3 tous
+  niveau  int  not null default 1,          -- 1 Basic, 2 Plus, 3 Max
   fin     timestamptz,                      -- date de fin d'accès
   maj     timestamptz not null default now()
 );
@@ -240,7 +240,7 @@ create or replace function public.sirius_publier_fiche(
   p_titre        text,
   p_categorie    text    default 'Jeu vidéo',
   p_description  text    default '',
-  p_niveau       int     default 1,
+  p_niveau       int     default 1,   -- 1 Basic, 2 Plus, 3 Max
   p_position     int     default 1,
   p_a_la_une     boolean default false,
   p_dossier      text    default null,
@@ -375,9 +375,9 @@ select tablename, policyname, roles, cmd
 --     pour tester sans attendre un e-mail.
 --  3) Liens SumUp, si vous vendez des accès :
 --     insert into public.liens_paiement (niveau, url, libelle) values
---       (1, 'https://pay.sumup.com/b2c/XXXXXXXX', 'Niveau 1 — petits jeux'),
---       (2, 'https://pay.sumup.com/b2c/YYYYYYYY', 'Niveau 2 — petits et moyens jeux'),
---       (3, 'https://pay.sumup.com/b2c/ZZZZZZZZ', 'Niveau 3 — tous les jeux')
+--       (1, 'https://pay.sumup.com/b2c/XXXXXXXX', 'Basic — petits jeux'),
+--       (2, 'https://pay.sumup.com/b2c/YYYYYYYY', 'Plus — petits et moyens jeux'),
+--       (3, 'https://pay.sumup.com/b2c/ZZZZZZZZ', 'Max — tous les jeux')
 --     on conflict (niveau) do update
 --       set url = excluded.url, libelle = excluded.libelle;
 --  4) Project Settings → API : copier la clé « service_role » et la coller

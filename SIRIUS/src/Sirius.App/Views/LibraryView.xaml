@@ -9,35 +9,6 @@
         <conv:InverseBooleanToVisibilityConverter x:Key="InvBoolToVis" />
         <conv:AssetUriConverter x:Key="Asset" />
 
-        <Style x:Key="FilterChip" TargetType="Button" BasedOn="{StaticResource ChipButton}" />
-
-        <Style x:Key="ChipAll" TargetType="Button" BasedOn="{StaticResource FilterChip}">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsAll}" Value="True">
-                    <Setter Property="Background" Value="#FFFFFFFF" />
-                    <Setter Property="Foreground" Value="#FF000000" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="ChipInstalled" TargetType="Button" BasedOn="{StaticResource FilterChip}">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsInstalledFilter}" Value="True">
-                    <Setter Property="Background" Value="#FFFFFFFF" />
-                    <Setter Property="Foreground" Value="#FF000000" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="ChipMissing" TargetType="Button" BasedOn="{StaticResource FilterChip}">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsMissingFilter}" Value="True">
-                    <Setter Property="Background" Value="#FFFFFFFF" />
-                    <Setter Property="Foreground" Value="#FF000000" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
         <!-- .game-card -->
         <DataTemplate x:Key="GameCard">
             <Border Style="{StaticResource Card}" Width="205" Margin="0,0,20,20" Padding="0">
@@ -84,6 +55,8 @@
 
                         <Button Content="{Binding ActionText}" Style="{StaticResource BtnSmall}" Height="32"
                                 Margin="0,12,0,0" HorizontalAlignment="Stretch"
+                                IsEnabled="{Binding IsUnlocked}"
+                                ToolTip="{Binding ActionTooltip}"
                                 Command="{Binding DataContext.CardActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding}" />
                     </StackPanel>
@@ -98,27 +71,21 @@
             <!-- .page-head -->
             <StackPanel Margin="0,0,0,30">
                 <TextBlock Text="My Library" Style="{StaticResource H1}" />
-                <TextBlock Text="Tous vos jeux, au même endroit." Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                <TextBlock Text="Uniquement les jeux installés sur ce PC." Style="{StaticResource Caption}" Margin="0,6,0,0" />
             </StackPanel>
 
-            <!-- .stats-grid.three -->
-            <UniformGrid Columns="3" Margin="0,0,0,26">
-                <Border Style="{StaticResource StatCard}" Margin="0,0,11,0">
-                    <StackPanel>
-                        <TextBlock Text="{Binding TotalText}" Style="{StaticResource ValueText}" />
-                        <TextBlock Text="JEUX AU TOTAL" Style="{StaticResource Eyebrow}" Margin="0,5,0,0" />
-                    </StackPanel>
-                </Border>
+            <!-- .stats-grid — la bibliothèque ne compte que ce qui est installé -->
+            <UniformGrid Columns="2" Margin="0,0,0,26">
                 <Border Style="{StaticResource StatCard}" Margin="0,0,11,0">
                     <StackPanel>
                         <TextBlock Text="{Binding InstalledText}" Style="{StaticResource ValueText}" />
-                        <TextBlock Text="INSTALLÉS" Style="{StaticResource Eyebrow}" Margin="0,5,0,0" />
+                        <TextBlock Text="JEUX INSTALLÉS" Style="{StaticResource Eyebrow}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource StatCard}">
                     <StackPanel>
-                        <TextBlock Text="{Binding MissingText}" Style="{StaticResource ValueText}" />
-                        <TextBlock Text="NON INSTALLÉS" Style="{StaticResource Eyebrow}" Margin="0,5,0,0" />
+                        <TextBlock Text="{Binding DiskText}" Style="{StaticResource ValueText}" />
+                        <TextBlock Text="ESPACE OCCUPÉ" Style="{StaticResource Eyebrow}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
             </UniformGrid>
@@ -127,7 +94,6 @@
             <Grid Margin="0,0,0,26">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
@@ -152,16 +118,7 @@
                     </Grid>
                 </Border>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
-                    <Button Content="ALL GAMES" Style="{StaticResource ChipAll}" Margin="0,0,8,0"
-                            Command="{Binding SetFilterCommand}" CommandParameter="all" />
-                    <Button Content="INSTALLED" Style="{StaticResource ChipInstalled}" Margin="0,0,8,0"
-                            Command="{Binding SetFilterCommand}" CommandParameter="installed" />
-                    <Button Content="NOT INSTALLED" Style="{StaticResource ChipMissing}"
-                            Command="{Binding SetFilterCommand}" CommandParameter="missing" />
-                </StackPanel>
-
-                <Button Grid.Column="2" Style="{StaticResource IconButtonSmall}" Margin="14,0,0,0"
+                <Button Grid.Column="1" Style="{StaticResource IconButtonSmall}" Margin="14,0,0,0"
                         VerticalAlignment="Center" Command="{Binding RefreshFromServerCommand}"
                         ToolTip="Relire le catalogue du serveur (jeux ajoutés ou supprimés dans SIRIUSAdmin)">
                     <Viewbox Width="14" Height="14">
@@ -173,11 +130,11 @@
                     </Viewbox>
                 </Button>
 
-                <ComboBox Grid.Column="3" Width="200" Margin="10,0,0,0" VerticalAlignment="Center"
+                <ComboBox Grid.Column="2" Width="200" Margin="10,0,0,0" VerticalAlignment="Center"
                           SelectedValue="{Binding Sort, Mode=TwoWay}" SelectedValuePath="Tag">
+                    <ComboBoxItem Content="Plus récents" Tag="recent" />
                     <ComboBoxItem Content="Nom A–Z" Tag="name" />
                     <ComboBoxItem Content="Taille" Tag="size" />
-                    <ComboBoxItem Content="État" Tag="status" />
                 </ComboBox>
             </Grid>
 
@@ -204,11 +161,14 @@
                             </Canvas>
                         </Viewbox>
                     </Border>
-                    <TextBlock Text="Aucun jeu trouvé avec ces critères." FontSize="13"
-                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center"
-                               Margin="0,14,0,0" />
-                    <Button Content="RÉINITIALISER LES FILTRES" Style="{StaticResource BtnSmall}"
-                            HorizontalAlignment="Center" Margin="0,14,0,0" Click="Reset_Click" />
+                    <TextBlock Text="La bibliothèque ne montre que les jeux installés sur ce PC."
+                               FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                               HorizontalAlignment="Center" Margin="0,14,0,0" />
+                    <TextBlock Text="Installez-en depuis l'accueil : ils apparaîtront ici, prêts à être lancés."
+                               FontSize="11.5" Foreground="#FF666666" HorizontalAlignment="Center"
+                               Margin="0,5,0,0" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="360" />
+                    <Button Content="VOIR LE CATALOGUE" Style="{StaticResource BtnSmall}"
+                            HorizontalAlignment="Center" Margin="0,16,0,0" Click="Browse_Click" />
                 </StackPanel>
             </Border>
         </StackPanel>
