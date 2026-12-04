@@ -341,7 +341,8 @@ public static class SupabasePublisher
 
             Ligne(response.IsSuccessStatusCode
                     ? $"bucket « {Bucket} » présent"
-                    : $"bucket « {Bucket} » absent — exécutez supabase/installation.sql",
+                    : $"bucket « {Bucket} » absent — il sera créé à la publication ; " +
+                      "sinon supabase/installation.sql, ou Supabase → Storage → New bucket « sirius » (public)",
                 response.IsSuccessStatusCode);
         }
         catch (Exception ex)
@@ -424,10 +425,27 @@ public static class SupabasePublisher
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
 
+        // Le bucket manque : on le crée s'il y a le droit de le faire (clé
+        // service_role). Sinon on explique quoi faire à la main.
+        var corps = JsonSerializer.Serialize(new { id = Bucket, name = Bucket, @public = true });
+
+        using var creation = new HttpRequestMessage(HttpMethod.Post, $"{session.BaseUrl}/storage/v1/bucket")
+        {
+            Content = new StringContent(corps, Encoding.UTF8, "application/json")
+        };
+
+        using var reponseCreation = await http.SendAsync(creation, cancellationToken).ConfigureAwait(false);
+
+        if (reponseCreation.IsSuccessStatusCode || (int)reponseCreation.StatusCode is 409)
+            return;
+
+        var detail = await reponseCreation.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+
         throw new InvalidOperationException(
-            $"Le bucket « {Bucket} » est introuvable ({(int)response.StatusCode}). " +
-            "Exécutez supabase/installation.sql dans Supabase (SQL Editor). " +
-            $"Détail : {Shorten(body)}");
+            $"Le bucket « {Bucket} » est introuvable ({(int)response.StatusCode}) et sa création est refusée " +
+            $"({(int)reponseCreation.StatusCode}). Deux solutions : collez la clé service_role du projet, " +
+            "ou créez le bucket à la main dans Supabase → Storage → New bucket (nom « sirius », public). " +
+            $"Détail : {Shorten(detail.Length > 0 ? detail : body)}");
     }
 
     // ------------------------------------------------------------------

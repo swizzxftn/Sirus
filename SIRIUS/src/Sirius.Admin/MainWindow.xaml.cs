@@ -191,6 +191,11 @@ public partial class MainWindow : Window
         try
         {
             AppendLog("=== Contrôle de la connexion ===");
+            AppendLog($"Clé : {_session!.Email}");
+
+            if (_session!.KeyWarning is { } avertissement)
+                AppendLog("ATTENTION : " + avertissement);
+
             var rapport = new List<string>();
             var progress = new Progress<string>(ligne =>
             {
@@ -456,6 +461,9 @@ public partial class MainWindow : Window
             LogBox.Clear();
             AppendLog("=== Publication sur Supabase ===");
             AppendLog($"Clé : {session.Email}");
+
+            if (session.KeyWarning is { } avertissement)
+                AppendLog("ATTENTION : " + avertissement);
 
             await SupabasePublisher.EnsureBucketAsync(session);
             AppendLog("Bucket « sirius » accessible.");

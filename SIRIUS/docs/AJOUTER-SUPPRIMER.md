@@ -39,14 +39,23 @@ Si une ligne est en `ÉCHEC`, la cause est écrite à côté :
 
 | Message | Cause | Correction |
 | --- | --- | --- |
-| `401` / `row-level security` | clé `anon` collée au lieu de `service_role` | recopier la clé service_role |
+| `401` / `row-level security` | clé `anon` collée au lieu de `service_role` | recopier la clé service_role ; l'atelier affiche désormais un avertissement dès la saisie |
 | `404` sur la table | script SQL jamais exécuté | exécuter [`supabase/catalogue-seul.sql`](../supabase/catalogue-seul.sql) (ou `installation.sql` pour tout) |
-| `bucket « sirius » absent` | script partiel | ré-exécuter `installation.sql` (section stockage) |
+| `bucket « sirius » absent` | script partiel | il est **créé automatiquement** à la publication si la clé est `service_role` ; sinon Supabase → Storage → New bucket « sirius » (public) |
 | `écriture refusée` | bucket privé / politiques absentes | ré-exécuter la section stockage du script |
 
 Le diagnostic ne modifie rien : il lit la table, dépose puis **supprime** un
 fichier témoin, et envoie une suppression sur un identifiant inexistant
 (`_diagnostic_`) qui n'efface aucune ligne.
+
+### Les visuels viennent d'où ?
+
+De Supabase, jamais du PC : jaquette, `.torrent` et fichier sont déposés dans
+le bucket `sirius` puis **téléchargés** par le client. Si le bucket n'existe pas
+ou si la clé est publique, l'envoi est refusé, la fiche reste sans visuel et le
+client affiche l'initiale du titre à la place. C'est le symptôme « on ne voit pas
+les images » : ce n'est pas un bug d'affichage, c'est un envoi qui n'a pas eu
+lieu. Reprenez la fiche, choisissez la jaquette, publiez.
 
 ## 2. Ajouter un jeu
 
