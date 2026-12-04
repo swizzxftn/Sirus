@@ -107,7 +107,33 @@ déposez `SIRIUS/site/` comme racine du projet, framework « Other », aucune
 commande de build, et le site est servi tel quel. La clé `anon` reste dans le
 fichier (elle est publique).
 
-## 7. Ce qui reste à faire de votre côté
+## 7. Les visuels et le téléchargement du site
+
+Le site ne télécharge plus un fichier local : le bouton ouvre la **dernière
+release GitHub** du dépôt `swizzxftn/SiriuS` (`releases/latest`), ce qui suit
+automatiquement chaque nouvelle version publiée.
+
+| Bouton | Adresse |
+| --- | --- |
+| Télécharger pour Windows | `.../releases/latest/download/Sirius-win-x64.zip` |
+| Sirius.exe seul | `.../releases/latest/download/Sirius.exe` |
+| Sommes SHA-256 | `.../releases/latest/download/SHA256SUMS.txt` |
+| Toutes les versions | `.../releases/latest` |
+
+Les visuels du launcher sont dans `SIRIUS/site/assets/` :
+
+- `launcher-accueil.jpg` — visuel du haut de l'accueil ;
+- `launcher-bibliotheque.jpg`, `launcher-telechargements.jpg`,
+  `launcher-compte.jpg` — galerie « Le launcher, écran par écran ».
+
+Pour les remplacer : déposez une nouvelle image au même nom (JPEG, largeur
+idéale 1400 px, moins de 150 Ko) ; rien d'autre à changer. Un administrateur
+peut aussi changer l'image de l'accueil depuis le panneau Admin du site
+(réglages `heroImage`) sans toucher au code.
+
+Aperçus du site livré : `SIRIUS/docs/apercu/site/`.
+
+## 8. Ce qui reste à faire de votre côté
 
 - `adminEmail` dans `CONFIG` : c'est l'adresse qui reçoit le rôle administrateur
   par défaut côté affichage ; le rôle réel vient de la table `profils`, donc
