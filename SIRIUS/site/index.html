@@ -314,6 +314,11 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
 .recu-total{margin-top:6px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
 .recu-total b{font-size:16px;font-weight:600}
 .recu-note{margin:16px 0 0;font-size:12px;line-height:1.7;color:var(--muted)}
+.admin-alerte{margin:18px 0 0;padding:16px 18px;border:1px solid #4a2626;border-radius:14px;background:#161010;
+  font-size:12.5px;line-height:1.7;color:#e9d3d3}
+.admin-alerte b{color:#fff}
+.admin-alerte code{display:block;margin-top:10px;padding:10px 12px;border-radius:9px;background:#0d0b0b;
+  border:1px solid #2a2020;font-size:11.5px;line-height:1.65;color:#c9c9c9;word-break:break-word;white-space:pre-wrap}
 .atab-dot{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;margin-left:7px;
   padding:0 5px;border-radius:9px;background:#fff;color:#000;font-size:10.5px;font-weight:700}
 .pill.wait{background:rgba(255,196,84,.12);border-color:rgba(255,196,84,.35);color:#f0c46a}
@@ -602,7 +607,7 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
       <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M12 2.2 14.4 9.6 21.8 12 14.4 14.4 12 21.8 9.6 14.4 2.2 12 9.6 9.6Z" fill="url(#chromeGrad)"/></svg></span>
       <span class="brand-name">SIRUS</span>
     </div>
-    <span class="muted">© 2026 SIRUS · Black Chrome Edition · v1.0.0</span>
+    <span class="muted">© 2026 SIRUS · Black Chrome Edition · v1.0.0 · <span id="build">build</span></span>
     <div class="footer-links">
       <a href="#" id="footer-discord" target="_blank" rel="noopener">Discord</a>
       <a href="#" data-action="nav" data-page="abonnements">Abonnements</a>
@@ -745,6 +750,7 @@ const IC = {
   trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15"/><path d="M8 6.5V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 5v1.5"/><path d="M6.5 6.5 7.5 20a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-13.5"/></svg>',
   logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H14"/><path d="M10 8 6 12l4 4"/><path d="M6 12h10"/></svg>',
   info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 7.8v.2"/></svg>',
+  discord:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.3 5.4A16 16 0 0 0 15.4 4l-.3.6a12 12 0 0 1 3.4 1.7 11.4 11.4 0 0 0-9-.4l-.4.4a12 12 0 0 1 3.3-1.7L12.1 4a16 16 0 0 0-3.9 1.4C5.5 9.4 4.7 13.3 5.1 17.1a16 16 0 0 0 4.8 2.4l.6-1a10.6 10.6 0 0 1-1.8-.9l.4-.3a11.4 11.4 0 0 0 9.8 0l.4.3a10.6 10.6 0 0 1-1.8.9l.6 1a16 16 0 0 0 4.8-2.4c.5-4.4-.6-8.3-3.6-11.7ZM9.7 14.9c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9Zm4.6 0c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9 1.7.9 1.7 1.9-.8 1.9-1.7 1.9Z"/></svg>',
   star:'<svg viewBox="0 0 24 24"><path d="M12 2.2 14.4 9.6 21.8 12 14.4 14.4 12 21.8 9.6 14.4 2.2 12 9.6 9.6Z" fill="url(#chromeGrad)"/></svg>',
 };
 const $ = s => document.querySelector(s);
@@ -907,10 +913,33 @@ const Backend = {
     }
     return db.users.map(u => ({ id:u.id, email:u.email, name:u.name, role:u.role, createdAt:u.createdAt, sub:u.sub }));
   },
+  async estAdminReel(){
+    if (MODE !== 'supabase' || !sb) return session ? session.role === 'admin' : false;
+    try {
+      const { data, error } = await sb.rpc('sirius_est_admin');
+      if (error) return null;         // SQL pas encore exécuté : on ne bloque pas l'affichage
+      return data === true;
+    } catch(e){ return null; }
+  },
   async adminUpdate(userId, patch){
     if (MODE === 'supabase'){
-      if (patch.role){ await sb.from('profiles').update({ role:patch.role }).eq('id', userId); }
-      if (patch.sub){ const s = patch.sub; await sb.from('subscriptions').update({ plan:s.plan, status:s.status, expires_at:s.expiresAt, updated_at:new Date().toISOString() }).eq('user_id', userId); }
+      if (patch.role){
+        const { error } = await sb.from('profiles').update({ role:patch.role }).eq('id', userId);
+        if (error) throw new Error('Rôle non modifié : ' + expliquerRefus(error.message));
+      }
+      if (patch.sub){
+        const s = patch.sub;
+        const { data, error } = await sb.from('subscriptions')
+          .update({ plan:s.plan, status:s.status, expires_at:s.expiresAt, updated_at:new Date().toISOString() })
+          .eq('user_id', userId)
+          .select();
+
+        if (error) throw new Error('Abonnement non modifié : ' + expliquerRefus(error.message));
+        if (!data || !data.length) throw new Error(
+          'La base a refusé la modification : votre compte n’a pas le rôle administrateur, ' +
+          'ou ce membre n’a pas encore de ligne d’abonnement.'
+        );
+      }
       return;
     }
     const u = db.users.find(x => x.id === userId); if (!u) return;
@@ -1096,6 +1125,7 @@ async function renderAdmin(){
       '<button class="btn" data-action="nav" data-page="compte">Se connecter</button></div>';
     return;
   }
+  const droitsReels = await Backend.estAdminReel();
   const users = await Backend.listUsers();
   const commandes = await toutesLesCommandes();
   const enAttente = commandes.filter(c => c.etat === 'a_verifier').length;
@@ -1105,6 +1135,12 @@ async function renderAdmin(){
   root.innerHTML =
     '<div class="admin-head"><div><span class="eyebrow">Dashboard</span><h2 class="h2">Administration</h2></div>' +
     '<span class="badge"><span class="dot"></span>' + esc(session.email) + '</span></div>' +
+    (droitsReels === false
+      ? '<div class="admin-alerte"><b>Votre compte n’est pas encore administrateur dans la base.</b> ' +
+        'Les changements de plan, de rôle et d’accès seront refusés. Collez ceci dans Supabase → SQL Editor, ' +
+        'puis rechargez la page :' +
+        '<code>update public.profils set role = \'admin\' where lower(email) = lower(\'' + esc(session.email) + '\');</code></div>'
+      : '') +
     '<div class="admin-tabs">' +
       '<button class="atab' + (adminTab==='overview'?' active':'') + '" data-action="admin-tab" data-tab="overview">Vue d’ensemble</button>' +
       '<button class="atab' + (adminTab==='users'?' active':'') + '" data-action="admin-tab" data-tab="users">Abonnés</button>' +
@@ -1402,6 +1438,16 @@ function monterSumUp(checkoutId, plan, montant){
 /* --------------------------------------------------------------------------
    12 bis. COMMANDES — confirmation et vérification du paiement
    -------------------------------------------------------------------------- */
+/* Message lisible quand la base refuse une écriture. */
+function expliquerRefus(message){
+  const m = String(message || '');
+  if (/row-level security|policy|permission denied/i.test(m))
+    return 'droits insuffisants côté base (rôle administrateur manquant).';
+  if (/does not exist|schema cache/i.test(m))
+    return 'table manquante : exécutez le script SQL complet.';
+  return m || 'raison inconnue.';
+}
+
 const CLE_COMMANDES = 'sirius_commandes';
 
 function nouvelleReference(){
@@ -1743,9 +1789,31 @@ document.addEventListener('click', async e => {
   if (a === 'imprimer-recu'){ window.print(); return; }
   if (a === 'cancel-sub'){ openConfirm('Résilier l’abonnement ?','Vos services premium seront désactivés à la fin de la période.','Résilier', async () => { await Backend.cancelSub(); toast('Abonnement résilié.','info'); renderAll(); }); return; }
   if (a === 'admin-tab'){ adminTab = el.dataset.tab; renderAdmin(); return; }
-  if (a === 'admin-toggle'){ const users = await Backend.listUsers(); const u = users.find(x=>x.id===el.dataset.id); const ns = u.sub.status==='active'?'inactive':'active'; await Backend.adminUpdate(u.id,{sub:{...u.sub,status:ns}}); toast(ns==='active'?'Accès activé.':'Accès coupé.','check'); renderAdmin(); return; }
-  if (a === 'admin-extend'){ const users = await Backend.listUsers(); const u = users.find(x=>x.id===el.dataset.id); const base = Math.max(Date.now(), u.sub.expiresAt?new Date(u.sub.expiresAt).getTime():Date.now()); await Backend.adminUpdate(u.id,{sub:{...u.sub,status:'active',expiresAt:base+30*864e5}}); toast('Prolongé de 30 jours.','check'); renderAdmin(); return; }
-  if (a === 'admin-role'){ const users = await Backend.listUsers(); const u = users.find(x=>x.id===el.dataset.id); const nr = u.role==='admin'?'user':'admin'; await Backend.adminUpdate(u.id,{role:nr}); toast('Rôle : ' + nr + '.','shield'); renderAdmin(); return; }
+  if (a === 'admin-toggle' || a === 'admin-extend' || a === 'admin-role'){
+    try {
+      const users = await Backend.listUsers();
+      const u = users.find(x => x.id === el.dataset.id);
+      if (!u){ toast('Compte introuvable.', 'x'); return; }
+
+      const sub = u.sub || { plan:'basic', status:'inactive', expiresAt:null };
+
+      if (a === 'admin-toggle'){
+        const ns = sub.status === 'active' ? 'inactive' : 'active';
+        await Backend.adminUpdate(u.id, { sub: Object.assign({}, sub, { status:ns }) });
+        toast(ns === 'active' ? 'Accès activé.' : 'Accès coupé.', 'check');
+      } else if (a === 'admin-extend'){
+        const base = Math.max(Date.now(), sub.expiresAt ? new Date(sub.expiresAt).getTime() : Date.now());
+        await Backend.adminUpdate(u.id, { sub: Object.assign({}, sub, { status:'active', expiresAt: base + 30*864e5 }) });
+        toast('Prolongé de 30 jours.', 'check');
+      } else {
+        const nr = u.role === 'admin' ? 'user' : 'admin';
+        await Backend.adminUpdate(u.id, { role:nr });
+        toast('Rôle : ' + nr + '.', 'shield');
+      }
+      renderAdmin();
+    } catch(err){ toast(err.message || 'Modification refusée.', 'x'); renderAdmin(); }
+    return;
+  }
   if (a === 'admin-delete'){ const id = el.dataset.id; openConfirm('Supprimer ce compte ?','Cette action est irréversible.','Supprimer', async () => { await Backend.adminDelete(id); toast('Compte supprimé.','trash'); renderAdmin(); }); return; }
   if (a === 'admin-save-settings'){
     if (!settings) settings = defaultSettings();
@@ -1761,8 +1829,25 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', async e => {
   const el = e.target.closest('[data-action="admin-plan"]');
-  if (el){ const users = await Backend.listUsers(); const u = users.find(x=>x.id===el.dataset.id); const plan = el.value;
-    await Backend.adminUpdate(u.id,{sub:{...u.sub,plan,status:'active',expiresAt:plan==='basic'?null:Date.now()+30*864e5}}); toast('Plan mis à jour.','check'); renderAdmin(); }
+  if (!el) return;
+
+  try {
+    const users = await Backend.listUsers();
+    const u = users.find(x => x.id === el.dataset.id);
+    if (!u){ toast('Compte introuvable.', 'x'); return; }
+
+    const plan = el.value;
+    const sub = u.sub || {};
+    await Backend.adminUpdate(u.id, { sub: Object.assign({}, sub, {
+      plan: plan,
+      status: 'active',
+      expiresAt: plan === 'basic' ? null : Date.now() + 30*864e5
+    }) });
+    toast('Plan ' + PLAN_MAP[plan].name + ' enregistré pour ' + u.email + '.', 'check');
+  } catch(err){
+    toast(err.message || 'Plan non enregistré.', 'x');
+  }
+  renderAdmin();
 });
 $('#dl-btn').addEventListener('click', () => {
   // Le fichier vient de la dernière release GitHub : le lien ne change jamais.
@@ -1777,6 +1862,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
+const BUILD = '2026-12-05.3';
+
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
   //    jamais vide, même si le réseau est lent ou bloqué.
@@ -1785,6 +1872,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
   initReveals();
   const h = (location.hash||'').replace('#','');
   go(PAGES.includes(h) ? h : 'home');
+
+  const marque = document.getElementById('build');
+  if (marque) marque.textContent = BUILD;
 
   // 2. Puis on branche le vrai backend et on rafraîchit.
   try { await initBackend(); } catch(e){ console.warn('Backend indisponible :', e); }
