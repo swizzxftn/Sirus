@@ -210,7 +210,7 @@ feuille de style dédiée) donc enregistrable en PDF.
 
 L'onglet **Commandes** de l'admin liste les déclarations : `Valider` active la
 formule et marque la commande, `Refuser` la clôture. Table support :
-`public.commandes` (section 5 bis de `installation.sql`).
+`public.commandes` (section 9.3 de `installation.sql`).
 
 ### Tester sans argent
 

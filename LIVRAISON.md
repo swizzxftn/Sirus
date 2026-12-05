@@ -52,15 +52,17 @@ Quand le module SumUp est actif (clés sur Vercel), le paiement est vérifié
 automatiquement : le reçu passe directement en « Paiement confirmé par SumUp »
 sans intervention.
 
-Nouvelle table nécessaire : `public.commandes` (section 5 bis du SQL).
+Nouvelle table nécessaire : `public.commandes` (section 9.3 du SQL).
 
 ## 4 bis. Le paiement par carte
 
 Le site affiche : récapitulatif de commande (plan, compte, renouvellement,
 TVA 20 %, total) puis le bloc carte.
 
-- **Sans clé SumUp** : le bloc carte affiche « Encaissement pas encore activé »
-  et rappelle que rien n'a été débité. Aucun faux paiement n'est proposé.
+- **Avec les trois liens collés** (c'est fait) : chaque formule ouvre son
+  cadre de paiement SumUp dans la commande, encaissement réel.
+- **Sans lien ni clé** : le bloc affiche « Encaissement pas encore activé » et
+  rappelle que rien n'a été débité. Aucun faux paiement n'est proposé.
 - **Avec les clés** (Vercel → Settings → Environment Variables) :
 
 | Variable | Valeur |

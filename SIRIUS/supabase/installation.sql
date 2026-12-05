@@ -195,6 +195,14 @@ create policy "liens paiement lecture publique"
 
 grant select on public.liens_paiement to anon, authenticated;
 
+-- Les trois liens de paiement du site (1 €, 3 €, 5 €).
+insert into public.liens_paiement (niveau, url, libelle) values
+  (1, 'https://pay.sumup.com/r/s/QLFFIHLN', 'Basic — 1 €/mois'),
+  (2, 'https://pay.sumup.com/r/s/QDJPZH8N', 'Plus — 3 €/mois'),
+  (3, 'https://pay.sumup.com/r/s/QRZKNIF3', 'Max — 5 €/mois')
+on conflict (niveau) do update
+  set url = excluded.url, libelle = excluded.libelle;
+
 
 -- =====================================================================
 --  5. RÉGLAGES — l'URL publique du projet, utilisée par les fonctions
@@ -420,7 +428,7 @@ revoke all on function public.sirius_est_admin() from public, anon;
 grant execute on function public.sirius_est_admin() to authenticated;
 
 -- =====================================================================
---  5 bis. COMMANDES — confirmation de paiement SumUp
+--  9.3 COMMANDES — confirmation de paiement SumUp
 --  Le numéro (reference) est fabriqué par le site : SIR-XXXXXX.
 --  Le client y colle le code de transaction de son reçu SumUp ; vous
 --  vérifiez ce code dans SumUp puis validez la commande depuis l'admin.
@@ -475,7 +483,7 @@ grant select, insert on public.commandes to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 
 
--- 9.3 Politiques : chacun voit son profil, l'administrateur voit tout.
+-- 9.4 Politiques : chacun voit son profil, l'administrateur voit tout.
 drop policy if exists "profil lecture" on public.profils;
 create policy "profil lecture"
   on public.profils for select
@@ -501,7 +509,7 @@ create policy "profil suppression"
   to authenticated
   using (public.sirius_est_admin());
 
--- 9.4 Garde-fous : le rôle et l'e-mail ne se changent pas soi-même.
+-- 9.5 Garde-fous : le rôle et l'e-mail ne se changent pas soi-même.
 create or replace function public.sirius_profil_garde()
 returns trigger
 language plpgsql
@@ -532,7 +540,7 @@ create trigger sirius_profil_garde
   before update on public.profils
   for each row execute function public.sirius_profil_garde();
 
--- 9.5 Vue « profiles » attendue par le site (droits du visiteur + RLS).
+-- 9.6 Vue « profiles » attendue par le site (droits du visiteur + RLS).
 create or replace view public.profiles
 with (security_invoker = true) as
 select id, email, display_name, role, created_at
@@ -541,7 +549,7 @@ select id, email, display_name, role, created_at
 grant select, insert, update, delete on public.profiles to authenticated;
 grant select, insert, update, delete on public.profils to authenticated;
 
--- 9.6 Création automatique du profil à l'inscription (site comme application).
+-- 9.7 Création automatique du profil à l'inscription (site comme application).
 create or replace function public.sirius_nouveau_profil()
 returns trigger
 language plpgsql
@@ -593,7 +601,7 @@ exception
 end;
 $bloc$;
 
--- 9.7 Rattrapage : les comptes créés avant ce script reçoivent leur profil.
+-- 9.8 Rattrapage : les comptes créés avant ce script reçoivent leur profil.
 insert into public.profils (id, email, display_name)
 select u.id,
        u.email,
@@ -609,7 +617,7 @@ update public.profils p
  where u.id = p.id
    and (p.email is null or p.email <> u.email);
 
--- 9.8 L'administrateur du site peut lire et modifier tous les abonnements.
+-- 9.9 L'administrateur du site peut lire et modifier tous les abonnements.
 drop policy if exists "abonnement lecture admin" on public.abonnements;
 create policy "abonnement lecture admin"
   on public.abonnements for select
@@ -623,7 +631,7 @@ create policy "abonnement ecriture admin"
   using (public.sirius_est_admin())
   with check (public.sirius_est_admin());
 
--- 9.9 Vue « subscriptions » attendue par le site.
+-- 9.10 Vue « subscriptions » attendue par le site.
 create or replace view public.subscriptions
 with (security_invoker = true) as
 select user_id,
@@ -635,7 +643,7 @@ select user_id,
 
 grant select, insert, update, delete on public.subscriptions to authenticated;
 
--- 9.10 Écriture depuis le site.
+-- 9.11 Écriture depuis le site.
 --      L'administrateur peut tout faire. Un client peut enregistrer SA
 --      demande de plan, mais le statut reste « inactif » : seule une
 --      activation par paiement (ou par l'administrateur) ouvre l'accès.
@@ -710,7 +718,7 @@ create trigger sirius_abonnement_site_update
   instead of update on public.subscriptions
   for each row execute function public.sirius_abonnement_depuis_site();
 
--- 9.11 Suppression d'un compte depuis l'administrateur du site.
+-- 9.12 Suppression d'un compte depuis l'administrateur du site.
 create or replace function public.sirius_profile_suppression()
 returns trigger
 language plpgsql
@@ -735,7 +743,7 @@ create trigger sirius_profile_suppression
   instead of delete on public.profiles
   for each row execute function public.sirius_profile_suppression();
 
--- 9.12 Pour vous donner le rôle d'administrateur (une fois, adaptez l'e-mail) :
+-- 9.13 Pour vous donner le rôle d'administrateur (une fois, adaptez l'e-mail) :
 -- update public.profils
 --    set role = 'admin'
 --  where id = (select id from auth.users where lower(email) = lower('lukapagnoux3@gmail.com'));
@@ -860,3 +868,26 @@ grant execute on function public.sirius_activer_abonnement(uuid, text, int) to s
 --      from public.catalogue
 --     order by position, created_at desc;
 -- =====================================================================
+
+
+-- =====================================================================
+--  11. ADMINISTRATEUR — lukapagnoux3@gmail.com
+--  À exécuter APRÈS avoir créé le compte (site → Créer un compte, ou
+--  Authentication → Users → Add user). Le script est sans effet si le
+--  compte n'existe pas encore : relancez-le après l'inscription.
+-- =====================================================================
+insert into public.profils (id, email, display_name, role)
+select u.id,
+       u.email,
+       coalesce(nullif(split_part(u.email, '@', 1), ''), 'Administrateur'),
+       'admin'
+  from auth.users u
+ where lower(u.email) = lower('lukapagnoux3@gmail.com')
+on conflict (id) do update
+  set role  = 'admin',
+      email = coalesce(excluded.email, public.profils.email);
+
+-- Contrôle : doit renvoyer une ligne avec role = admin.
+select p.id, p.email, p.role, p.created_at
+  from public.profils p
+ where lower(p.email) = lower('lukapagnoux3@gmail.com');
