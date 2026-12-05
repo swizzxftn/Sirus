@@ -1359,8 +1359,8 @@ async function ouvrirCommande(plan){
       '<div class="recap-row"><span>Abonnement</span><span>Plan ' + esc(p.name) + ' — 1 mois</span></div>' +
       '<div class="recap-row"><span>Compte</span><span>' + esc(session ? session.email : '—') + '</span></div>' +
       '<div class="recap-row"><span>Renouvellement</span><span>' + dateLongue(new Date(Date.now() + 30 * 864e5)) + '</span></div>' +
-      '<div class="recap-row"><span>dont TVA ' + Math.round(CONFIG.payment.tva * 100) + ' %</span><span class="mono">' + euro(tva) + '</span></div>' +
-      '<div class="recap-row total"><span>Total à payer</span><span class="mono">' + euro(montant) + '</span></div>' +
+      '<div class="recap-row"><span>TVA ' + Math.round(CONFIG.payment.tva * 100) + ' % (incluse)</span><span class="mono">' + euro(tva) + '</span></div>' +
+      '<div class="recap-row total"><span>Total à payer (TTC)</span><span class="mono">' + euro(montant) + '</span></div>' +
     '</div>' +
     '<div class="pay-block">' +
       '<div class="pay-head"><b>Paiement par carte</b><span>SumUp · 3-D Secure</span></div>' +
@@ -1588,7 +1588,7 @@ function afficherConfirmation(c){
         '<div><span>Date</span><b class="mono">' + fmtDate(c.date) + '</b></div>' +
         '<div><span>Compte</span><b>' + esc(c.email) + '</b></div>' +
         '<div><span>Formule</span><b>Plan ' + esc(p.name) + ' — 1 mois</b></div>' +
-        '<div><span>Dont TVA 20 %</span><b class="mono">' + euro(tvaCommande) + '</b></div>' +
+        '<div><span>TVA 20 % (incluse)</span><b class="mono">' + euro(tvaCommande) + '</b></div>' +
         '<div><span>Moyen de paiement</span><b>SumUp</b></div>' +
         '<div><span>Code de transaction</span><b class="mono">' + esc(c.code || '—') + '</b></div>' +
         '<div class="recu-total"><span>Total réglé</span><b class="mono">' + euro(c.montant) + '</b></div>' +
