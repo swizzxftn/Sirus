@@ -645,9 +645,18 @@ const CONFIG = {
     currency: 'EUR',
     tva: 0.20,
     sumupSdk: 'https://gateway.sumup.com/gateway/ecom/card/v2/sdk.js',
-    // Option sans serveur : vos 3 liens de paiement SumUp (1 €, 3 €, 5 €).
-    // Collés ici, ils s'affichent DANS la page de commande, encaissement réel.
-    links: { basic:'', plus:'', max:'' },
+    // Code marchand SumUp : public, il ne sert qu'à identifier la boutique.
+    merchantCode: 'MPMGXKSQ',
+
+    // Option sans serveur, SANS AUCUN SECRET : vos 3 liens de paiement SumUp.
+    // SumUp → Payment links → créer 1 €, 3 €, 5 € → coller chaque lien ici.
+    // Un lien de paiement est public par nature : il n'y a rien à cacher.
+    // Une fois collés, la page SumUp s'affiche DANS la commande, argent réel.
+    links: {
+      basic: '',   // ex. https://pay.sumup.com/b2c/XXXXXXXX
+      plus:  '',
+      max:   ''
+    },
   },
 };
 const SUPABASE_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
@@ -732,22 +741,8 @@ function defaultSettings(){
   return { discordUrl: CONFIG.discordUrl, downloadUrl: CONFIG.downloadUrl, imageUrl: '', prices: { basic:1, plus:3, max:5 } };
 }
 function defaultDb(){
-  const now = Date.now(), DAY = 864e5;
-  const mk = (email, name, role, plan, status, days) => ({
-    id: uid(), email, name, role, pw: hashPw('demo1234'), createdAt: now - Math.floor(Math.random()*90)*DAY,
-    sub: { plan, status, startedAt: now - 20*DAY, expiresAt: status==='active' ? now + days*DAY : null }
-  });
-  const users = [
-    { id:'admin-seed', email: CONFIG.adminEmail, name:'Luka', role:'admin', pw: hashPw('sirus-admin'), createdAt: now - 120*DAY,
-      sub:{ plan:'max', status:'active', startedAt: now-120*DAY, expiresAt: now + 365*DAY } },
-    mk('emma.dupont@mail.com','Emma Dupont','user','plus','active',24),
-    mk('hugo.martin@mail.com','Hugo Martin','user','max','active',12),
-    mk('lea.bernard@mail.com','Léa Bernard','user','basic','active',0),
-    mk('nathan.petit@mail.com','Nathan Petit','user','plus','active',3),
-    mk('chloe.roux@mail.com','Chloé Roux','user','max','inactive',0),
-    mk('lucas.garcia@mail.com','Lucas Garcia','user','basic','active',0),
-    mk('manon.faure@mail.com','Manon Faure','user','plus','active',18),
-  ];
+  // Aucun compte pré-rempli : la liste des membres ne montre que de vrais inscrits.
+  const users = [];
   return { users };
 }
 function loadLocal(){
