@@ -295,6 +295,36 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
   background:#161010;border:1px solid #4a2626;border-radius:14px;padding:14px 16px;font-size:12.5px;line-height:1.65;
   color:#e9d3d3;box-shadow:0 24px 60px rgba(0,0,0,.7)}
 #base-alerte b{color:#fff}
+.pay-confirm{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:20px 22px;background:rgba(255,255,255,.02)}
+.pay-confirm-titre{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:600;margin-bottom:8px}
+.pay-confirm-titre svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.pay-confirm p{margin:0 0 14px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.pay-confirm-ligne{display:flex;gap:10px;flex-wrap:wrap}
+.pay-confirm-ligne .input{flex:1 1 220px}
+.pay-confirm-note{margin-top:10px;font-size:11px;color:#6f6f6f}
+
+.recu{border:1px solid var(--line);border-radius:18px;padding:24px;background:rgba(255,255,255,.02)}
+.recu-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.recu-marque{font-size:15px;font-weight:700;letter-spacing:.24em}
+.recu-genre{margin-top:4px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.recu-lignes{margin-top:16px;display:flex;flex-direction:column;gap:9px}
+.recu-lignes > div{display:flex;align-items:baseline;justify-content:space-between;gap:18px;font-size:12.5px}
+.recu-lignes span{color:var(--muted)}
+.recu-lignes b{font-weight:500}
+.recu-total{margin-top:6px;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+.recu-total b{font-size:16px;font-weight:600}
+.recu-note{margin:16px 0 0;font-size:12px;line-height:1.7;color:var(--muted)}
+.atab-dot{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;margin-left:7px;
+  padding:0 5px;border-radius:9px;background:#fff;color:#000;font-size:10.5px;font-weight:700}
+.pill.wait{background:rgba(255,196,84,.12);border-color:rgba(255,196,84,.35);color:#f0c46a}
+
+@media print{
+  body *{visibility:hidden}
+  .recu, .recu *{visibility:visible}
+  .recu{position:absolute;left:0;top:0;width:100%;border:none;background:#fff;color:#000}
+  .recu .modal-actions, .recu .pill{display:none}
+}
+
 .pay-off{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;background:rgba(255,255,255,.02)}
 .pay-off-titre{font-size:15px;font-weight:600;letter-spacing:-.01em}
 .pay-off p{margin:0;font-size:12.5px;line-height:1.7;color:var(--muted)}
@@ -1067,6 +1097,8 @@ async function renderAdmin(){
     return;
   }
   const users = await Backend.listUsers();
+  const commandes = await toutesLesCommandes();
+  const enAttente = commandes.filter(c => c.etat === 'a_verifier').length;
   const active = users.filter(u => u.sub && u.sub.status==='active' && u.sub.plan!=='basic');
   const mrr = active.reduce((s,u) => s + planPrice(u.sub.plan), 0);
   const dist = { basic:0, plus:0, max:0 }; users.forEach(u => { dist[(u.sub&&u.sub.plan)||'basic']++; });
@@ -1076,6 +1108,8 @@ async function renderAdmin(){
     '<div class="admin-tabs">' +
       '<button class="atab' + (adminTab==='overview'?' active':'') + '" data-action="admin-tab" data-tab="overview">Vue d’ensemble</button>' +
       '<button class="atab' + (adminTab==='users'?' active':'') + '" data-action="admin-tab" data-tab="users">Abonnés</button>' +
+      '<button class="atab' + (adminTab==='commandes'?' active':'') + '" data-action="admin-tab" data-tab="commandes">Commandes' +
+        (enAttente ? '<span class="atab-dot">' + enAttente + '</span>' : '') + '</button>' +
       '<button class="atab' + (adminTab==='settings'?' active':'') + '" data-action="admin-tab" data-tab="settings">Réglages</button>' +
     '</div><div id="admin-body"></div>';
   const body = $('#admin-body');
@@ -1100,6 +1134,29 @@ async function renderAdmin(){
           '<td><span class="pill' + (u.sub&&u.sub.status==='active'?'':' off') + '">' + (u.sub&&u.sub.status==='active'?'Actif':'Inactif') + '</span></td>' +
           '<td class="mono">' + fmtDate(u.createdAt) + '</td></tr>').join('') +
         '</tbody></table></div></div>';
+  } else if (adminTab === 'commandes'){
+    const libelle = { a_verifier:'À vérifier', paye:'Payée', valide:'Validée', refuse:'Refusée' };
+    body.innerHTML =
+      '<div class="panel"><div class="panel-title">Confirmations de paiement</div>' +
+      '<div class="panel-desc">Chaque commande contient le code de transaction SumUp fourni par le client. Vérifiez-le dans SumUp, puis validez : l’accès s’ouvre immédiatement.</div>' +
+      (commandes.length
+        ? '<div class="table-wrap"><table><thead><tr><th>Commande</th><th>Compte</th><th>Formule</th><th>Montant</th><th>Code SumUp</th><th>État</th><th>Actions</th></tr></thead><tbody>' +
+          commandes.map(c =>
+            '<tr><td><div class="t-email mono">' + esc(c.id) + '</div><div class="t-sub mono">' + fmtDate(c.date) + '</div></td>' +
+            '<td class="t-sub">' + esc(c.email) + '</td>' +
+            '<td><span class="pill">' + ((PLAN_MAP[c.plan] && PLAN_MAP[c.plan].name) || '—') + '</span></td>' +
+            '<td class="mono">' + euro(c.montant) + '</td>' +
+            '<td class="mono" style="font-size:11px">' + esc(c.code || '—') + '</td>' +
+            '<td><span class="pill' + (c.etat === 'a_verifier' ? ' wait' : (c.etat === 'refuse' ? ' off' : '')) + '">' + (libelle[c.etat] || c.etat) + '</span></td>' +
+            '<td><div class="row-actions">' +
+              (c.etat === 'a_verifier'
+                ? '<button class="btn sm" data-action="admin-valider" data-id="' + esc(c.id) + '">Valider</button>' +
+                  '<button class="icon-btn sm" data-action="admin-refuser" data-id="' + esc(c.id) + '" title="Refuser">' + IC.x + '</button>'
+                : '<span class="t-sub">—</span>') +
+            '</div></td></tr>').join('') +
+        '</tbody></table></div>'
+        : '<p class="auth-note">Aucune commande pour le moment. Les paiements confirmés par le client apparaissent ici avec leur code SumUp.</p>') +
+      '</div>';
   } else if (adminTab === 'users'){
     const q = adminQuery.toLowerCase();
     const list = users.filter(u => !q || (u.email+' '+(u.name||'')).toLowerCase().includes(q));
@@ -1185,7 +1242,7 @@ function afficherAlerteBase(){
    • SumUp non configuré : aucun encaissement n'est proposé. La page l'affiche
      clairement plutôt que de simuler un paiement.
    -------------------------------------------------------------------------- */
-const commande = { plan:null, montant:0, widget:null };
+const commande = { plan:null, montant:0, widget:null, ref:null };
 
 function luhnValide(numero){
   const n = (numero || '').replace(/\D/g, '');
@@ -1217,6 +1274,7 @@ async function ouvrirCommande(plan){
   const p = PLAN_MAP[plan];
   const montant = planPrice(plan);
   commande.plan = plan; commande.montant = montant; commande.widget = null;
+  commande.ref = nouvelleReference();
 
   const tva = montant * CONFIG.payment.tva / (1 + CONFIG.payment.tva);
 
@@ -1224,6 +1282,7 @@ async function ouvrirCommande(plan){
     '<div class="modal-title">Récapitulatif de la commande</div>' +
     '<div class="modal-sub">Plan ' + esc(p.name) + ' · ' + euro(montant) + ' par mois · sans engagement</div>' +
     '<div class="recap">' +
+      '<div class="recap-row"><span>Numéro de commande</span><span class="mono">' + esc(commande.ref) + '</span></div>' +
       '<div class="recap-row"><span>Abonnement</span><span>Plan ' + esc(p.name) + ' — 1 mois</span></div>' +
       '<div class="recap-row"><span>Compte</span><span>' + esc(session ? session.email : '—') + '</span></div>' +
       '<div class="recap-row"><span>Renouvellement</span><span>' + dateLongue(new Date(Date.now() + 30 * 864e5)) + '</span></div>' +
@@ -1248,7 +1307,23 @@ function afficherLienSumUp(url, montant){
     '<iframe class="pay-frame" src="' + esc(url) + '" title="Paiement SumUp" ' +
       'allow="payment; camera" referrerpolicy="no-referrer-when-downgrade"></iframe>' +
     '<div class="pay-frame-note"><span>Paiement traité par SumUp · carte, 3-D Secure.</span>' +
-      '<a href="' + esc(url) + '" target="_blank" rel="noopener">Ouvrir dans un onglet</a></div>';
+      '<a href="' + esc(url) + '" target="_blank" rel="noopener">Ouvrir dans un onglet</a></div>' +
+    blocConfirmation(montant);
+}
+
+/* Confirmation de paiement quand SumUp est utilisé par lien :
+   le client colle le code de transaction de son reçu SumUp. */
+function blocConfirmation(montant){
+  return '<div class="pay-confirm">' +
+      '<div class="pay-confirm-titre">' + IC.check + ' Confirmer votre paiement</div>' +
+      '<p>Une fois le paiement réglé, SumUp affiche un <b>code de transaction</b> (sur le reçu, à l’écran ou par e-mail). ' +
+      'Collez-le ici : votre commande <span class="mono">' + esc(commande.ref) + '</span> est enregistrée et l’accès est ouvert dès vérification.</p>' +
+      '<div class="pay-confirm-ligne">' +
+        '<input class="input mono" id="pay-code" placeholder="Code de transaction SumUp" autocomplete="off" spellcheck="false">' +
+        '<button class="btn" data-action="confirmer-commande">J’ai payé · ' + euro(montant) + '</button>' +
+      '</div>' +
+      '<div class="pay-confirm-note">Aucune donnée bancaire ne passe par ce site.</div>' +
+    '</div>';
 }
 
 async function preparerPaiement(plan, montant){
@@ -1299,7 +1374,7 @@ function monterSumUp(checkoutId, plan, montant){
     '<div class="pay-demo-note">Carte traitée par SumUp : les numéros sont saisis dans le cadre sécurisé SumUp et ne passent jamais par ce site.</div>';
 
   const monter = () => {
-    if (!window.SumUpCard) return afficherCarteDemo(montant);
+    if (!window.SumUpCard){ afficherPaiementIndisponible(montant); return; }
     try {
       commande.widget = window.SumUpCard.mount({
         id:'sumup-card',
@@ -1312,7 +1387,7 @@ function monterSumUp(checkoutId, plan, montant){
           else if (type === 'success') await finaliserPaiement(checkoutId, plan);
         }
       });
-    } catch(e){ afficherCarteDemo(montant); }
+    } catch(e){ afficherPaiementIndisponible(montant); }
   };
 
   if (window.SumUpCard) return monter();
@@ -1320,8 +1395,124 @@ function monterSumUp(checkoutId, plan, montant){
   const js = document.createElement('script');
   js.src = CONFIG.payment.sumupSdk;
   js.onload = monter;
-  js.onerror = () => afficherCarteDemo(montant, 'Le module SumUp n’a pas pu être chargé : vérifiez la connexion, puis réessayez.');
+  js.onerror = () => afficherPaiementIndisponible(montant);
   document.head.appendChild(js);
+}
+
+/* --------------------------------------------------------------------------
+   12 bis. COMMANDES — confirmation et vérification du paiement
+   -------------------------------------------------------------------------- */
+const CLE_COMMANDES = 'sirius_commandes';
+
+function nouvelleReference(){
+  const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += a[Math.floor(Math.random() * a.length)];
+  return 'SIR-' + code;
+}
+
+function commandesLocales(){
+  try { return JSON.parse(storage.getItem(CLE_COMMANDES)) || []; } catch(e){ return []; }
+}
+
+function ecrireCommandes(liste){
+  try { storage.setItem(CLE_COMMANDES, JSON.stringify(liste.slice(0, 200))); } catch(e){}
+}
+
+async function ajouterCommande(c){
+  const liste = commandesLocales();
+  liste.unshift(c);
+  ecrireCommandes(liste);
+
+  // Miroir côté Supabase (ignoré si la table n'existe pas encore).
+  if (MODE === 'supabase' && sb){
+    try {
+      await sb.from('commandes').insert({
+        reference:c.id, user_id:session ? session.id : null, plan:c.plan, montant:c.montant,
+        email:c.email, code_sumup:c.code, etat:c.etat, created_at:new Date(c.date).toISOString()
+      });
+    } catch(e){}
+  }
+}
+
+function majCommande(id, changement){
+  const liste = commandesLocales().map(c => c.id === id ? Object.assign({}, c, changement) : c);
+  ecrireCommandes(liste);
+  if (MODE === 'supabase' && sb){
+    try { sb.from('commandes').update({ etat:changement.etat }).eq('reference', id); } catch(e){}
+  }
+}
+
+async function toutesLesCommandes(){
+  const locales = commandesLocales();
+  if (MODE !== 'supabase' || !sb) return locales;
+
+  try {
+    const { data } = await sb.from('commandes').select('*').order('created_at', { ascending:false }).limit(200);
+    if (!data) return locales;
+
+    const distantes = data.map(l => ({
+      id: l.reference, plan: l.plan, montant: Number(l.montant), email: l.email,
+      code: l.code_sumup, etat: l.etat, date: new Date(l.created_at).getTime()
+    }));
+
+    const vues = new Set(distantes.map(c => c.id));
+    return distantes.concat(locales.filter(c => !vues.has(c.id)));
+  } catch(e){ return locales; }
+}
+
+/* Le client déclare son paiement : la commande est enregistrée « à vérifier ». */
+function confirmerCommande(){
+  const champ = $('#pay-code');
+  const code = champ ? champ.value.trim() : '';
+
+  if (code.length < 4){ toast('Collez le code de transaction affiché par SumUp.', 'info'); if (champ) champ.focus(); return; }
+  if (!commande.plan){ toast('Commande introuvable : relancez le choix du plan.', 'x'); return; }
+
+  const enregistree = {
+    id: commande.ref, plan: commande.plan, montant: commande.montant,
+    email: session ? session.email : '—', code: code, etat: 'a_verifier', date: Date.now()
+  };
+
+  ajouterCommande(enregistree);
+  afficherConfirmation(enregistree);
+}
+
+function afficherConfirmation(c){
+  const zone = $('#pay-zone');
+  const p = PLAN_MAP[c.plan];
+  if (!zone) return;
+
+  const annuler = document.querySelector('#modal > .modal-actions');
+  if (annuler) annuler.hidden = true;
+
+  const tvaCommande = c.montant * CONFIG.payment.tva / (1 + CONFIG.payment.tva);
+  const etat = c.etat === 'valide' ? 'Payée et vérifiée' : (c.etat === 'paye' ? 'Paiement confirmé par SumUp' : 'En attente de vérification');
+  const pastille = c.etat === 'a_verifier' ? ' wait' : '';
+
+  zone.innerHTML =
+    '<div class="recu">' +
+      '<div class="recu-head"><div><div class="recu-marque">SIRUS</div><div class="recu-genre">Reçu de commande</div></div>' +
+        '<span class="pill' + pastille + '">' + etat + '</span></div>' +
+      '<div class="recu-lignes">' +
+        '<div><span>Numéro</span><b class="mono">' + esc(c.id) + '</b></div>' +
+        '<div><span>Date</span><b class="mono">' + fmtDate(c.date) + '</b></div>' +
+        '<div><span>Compte</span><b>' + esc(c.email) + '</b></div>' +
+        '<div><span>Formule</span><b>Plan ' + esc(p.name) + ' — 1 mois</b></div>' +
+        '<div><span>Dont TVA 20 %</span><b class="mono">' + euro(tvaCommande) + '</b></div>' +
+        '<div><span>Moyen de paiement</span><b>SumUp</b></div>' +
+        '<div><span>Code de transaction</span><b class="mono">' + esc(c.code || '—') + '</b></div>' +
+        '<div class="recu-total"><span>Total réglé</span><b class="mono">' + euro(c.montant) + '</b></div>' +
+      '</div>' +
+      '<p class="recu-note">' + (c.etat === 'a_verifier'
+        ? 'Votre commande est enregistrée. L’accès ' + esc(p.name) + ' s’ouvre dès que le paiement est vérifié sur le compte SumUp — vous recevez une confirmation par e-mail.'
+        : 'Paiement vérifié : la formule ' + esc(p.name) + ' est active sur votre compte.') + '</p>' +
+      '<div class="modal-actions">' +
+        '<button class="btn sm" data-action="imprimer-recu">' + IC.down + ' Enregistrer le reçu</button>' +
+        (c.etat === 'a_verifier' ? '<a class="btn sm" href="' + esc(CONFIG.discordUrl) + '" target="_blank" rel="noopener">' + IC.discord + ' Suivre ma commande</a>' : '') +
+        '<button class="btn sm" data-action="modal-close">Fermer</button>' +
+      '</div>' +
+    '</div>';
 }
 
 async function jetonAcces(){
@@ -1351,7 +1542,14 @@ async function finaliserPaiement(checkoutId, plan){
 
   if (active || etat === 'PAID'){
     try { await Backend.choosePlan(plan); } catch(e){}
-    afficherRecu(plan, checkoutId, true);
+
+    const confirmee = {
+      id: commande.ref || 'SIR-' + String(checkoutId).slice(-6).toUpperCase(),
+      plan: plan, montant: planPrice(plan), email: session ? session.email : '—',
+      code: checkoutId, etat: 'paye', date: Date.now()
+    };
+    await ajouterCommande(confirmee);
+    afficherConfirmation(confirmee);
   } else {
     afficherRecu(plan, checkoutId, false, etat);
   }
@@ -1381,6 +1579,28 @@ function afficherRecu(plan, reference, ok, etat){
   renderAll();
 }
 
+
+async function validerCommande(id){
+  const c = (await toutesLesCommandes()).find(x => x.id === id);
+  if (!c){ toast('Commande introuvable.', 'x'); return; }
+
+  const comptes = await Backend.listUsers();
+  const u = comptes.find(x => (x.email || '').toLowerCase() === (c.email || '').toLowerCase());
+  if (!u){ toast('Aucun compte avec l’e-mail ' + c.email + ' : demandez au client de créer son compte, puis validez à nouveau.', 'x'); return; }
+
+  try {
+    await Backend.adminUpdate(u.id, { sub:{ plan:c.plan, status:'active', startedAt:Date.now(), expiresAt:Date.now() + 30*864e5 } });
+    majCommande(id, { etat:'valide' });
+    toast('Commande ' + id + ' validée : ' + PLAN_MAP[c.plan].name + ' activé pour ' + c.email + '.', 'check');
+    renderAdmin();
+  } catch(e){ toast(e.message || 'Validation impossible.', 'x'); }
+}
+
+function refuserCommande(id){
+  majCommande(id, { etat:'refuse' });
+  toast('Commande ' + id + ' marquée comme non payée.', 'info');
+  renderAdmin();
+}
 
 /* Onde lumineuse au clic sur un bouton, un lien ou une vignette. */
 document.addEventListener('pointerdown', e => {
@@ -1517,6 +1737,10 @@ document.addEventListener('click', async e => {
     return;
   }
   if (a === 'pay-carte'){ toast('Encaissement non activé : aucun prélèvement effectué.', 'info'); return; }
+  if (a === 'confirmer-commande'){ confirmerCommande(); return; }
+  if (a === 'admin-valider'){ await validerCommande(el.dataset.id); return; }
+  if (a === 'admin-refuser'){ refuserCommande(el.dataset.id); return; }
+  if (a === 'imprimer-recu'){ window.print(); return; }
   if (a === 'cancel-sub'){ openConfirm('Résilier l’abonnement ?','Vos services premium seront désactivés à la fin de la période.','Résilier', async () => { await Backend.cancelSub(); toast('Abonnement résilié.','info'); renderAll(); }); return; }
   if (a === 'admin-tab'){ adminTab = el.dataset.tab; renderAdmin(); return; }
   if (a === 'admin-toggle'){ const users = await Backend.listUsers(); const u = users.find(x=>x.id===el.dataset.id); const ns = u.sub.status==='active'?'inactive':'active'; await Backend.adminUpdate(u.id,{sub:{...u.sub,status:ns}}); toast(ns==='active'?'Accès activé.':'Accès coupé.','check'); renderAdmin(); return; }

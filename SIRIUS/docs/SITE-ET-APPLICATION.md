@@ -195,6 +195,23 @@ seul pour 31 jours.
 > serveur que vous exploitez sans certification PCI-DSS. Dans les deux
 > options ci-dessus, la carte est saisie chez SumUp.
 
+### Confirmation du paiement
+
+Deux niveaux :
+
+| Situation | Confirmation |
+| --- | --- |
+| Module SumUp (clés serveur) | Vérification automatique auprès de SumUp : le reçu affiche « Paiement confirmé par SumUp » |
+| Lien de paiement (sans serveur) | Le client colle le code de transaction de son reçu ; la commande part en « En attente de vérification » dans l'admin |
+
+Le reçu contient le numéro de commande, la date, le compte, la formule, la TVA,
+le code de transaction et le total. Il est imprimable (`window.print()` avec
+feuille de style dédiée) donc enregistrable en PDF.
+
+L'onglet **Commandes** de l'admin liste les déclarations : `Valider` active la
+formule et marque la commande, `Refuser` la clôture. Table support :
+`public.commandes` (section 5 bis de `installation.sql`).
+
 ### Tester sans argent
 
 Le site ne propose plus de faux formulaire : sans configuration SumUp, la page
