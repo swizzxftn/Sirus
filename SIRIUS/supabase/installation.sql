@@ -743,6 +743,60 @@ create trigger sirius_profile_suppression
   instead of delete on public.profiles
   for each row execute function public.sirius_profile_suppression();
 
+
+-- 9.14 Modification d'un abonnement par l'administrateur du site.
+--      Le site appelle cette fonction (sb.rpc) plutôt que d'écrire dans la
+--      vue `subscriptions` : un seul chemin, dates en ISO, erreurs claires.
+create or replace function public.sirius_admin_definir_plan(
+  p_user   uuid,
+  p_plan   text,
+  p_statut text default 'actif',
+  p_fin    timestamptz default null
+)
+returns public.abonnements
+language plpgsql
+security definer
+set search_path = public
+as $adminplan$
+declare
+  v_niveau int  := case lower(coalesce(p_plan, 'basic'))
+                     when 'max'  then 3
+                     when 'plus' then 2
+                     else 1
+                   end;
+  v_statut text := case when lower(coalesce(p_statut, 'actif')) in ('active', 'actif')
+                        then 'actif' else 'inactif' end;
+  ligne public.abonnements;
+begin
+  if not public.sirius_est_admin() then
+    raise exception 'Seul un administrateur peut modifier un abonnement.';
+  end if;
+
+  if p_user is null then
+    raise exception 'Compte manquant.';
+  end if;
+
+  insert into public.abonnements (user_id, email, statut, niveau, fin, maj)
+  select p_user, u.email, v_statut, v_niveau, p_fin, now()
+    from auth.users u
+   where u.id = p_user
+  on conflict (user_id) do update
+     set statut = excluded.statut,
+         niveau = excluded.niveau,
+         fin    = excluded.fin,
+         email  = coalesce(excluded.email, public.abonnements.email),
+         maj    = now()
+  returning * into ligne;
+
+  return ligne;
+end;
+$adminplan$;
+
+revoke all on function public.sirius_admin_definir_plan(uuid, text, text, timestamptz) from public, anon;
+grant execute on function public.sirius_admin_definir_plan(uuid, text, text, timestamptz) to authenticated;
+
+notify pgrst, 'reload schema';
+
 -- 9.13 Pour vous donner le rôle d'administrateur (une fois, adaptez l'e-mail) :
 -- update public.profils
 --    set role = 'admin'

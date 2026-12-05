@@ -195,6 +195,17 @@ seul pour 31 jours.
 > serveur que vous exploitez sans certification PCI-DSS. Dans les deux
 > options ci-dessus, la carte est saisie chez SumUp.
 
+### Modification d'un abonnement par l'admin
+
+Le site passe par la fonction SQL `public.sirius_admin_definir_plan(p_user, p_plan, p_statut, p_fin)`
+(section 9.14) : elle vérifie elle-même `sirius_est_admin()`, écrit dans
+`public.abonnements` avec des dates ISO et renvoie la ligne finale. Si la
+fonction n'existe pas encore (script SQL non relancé), le site retombe sur
+l'écriture dans la vue `subscriptions`.
+
+Les refus ne sont plus silencieux : erreur PostgREST, zéro ligne modifiée et
+fonction absente sont distingués, et le message s'affiche en notification.
+
 ### Confirmation du paiement
 
 Deux niveaux :
