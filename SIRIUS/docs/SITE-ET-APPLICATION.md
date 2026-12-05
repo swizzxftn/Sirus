@@ -56,9 +56,9 @@ const CONFIG = {
   ...
 ```
 
-Tant que la clé est vide, le site fonctionne en **mode démonstration locale**
-(comptes stockés dans le navigateur). Dès qu'elle est renseignée, le site passe
-en mode « Supabase » et utilise les vrais comptes.
+La clé est en place : le site utilise les vrais comptes Supabase. Si le service
+est injoignable (bloqueur de pub, réseau coupé), la page continue de s'afficher
+et les comptes restent alors enregistrés sur l'appareil, sans message d'erreur.
 
 **Ne mettez jamais la clé `service_role` dans une page web** : elle contourne
 toutes les règles de sécurité et serait visible par n'importe quel visiteur.
@@ -147,7 +147,7 @@ compte, renouvellement, TVA 20 %, total) → paiement → confirmation.
 | --- | --- | --- | --- |
 | 1 | `CONFIG.payment.links` rempli (3 liens SumUp) | La page SumUp est **intégrée dans la page de commande** (cadre) | **Réel**, sans serveur |
 | 2 | `SUMUP_API_KEY` + `SUMUP_MERCHANT_CODE` sur Vercel | Les champs carte du **module SumUp**, dans notre page | **Réel**, automatique |
-| 3 | Rien | Formulaire de démonstration (Luhn, rien n'est envoyé) | Aucun |
+| 3 | Rien | « Encaissement pas encore activé », montant rappelé, aucun prélèvement | Aucun |
 
 ### Option 1 — sans serveur, dans le HTML seul
 
@@ -197,7 +197,10 @@ seul pour 31 jours.
 
 ### Tester sans argent
 
-Formulaire de démonstration : `4242 4242 4242 4242`, `12/30`, `123`.
+Le site ne propose plus de faux formulaire : sans configuration SumUp, la page
+de commande affiche un message explicite et ne prétend jamais encaisser. Pour
+un test de bout en bout sans argent, utilisez les liens de paiement SumUp en
+mode test du tableau de bord.
 
 ## 9. Ce qui reste à faire de votre côté
 

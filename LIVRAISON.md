@@ -28,7 +28,7 @@ update public.profils set role = 'admin'
 
 Supabase → Settings → API → **anon public** (commence par `eyJ…`).
 Elle se colle dans le site, ligne `supabaseAnonKey`, dans `CONFIG`.
-Sans elle : mode démonstration (comptes stockés dans le navigateur).
+Elle est déjà en place. Sans elle, les comptes restent sur l'appareil du visiteur.
 C'est la **seule** clé qui a le droit d'être dans une page web.
 
 ## 4. Les tarifs
@@ -41,8 +41,8 @@ l'admin du site). Le launcher reste gratuit au téléchargement.
 Le site affiche : récapitulatif de commande (plan, compte, renouvellement,
 TVA 20 %, total) puis le bloc carte.
 
-- **Sans clé SumUp** : formulaire de démonstration, vérifié sur place
-  (`4242 4242 4242 4242`, `12/30`, `123`). Rien n'est débité, rien n'est envoyé.
+- **Sans clé SumUp** : le bloc carte affiche « Encaissement pas encore activé »
+  et rappelle que rien n'a été débité. Aucun faux paiement n'est proposé.
 - **Avec les clés** (Vercel → Settings → Environment Variables) :
 
 | Variable | Valeur |
@@ -87,6 +87,7 @@ l'importer. Ensuite chaque `git push` sur `main` redéploie tout seul.
 
 Chromium, sur le fichier livré : les 4 captures s'affichent en base64, la
 galerie s'ouvre en grand, la connexion fonctionne, le récapitulatif affiche le
-bon total, le formatage de la carte (`4242 4242 4242 4242`, `12/30`) est
-correct, le paiement de démonstration va au bout, et aucune erreur JS ni
-requête en échec n'apparaît — en local comme servi en HTTP.
+bon total, le parcours commande va jusqu'au bloc de paiement, et aucune erreur
+JS n'apparaît — en local comme servi en HTTP. Le 05/12 : audit du DOM sur le
+fichier livré (3 cartes 1/3/5 €, 6 images intégrées, 4 vignettes, 0 erreur JS,
+aucun identifiant en clair, aucun libellé « démonstration »).
