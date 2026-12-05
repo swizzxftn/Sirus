@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private bool _detailAnimating;
     private DateTime _lastCatalogRefresh = DateTime.MinValue;
+    private DateTime _lastSubscriptionRefresh = DateTime.MinValue;
 
     public MainWindow(AppServices services)
     {
@@ -51,12 +52,33 @@ public partial class MainWindow : Window
         // relu, avec un délai minimal pour ne pas marteler le serveur.
         Activated += async (_, _) =>
         {
+            // Relecture de l'abonnement à chaque retour sur la fenêtre : un accès
+            // activé depuis le site est pris en compte sans redémarrer le client.
+            if (_services.Subscription.IsSignedIn &&
+                DateTime.UtcNow - _lastSubscriptionRefresh > TimeSpan.FromSeconds(20))
+            {
+                _lastSubscriptionRefresh = DateTime.UtcNow;
+                await _services.Subscription.VerifyAsync();
+            }
+
             if (DateTime.UtcNow - _lastCatalogRefresh < TimeSpan.FromSeconds(20))
                 return;
 
             _lastCatalogRefresh = DateTime.UtcNow;
             await _services.RefreshCatalogAsync();
         };
+
+        // Et toutes les cinq minutes, sans attendre un retour sur la fenêtre.
+        var horlogeAbonnement = new DispatcherTimer { Interval = TimeSpan.FromMinutes(5) };
+        horlogeAbonnement.Tick += async (_, _) =>
+        {
+            if (!_services.Subscription.IsSignedIn)
+                return;
+
+            _lastSubscriptionRefresh = DateTime.UtcNow;
+            await _services.Subscription.VerifyAsync();
+        };
+        horlogeAbonnement.Start();
         PreviewKeyDown += MainWindow_PreviewKeyDown;
 
         Loaded += (_, _) =>

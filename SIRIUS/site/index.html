@@ -1134,7 +1134,7 @@ async function renderAccount(){
         (session.role==='admin' ? '<button class="btn sm" data-action="nav" data-page="admin">' + IC.gear + ' Dashboard</button>' : '') + '</div>' +
       '</div>' +
       '<div class="acct-card">' +
-        '<div class="panel-title">Mon abonnement</div><div class="panel-desc">Services du launcher actuellement actifs.</div>' +
+        '<div class="panel-title">Mon abonnement</div><div class="panel-desc">Le même abonnement s’applique dans le launcher SIRUS : ouvre-le et connecte-toi avec cet e-mail.</div>' +
         '<div class="sub-box"><div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">' +
           '<div><div class="sub-plan">' + plan.name + '</div><div class="muted" style="font-size:12.5px;margin-top:3px">' + euro(planPrice(plan.id)) + (plan.price===0?'':' / mois') + '</div></div>' +
           '<span class="badge' + (active?'':' off') + '"><span class="dot"></span>' + (active?'Actif':'Inactif') + '</span></div>' +
@@ -1919,7 +1919,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-05.4';
+const BUILD = '2026-12-05.5';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
