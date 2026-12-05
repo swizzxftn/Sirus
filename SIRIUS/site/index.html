@@ -929,16 +929,47 @@ const Backend = {
       }
       if (patch.sub){
         const s = patch.sub;
+
+        // La base attend une date ISO, pas un nombre de millisecondes :
+        // c'est ce qui faisait échouer silencieusement les changements de plan.
+        const fin = (s.expiresAt === null || s.expiresAt === undefined || s.expiresAt === '')
+          ? null
+          : (typeof s.expiresAt === 'string' ? s.expiresAt : new Date(s.expiresAt).toISOString());
+
+        // 1) Chemin principal : fonction SQL dédiée (droits vérifiés en base).
+        let passeParLaFonction = false;
+        try {
+          const r = await sb.rpc('sirius_admin_definir_plan', {
+            p_user: userId,
+            p_plan: s.plan,
+            p_statut: s.status === 'active' ? 'actif' : 'inactif',
+            p_fin: fin
+          });
+
+          if (!r.error) passeParLaFonction = true;
+          else if (!/could not find the function|PGRST202|does not exist|schema cache/i.test(r.error.message || ''))
+            throw new Error('Abonnement non modifié : ' + expliquerRefus(r.error.message));
+        } catch(err){
+          if (!/could not find the function|PGRST202|does not exist|schema cache/i.test(err.message || '')) throw err;
+        }
+
+        if (passeParLaFonction) return;
+
+        // 2) Repli si le script SQL n'a pas encore été relancé : vue `subscriptions`.
+        const ligne = { plan:s.plan, status:s.status, expires_at:fin, updated_at:new Date().toISOString() };
+
         const { data, error } = await sb.from('subscriptions')
-          .update({ plan:s.plan, status:s.status, expires_at:s.expiresAt, updated_at:new Date().toISOString() })
+          .update(ligne)
           .eq('user_id', userId)
           .select();
 
         if (error) throw new Error('Abonnement non modifié : ' + expliquerRefus(error.message));
-        if (!data || !data.length) throw new Error(
-          'La base a refusé la modification : votre compte n’a pas le rôle administrateur, ' +
-          'ou ce membre n’a pas encore de ligne d’abonnement.'
-        );
+
+        // Aucune ligne touchée : le membre n'a pas encore d'abonnement, on le crée.
+        if (!data || !data.length){
+          const ins = await sb.from('subscriptions').insert(Object.assign({ user_id:userId }, ligne));
+          if (ins.error) throw new Error('Abonnement non créé : ' + expliquerRefus(ins.error.message));
+        }
       }
       return;
     }
