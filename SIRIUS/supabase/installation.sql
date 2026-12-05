@@ -107,6 +107,10 @@ create policy "abonnement lecture proprietaire"
 
 grant select on public.abonnements to authenticated;
 
+-- L'administrateur écrit directement dans la table : la politique RLS
+-- « abonnement ecriture admin » filtre les autres comptes.
+grant update (statut, niveau, fin) on public.abonnements to authenticated;
+
 -- Ligne créée automatiquement à chaque inscription.
 create or replace function public.sirius_nouvel_abonne()
 returns trigger

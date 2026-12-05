@@ -323,6 +323,7 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
 .admin-alerte{margin:18px 0 0;padding:16px 18px;border:1px solid #4a2626;border-radius:14px;background:#161010;
   font-size:12.5px;line-height:1.7;color:#e9d3d3}
 .admin-alerte b{color:#fff}
+.admin-test{margin-top:10px;white-space:pre-wrap;font-family:var(--mono,monospace);font-size:11px;line-height:1.7;color:#9b9b9b}
 .admin-alerte code{display:block;margin-top:10px;padding:10px 12px;border-radius:9px;background:#0d0b0b;
   border:1px solid #2a2020;font-size:11.5px;line-height:1.65;color:#c9c9c9;word-break:break-word;white-space:pre-wrap}
 .atab-dot{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;margin-left:7px;
@@ -909,10 +910,27 @@ const Backend = {
     if (MODE === 'supabase'){ await sb.from('subscriptions').update({ status:'inactive', updated_at:new Date().toISOString() }).eq('user_id', session.id); return; }
     const u = db.users.find(x => x.id === session.id); u.sub.status='inactive'; saveLocal();
   },
+  async abonnementsTous(){
+    if (MODE !== 'supabase' || !sb) return [];
+
+    const depuisVue = await sb.from('subscriptions').select('*');
+    if (!depuisVue.error && depuisVue.data && depuisVue.data.length) return depuisVue.data;
+
+    // Repli : la table réelle, si la vue est vide ou invisible.
+    const depuisTable = await sb.from('abonnements').select('user_id,statut,niveau,fin');
+    if (depuisTable.error || !depuisTable.data) return [];
+
+    return depuisTable.data.map(l => ({
+      user_id: l.user_id,
+      plan: l.niveau === 3 ? 'max' : l.niveau === 2 ? 'plus' : 'basic',
+      status: String(l.statut || '').toLowerCase() === 'actif' ? 'active' : 'inactive',
+      expires_at: l.fin
+    }));
+  },
   async listUsers(){
     if (MODE === 'supabase'){
       const { data: profs } = await sb.from('profiles').select('*').order('created_at', { ascending:false });
-      const { data: subs } = await sb.from('subscriptions').select('*');
+      const subs = await this.abonnementsTous();
       const map = Object.fromEntries((subs||[]).map(s => [s.user_id, s]));
       return (profs||[]).map(p => ({ id:p.id, email:p.email, name:p.display_name, role:p.role, createdAt:p.created_at,
         sub: map[p.id] ? { plan:map[p.id].plan, status:map[p.id].status, expiresAt:map[p.id].expires_at } : { plan:'basic', status:'active', expiresAt:null } }));
@@ -942,45 +960,54 @@ const Backend = {
           ? null
           : (typeof s.expiresAt === 'string' ? s.expiresAt : new Date(s.expiresAt).toISOString());
 
-        // 1) Chemin principal : fonction SQL dédiée (droits vérifiés en base).
-        let passeParLaFonction = false;
+        const niveau = s.plan === 'max' ? 3 : s.plan === 'plus' ? 2 : 1;
+        const statut = s.status === 'active' ? 'actif' : 'inactif';
+        const essais = [];
+
+        // 1) Fonction SQL dédiée (droits vérifiés côté base).
         try {
           const r = await sb.rpc('sirius_admin_definir_plan', {
-            p_user: userId,
-            p_plan: s.plan,
-            p_statut: s.status === 'active' ? 'actif' : 'inactif',
-            p_fin: fin
+            p_user: userId, p_plan: s.plan, p_statut: statut, p_fin: fin
           });
 
-          derniereEcriture = { quand:Date.now(), moyen:'fonction SQL', ok:!r.error, message:(r.error && r.error.message) || 'accepté' };
+          if (!r.error){
+            derniereEcriture = { quand:Date.now(), moyen:'fonction SQL', ok:true, message:'accepté' };
+            return;
+          }
+          essais.push('fonction : ' + (r.error.message || 'refus'));
+        } catch(err){ essais.push('fonction : ' + (err.message || 'refus')); }
 
-          if (!r.error) passeParLaFonction = true;
-          else if (!/could not find the function|PGRST202|does not exist|schema cache/i.test(r.error.message || ''))
-            throw new Error('Abonnement non modifié : ' + expliquerRefus(r.error.message));
-        } catch(err){
-          if (!/could not find the function|PGRST202|does not exist|schema cache/i.test(err.message || '')) throw err;
-        }
+        // 2) Écriture directe dans la table réelle.
+        try {
+          const maj = await sb.from('abonnements')
+            .update({ statut: statut, niveau: niveau, fin: fin })
+            .eq('user_id', userId)
+            .select();
 
-        if (passeParLaFonction) return;
+          if (!maj.error && maj.data && maj.data.length){
+            derniereEcriture = { quand:Date.now(), moyen:'table abonnements', ok:true, message:'accepté' };
+            return;
+          }
+          essais.push('table : ' + (maj.error ? maj.error.message : 'aucune ligne'));
+        } catch(err){ essais.push('table : ' + (err.message || 'refus')); }
 
-        // 2) Repli si le script SQL n'a pas encore été relancé : vue `subscriptions`.
-        const ligne = { plan:s.plan, status:s.status, expires_at:fin, updated_at:new Date().toISOString() };
+        // 3) Dernier recours : la vue.
+        try {
+          const vue = await sb.from('subscriptions')
+            .update({ plan:s.plan, status:s.status, expires_at:fin, updated_at:new Date().toISOString() })
+            .eq('user_id', userId)
+            .select();
 
-        const { data, error } = await sb.from('subscriptions')
-          .update(ligne)
-          .eq('user_id', userId)
-          .select();
+          if (!vue.error && vue.data && vue.data.length){
+            derniereEcriture = { quand:Date.now(), moyen:'vue subscriptions', ok:true, message:'accepté' };
+            return;
+          }
+          essais.push('vue : ' + (vue.error ? vue.error.message : 'aucune ligne'));
+        } catch(err){ essais.push('vue : ' + (err.message || 'refus')); }
 
-        derniereEcriture = { quand:Date.now(), moyen:'vue subscriptions', ok:!error && !!(data && data.length),
-                             message: error ? error.message : (data && data.length ? 'accepté' : 'aucune ligne modifiée') };
+        derniereEcriture = { quand:Date.now(), moyen:'aucun', ok:false, message: essais.join(' | ') };
+        throw new Error('Plan non enregistré — ' + essais.join(' | '));
 
-        if (error) throw new Error('Abonnement non modifié : ' + expliquerRefus(error.message));
-
-        // Aucune ligne touchée : le membre n'a pas encore d'abonnement, on le crée.
-        if (!data || !data.length){
-          const ins = await sb.from('subscriptions').insert(Object.assign({ user_id:userId }, ligne));
-          if (ins.error) throw new Error('Abonnement non créé : ' + expliquerRefus(ins.error.message));
-        }
       }
       return;
     }
@@ -1273,6 +1300,8 @@ async function renderAdmin(){
         '<div class="kv-grid"><div class="kv"><div class="k">Connexion</div><div class="v">' + (MODE==='supabase'?'En ligne':'Hors ligne') + '</div></div>' +
         '<div class="kv"><div class="k">Projet</div><div class="v mono" style="font-size:11px;word-break:break-all">' + esc(CONFIG.supabaseUrl) + '</div></div>' +
         '<div class="kv"><div class="k">Version du site</div><div class="v mono">' + esc(BUILD) + '</div></div>' +
+        '<div class="kv"><div class="k">Diagnostic</div><div class="v"><button class="btn sm" data-action="admin-test-droits">Tester mes droits</button>' +
+          '<div id="admin-test" class="admin-test">' + (diagnosticDroits || 'non lancé') + '</div></div></div>' +
         '<div class="kv"><div class="k">Dernière écriture</div><div class="v mono" style="font-size:11px">' +
           (derniereEcriture
             ? esc(derniereEcriture.moyen) + ' · ' + (derniereEcriture.ok ? 'acceptée' : 'refusée') + ' — ' + esc(String(derniereEcriture.message).slice(0, 90))
@@ -1493,7 +1522,8 @@ function monterSumUp(checkoutId, plan, montant){
    12 bis. COMMANDES — confirmation et vérification du paiement
    -------------------------------------------------------------------------- */
 /* Message lisible quand la base refuse une écriture. */
-let derniereEcriture = null;   // dernier échange avec la base (diagnostic admin)
+let derniereEcriture = null;
+let diagnosticDroits = '';   // dernier échange avec la base (diagnostic admin)
 
 function expliquerRefus(message){
   const m = String(message || '');
@@ -1704,6 +1734,38 @@ function refuserCommande(id){
   renderAdmin();
 }
 
+async function testerDroits(){
+  const boite = $('#admin-test');
+  if (boite) boite.textContent = 'Vérification…';
+
+  const lignes = ['Connexion : ' + (MODE === 'supabase' ? 'en ligne (Supabase)' : 'locale')];
+
+  if (MODE === 'supabase' && sb){
+    try {
+      const r = await sb.rpc('sirius_est_admin');
+      lignes.push('Rôle vu par la base : ' + (r.error
+        ? 'illisible — ' + r.error.message
+        : (r.data ? 'administrateur' : 'SIMPLE MEMBRE (à corriger en SQL)')));
+    } catch(e){ lignes.push('Rôle vu par la base : erreur d’appel'); }
+
+    try {
+      const pr = await sb.from('profiles').select('id');
+      lignes.push('Profils visibles : ' + ((pr.data || []).length) + (pr.error ? ' — ' + pr.error.message : ''));
+    } catch(e){}
+
+    const ab = await Backend.abonnementsTous();
+    lignes.push('Abonnements visibles : ' + ab.length);
+  }
+
+  lignes.push('Dernière écriture : ' + (derniereEcriture
+    ? derniereEcriture.moyen + ' · ' + (derniereEcriture.ok ? 'acceptée' : 'refusée') + ' — ' + derniereEcriture.message
+    : 'aucune'));
+
+  diagnosticDroits = lignes.join('\n');
+  if (boite) boite.textContent = diagnosticDroits;
+  renderAdmin();
+}
+
 /* Onde lumineuse au clic sur un bouton, un lien ou une vignette. */
 document.addEventListener('pointerdown', e => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1841,6 +1903,7 @@ document.addEventListener('click', async e => {
   if (a === 'pay-carte'){ toast('Encaissement non activé : aucun prélèvement effectué.', 'info'); return; }
   if (a === 'confirmer-commande'){ confirmerCommande(); return; }
   if (a === 'ouvrir-sumup'){ toast('Paiement ouvert chez SumUp dans un nouvel onglet.', 'shield'); return; }
+  if (a === 'admin-test-droits'){ await testerDroits(); return; }
   if (a === 'admin-valider'){ await validerCommande(el.dataset.id); return; }
   if (a === 'admin-refuser'){ refuserCommande(el.dataset.id); return; }
   if (a === 'imprimer-recu'){ window.print(); return; }
@@ -1919,7 +1982,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-05.5';
+const BUILD = '2026-12-05.6';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
