@@ -952,6 +952,8 @@ const Backend = {
             p_fin: fin
           });
 
+          derniereEcriture = { quand:Date.now(), moyen:'fonction SQL', ok:!r.error, message:(r.error && r.error.message) || 'accepté' };
+
           if (!r.error) passeParLaFonction = true;
           else if (!/could not find the function|PGRST202|does not exist|schema cache/i.test(r.error.message || ''))
             throw new Error('Abonnement non modifié : ' + expliquerRefus(r.error.message));
@@ -968,6 +970,9 @@ const Backend = {
           .update(ligne)
           .eq('user_id', userId)
           .select();
+
+        derniereEcriture = { quand:Date.now(), moyen:'vue subscriptions', ok:!error && !!(data && data.length),
+                             message: error ? error.message : (data && data.length ? 'accepté' : 'aucune ligne modifiée') };
 
         if (error) throw new Error('Abonnement non modifié : ' + expliquerRefus(error.message));
 
@@ -1171,7 +1176,8 @@ async function renderAdmin(){
   const dist = { basic:0, plus:0, max:0 }; users.forEach(u => { dist[(u.sub&&u.sub.plan)||'basic']++; });
   root.innerHTML =
     '<div class="admin-head"><div><span class="eyebrow">Dashboard</span><h2 class="h2">Administration</h2></div>' +
-    '<span class="badge"><span class="dot"></span>' + esc(session.email) + '</span></div>' +
+    '<span class="badge"><span class="dot"></span>' + esc(session.email) + '</span>' +
+    '<span class="badge" style="margin-left:8px"><span class="mono">' + esc(BUILD) + '</span></span></div>' +
     (droitsReels === false
       ? '<div class="admin-alerte"><b>Votre compte n’est pas encore administrateur dans la base.</b> ' +
         'Les changements de plan, de rôle et d’accès seront refusés. Collez ceci dans Supabase → SQL Editor, ' +
@@ -1265,7 +1271,12 @@ async function renderAdmin(){
       '</div>' +
       '<div class="panel"><div class="panel-title">Backend</div><div class="panel-desc">État de la connexion.</div>' +
         '<div class="kv-grid"><div class="kv"><div class="k">Connexion</div><div class="v">' + (MODE==='supabase'?'En ligne':'Hors ligne') + '</div></div>' +
-        '<div class="kv"><div class="k">Projet</div><div class="v mono" style="font-size:11px;word-break:break-all">' + esc(CONFIG.supabaseUrl) + '</div></div></div>' +
+        '<div class="kv"><div class="k">Projet</div><div class="v mono" style="font-size:11px;word-break:break-all">' + esc(CONFIG.supabaseUrl) + '</div></div>' +
+        '<div class="kv"><div class="k">Version du site</div><div class="v mono">' + esc(BUILD) + '</div></div>' +
+        '<div class="kv"><div class="k">Dernière écriture</div><div class="v mono" style="font-size:11px">' +
+          (derniereEcriture
+            ? esc(derniereEcriture.moyen) + ' · ' + (derniereEcriture.ok ? 'acceptée' : 'refusée') + ' — ' + esc(String(derniereEcriture.message).slice(0, 90))
+            : 'aucune pour l’instant') + '</div></div></div>' +
         (MODE==='demo'?'<p class="auth-note" style="margin-top:16px">Pour passer en production : collez la clé <b>anon</b> dans CONFIG.supabaseAnonKey, exécutez le SQL fourni (SIRIUS/supabase/installation.sql) et donnez le rôle admin à votre compte. N’utilisez jamais la clé service_role dans le site.</p>':'') +
       '</div>';
   }
@@ -1482,6 +1493,8 @@ function monterSumUp(checkoutId, plan, montant){
    12 bis. COMMANDES — confirmation et vérification du paiement
    -------------------------------------------------------------------------- */
 /* Message lisible quand la base refuse une écriture. */
+let derniereEcriture = null;   // dernier échange avec la base (diagnostic admin)
+
 function expliquerRefus(message){
   const m = String(message || '');
   if (/row-level security|policy|permission denied/i.test(m))
@@ -1906,7 +1919,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-05.3';
+const BUILD = '2026-12-05.4';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est

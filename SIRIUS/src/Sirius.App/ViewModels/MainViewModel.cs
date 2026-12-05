@@ -215,7 +215,7 @@ public sealed class MainViewModel : ObservableObject
         get
         {
             if (!_services.Subscription.IsSignedIn)
-                return "Mode démonstration";
+                return "Non connecté · cliquez ici";
 
             var palier = _services.Subscription.ActiveTier;
 
