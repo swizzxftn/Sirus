@@ -36,6 +36,24 @@ C'est la **seule** clé qui a le droit d'être dans une page web.
 Basic **1 €/mois** · Plus **3 €/mois** · Max **5 €/mois** (modifiables dans
 l'admin du site). Le launcher reste gratuit au téléchargement.
 
+## 4 ter. La confirmation de paiement
+
+Chaque commande reçoit un **numéro** (`SIR-XXXXXX`) affiché dans le récapitulatif.
+
+1. Le client paie chez SumUp (lien ou module carte).
+2. Il colle le **code de transaction** de son reçu SumUp dans le bloc
+   « Confirmer votre paiement ».
+3. Un **reçu** s'affiche : numéro, date, compte, formule, TVA, code, montant,
+   état « En attente de vérification » (imprimable / enregistrable en PDF).
+4. Dans l'admin, onglet **Commandes** : vous comparez le code avec SumUp puis
+   **Valider** — l'abonnement s'active immédiatement, ou **Refuser**.
+
+Quand le module SumUp est actif (clés sur Vercel), le paiement est vérifié
+automatiquement : le reçu passe directement en « Paiement confirmé par SumUp »
+sans intervention.
+
+Nouvelle table nécessaire : `public.commandes` (section 5 bis du SQL).
+
 ## 4 bis. Le paiement par carte
 
 Le site affiche : récapitulatif de commande (plan, compte, renouvellement,
