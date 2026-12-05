@@ -295,6 +295,12 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
   background:#161010;border:1px solid #4a2626;border-radius:14px;padding:14px 16px;font-size:12.5px;line-height:1.65;
   color:#e9d3d3;box-shadow:0 24px 60px rgba(0,0,0,.7)}
 #base-alerte b{color:#fff}
+.pay-go{border:1px solid var(--line);border-radius:16px;padding:22px;background:rgba(255,255,255,.02)}
+.pay-go-titre{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:600;margin-bottom:10px}
+.pay-go-titre svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9}
+.pay-go p{margin:0 0 16px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.pay-go .btn{width:100%;justify-content:center}
+.pay-go-note{margin-top:12px;font-size:11px;color:#6f6f6f;text-align:center}
 .pay-confirm{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:20px 22px;background:rgba(255,255,255,.02)}
 .pay-confirm-titre{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:600;margin-bottom:8px}
 .pay-confirm-titre svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
@@ -688,9 +694,9 @@ const CONFIG = {
     // Un lien de paiement est public par nature : il n'y a rien à cacher.
     // Une fois collés, la page SumUp s'affiche DANS la commande, argent réel.
     links: {
-      basic: 'https://pay.sumup.com/r/s/QLFFIHLN',   // 1 €/mois
+      basic: 'https://pay.sumup.com/r/s/QRZKNIF3',   // 1 €/mois
       plus:  'https://pay.sumup.com/r/s/QDJPZH8N',   // 3 €/mois
-      max:   'https://pay.sumup.com/r/s/QRZKNIF3'    // 5 €/mois
+      max:   'https://pay.sumup.com/r/s/QLFFIHLN'    // 5 €/mois
     },
   },
 };
@@ -764,7 +770,7 @@ function hashPw(s){ let h = 5381; for (let i=0;i<s.length;i++) h = ((h<<5)+h+s.c
 /* --------------------------------------------------------------------------
    3. ÉTAT LOCAL (mode démo) + RÉGLAGES
    -------------------------------------------------------------------------- */
-const LS_KEY = 'sirus.site.v1';
+const LS_KEY = 'sirus.site.v2';
 const storage = (() => { try { const k='__t'; localStorage.setItem(k,'1'); localStorage.removeItem(k); return localStorage; } catch(e){ const m={}; return {getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}; } })();
 
 let MODE = 'demo';           // 'demo' | 'supabase'
@@ -1370,11 +1376,17 @@ function afficherLienSumUp(url, montant){
   const zone = $('#pay-zone');
   if (!zone) return;
 
+  // SumUp interdit l'affichage de sa page de paiement dans un cadre
+  // (protection anti-phishing) : on ouvre donc son guichet dans un onglet.
   zone.innerHTML =
-    '<iframe class="pay-frame" src="' + esc(url) + '" title="Paiement SumUp" ' +
-      'allow="payment; camera" referrerpolicy="no-referrer-when-downgrade"></iframe>' +
-    '<div class="pay-frame-note"><span>Paiement traité par SumUp · carte, 3-D Secure.</span>' +
-      '<a href="' + esc(url) + '" target="_blank" rel="noopener">Ouvrir dans un onglet</a></div>' +
+    '<div class="pay-go">' +
+      '<div class="pay-go-titre">' + IC.shield + ' Paiement sécurisé par SumUp</div>' +
+      '<p>Le règlement s’ouvre chez SumUp : votre carte est saisie sur sa page sécurisée, jamais sur ce site. ' +
+      'Revenez ensuite sur cet onglet pour confirmer votre commande.</p>' +
+      '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener" data-action="ouvrir-sumup">' +
+        IC.bolt + ' Payer ' + euro(montant) + ' avec SumUp</a>' +
+      '<div class="pay-go-note">Carte bancaire · 3-D Secure · aucune donnée bancaire sur ce site.</div>' +
+    '</div>' +
     blocConfirmation(montant);
 }
 
@@ -1815,6 +1827,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'pay-carte'){ toast('Encaissement non activé : aucun prélèvement effectué.', 'info'); return; }
   if (a === 'confirmer-commande'){ confirmerCommande(); return; }
+  if (a === 'ouvrir-sumup'){ toast('Paiement ouvert chez SumUp dans un nouvel onglet.', 'shield'); return; }
   if (a === 'admin-valider'){ await validerCommande(el.dataset.id); return; }
   if (a === 'admin-refuser'){ refuserCommande(el.dataset.id); return; }
   if (a === 'imprimer-recu'){ window.print(); return; }
