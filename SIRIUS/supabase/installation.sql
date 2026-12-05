@@ -197,9 +197,9 @@ grant select on public.liens_paiement to anon, authenticated;
 
 -- Les trois liens de paiement du site (1 €, 3 €, 5 €).
 insert into public.liens_paiement (niveau, url, libelle) values
-  (1, 'https://pay.sumup.com/r/s/QLFFIHLN', 'Basic — 1 €/mois'),
+  (1, 'https://pay.sumup.com/r/s/QRZKNIF3', 'Basic — 1 €/mois'),
   (2, 'https://pay.sumup.com/r/s/QDJPZH8N', 'Plus — 3 €/mois'),
-  (3, 'https://pay.sumup.com/r/s/QRZKNIF3', 'Max — 5 €/mois')
+  (3, 'https://pay.sumup.com/r/s/QLFFIHLN', 'Max — 5 €/mois')
 on conflict (niveau) do update
   set url = excluded.url, libelle = excluded.libelle;
 
