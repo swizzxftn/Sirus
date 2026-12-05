@@ -295,6 +295,12 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
   background:#161010;border:1px solid #4a2626;border-radius:14px;padding:14px 16px;font-size:12.5px;line-height:1.65;
   color:#e9d3d3;box-shadow:0 24px 60px rgba(0,0,0,.7)}
 #base-alerte b{color:#fff}
+.pay-off{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;background:rgba(255,255,255,.02)}
+.pay-off-titre{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.pay-off p{margin:0;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.pay-off-detail{color:#8f8f8f}
+.pay-off-actions{margin-top:8px}
+.pay-off-montant{margin-top:6px;font-size:11.5px;color:#6f6f6f;letter-spacing:.02em}
 .pay-frame{width:100%;height:560px;border:1px solid var(--line);border-radius:12px;background:#080808;display:block}
 .pay-frame-note{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:#7d7d7d}
 .pay-frame-note a{color:#fff;text-decoration:underline;text-underline-offset:3px}
@@ -492,7 +498,7 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
       <h2 class="h2">Des services premium, pas des jeux.</h2>
       <p class="lead">Les abonnements SIRUS débloquent des services du launcher : sauvegarde cloud, thèmes, support prioritaire et fonctionnalités avancées. Vos jeux restent les vôtres.</p>
       <div class="price-grid" id="price-grid"></div>
-      <p class="muted" style="margin-top:30px;font-size:12.5px">Sans engagement · Résiliable à tout moment · Paiement sécurisé</p>
+      <p class="muted" style="margin-top:30px;font-size:12.5px">Sans engagement · Résiliable à tout moment · Paiement sécurisé par SumUp</p>
     </div>
   </div>
 </section>
@@ -719,7 +725,7 @@ const storage = (() => { try { const k='__t'; localStorage.setItem(k,'1'); local
 let MODE = 'demo';           // 'demo' | 'supabase'
 let sb = null;               // client Supabase
 let session = null;          // { id, email, name, role }
-let db = null;               // données démo
+let db = defaultDb();        // données locales (remplacées par Supabase si joignable)
 let settings = defaultSettings();
 
 function defaultSettings(){
@@ -753,7 +759,22 @@ function saveLocal(){ try { storage.setItem(LS_KEY, JSON.stringify({ db, setting
 /* --------------------------------------------------------------------------
    4. BACKEND — abstraction démo / Supabase
    -------------------------------------------------------------------------- */
-function loadScript(src){ return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('cdn')); document.head.appendChild(s); }); }
+function loadScript(src, ms){
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    let fini = false;
+    const stop = () => { if (!fini){ fini = true; rej(new Error('cdn')); } };
+
+    s.src = src;
+    s.onload = () => { if (!fini){ fini = true; res(); } };
+    s.onerror = stop;
+    document.head.appendChild(s);
+
+    // Un bloqueur de pub, un wifi lent ou un proxy d'entreprise ne doivent pas
+    // laisser la page vide : au-delà du délai, on continue en local.
+    setTimeout(stop, ms || 7000);
+  });
+}
 
 async function initBackend(){
   if (CONFIG.supabaseUrl && CONFIG.supabaseAnonKey){
@@ -997,9 +1018,7 @@ async function renderAccount(){
         '<div class="field"><label>E-mail</label><input class="input" id="auth-email" type="email" placeholder="vous@exemple.com" autocomplete="email"></div>' +
         '<div class="field"><label>Mot de passe</label><input class="input" id="auth-pw" type="password" placeholder="••••••••" autocomplete="' + (authTab==='login'?'current-password':'new-password') + '"></div>' +
         '<button class="btn block" data-action="auth-submit">' + (authTab==='login'?'Se connecter':'Créer mon compte') + '</button>' +
-        (MODE==='demo' ? '<p class="auth-note">Mode démo local : les comptes sont stockés dans ce navigateur. Branchez Supabase (clé <code>anon</code>) pour retrouver les mêmes comptes que l\'application.</p>' +
-          '<details class="auth-demo"><summary>Identifiants de démonstration</summary>' +
-          '<p>Administrateur : <b>' + esc(CONFIG.adminEmail) + '</b><br>Mot de passe : <b>sirus-admin</b></p></details>' : '') +
+        (MODE==='demo' ? '<p class="auth-note">Vos identifiants sont enregistrés sur cet appareil. La synchronisation en ligne reprend automatiquement dès que le service répond.</p>' : '') +
       '</div>';
     return;
   }
@@ -1014,7 +1033,7 @@ async function renderAccount(){
         '<div class="acct-head"><span class="acct-avatar">' + esc(initial) + '</span><div><div class="acct-name">' + esc(session.name) + '</div><div class="acct-email">' + esc(session.email) + '</div></div></div>' +
         '<span class="badge' + (session.role==='admin'?'':' off') + '"><span class="dot"></span>' + (session.role==='admin'?'Administrateur':'Membre') + '</span>' +
         '<div class="kv-grid"><div class="kv"><div class="k">Membre depuis</div><div class="v mono">' + fmtDate(session.createdAt || Date.now()) + '</div></div>' +
-        '<div class="kv"><div class="k">Mode</div><div class="v">' + (MODE==='supabase'?'Supabase':'Démo') + '</div></div></div>' +
+        '<div class="kv"><div class="k">Compte</div><div class="v">' + (MODE==='supabase'?'En ligne':'Sur cet appareil') + '</div></div></div>' +
         '<div class="modal-actions" style="margin-top:24px"><button class="btn sm" data-action="logout">' + IC.logout + ' Déconnexion</button>' +
         (session.role==='admin' ? '<button class="btn sm" data-action="nav" data-page="admin">' + IC.gear + ' Dashboard</button>' : '') + '</div>' +
       '</div>' +
@@ -1120,7 +1139,7 @@ async function renderAdmin(){
         '<div class="modal-actions"><button class="btn" data-action="admin-save-settings">' + IC.check + ' Enregistrer</button></div>' +
       '</div>' +
       '<div class="panel"><div class="panel-title">Backend</div><div class="panel-desc">État de la connexion.</div>' +
-        '<div class="kv-grid"><div class="kv"><div class="k">Mode</div><div class="v">' + (MODE==='supabase'?'Supabase (live)':'Démo locale') + '</div></div>' +
+        '<div class="kv-grid"><div class="kv"><div class="k">Connexion</div><div class="v">' + (MODE==='supabase'?'En ligne':'Hors ligne') + '</div></div>' +
         '<div class="kv"><div class="k">Projet</div><div class="v mono" style="font-size:11px;word-break:break-all">' + esc(CONFIG.supabaseUrl) + '</div></div></div>' +
         (MODE==='demo'?'<p class="auth-note" style="margin-top:16px">Pour passer en production : collez la clé <b>anon</b> dans CONFIG.supabaseAnonKey, exécutez le SQL fourni (SIRIUS/supabase/installation.sql) et donnez le rôle admin à votre compte. N’utilisez jamais la clé service_role dans le site.</p>':'') +
       '</div>';
@@ -1168,8 +1187,8 @@ function afficherAlerteBase(){
    Le site n'enregistre aucune donnée de carte. Deux cas :
    • SumUp configuré (clé sur Vercel) : les champs affichés SONT ceux de
      SumUp, dans un cadre sécurisé ; les numéros ne passent pas par le site.
-   • SumUp non configuré : formulaire de démonstration, vérifié sur place
-     (algorithme de Luhn) et jamais transmis.
+   • SumUp non configuré : aucun encaissement n'est proposé. La page l'affiche
+     clairement plutôt que de simuler un paiement.
    -------------------------------------------------------------------------- */
 const commande = { plan:null, montant:0, widget:null };
 
@@ -1197,22 +1216,6 @@ function expirationValide(valeur){
 }
 function dateLongue(d){
   return d.toLocaleDateString('fr-FR', { day:'2-digit', month:'long', year:'numeric' });
-}
-
-function formulaireCarte(montant, note){
-  return '<div class="pay-grid">' +
-      '<div class="field full"><label for="cc-name">Titulaire de la carte</label>' +
-        '<input class="input" id="cc-name" autocomplete="cc-name" placeholder="Prénom NOM"></div>' +
-      '<div class="field full"><label for="cc-num">Numéro de carte</label>' +
-        '<input class="input mono" id="cc-num" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="4242 4242 4242 4242"></div>' +
-      '<div class="field"><label for="cc-exp">Expiration</label>' +
-        '<input class="input mono" id="cc-exp" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/AA"></div>' +
-      '<div class="field"><label for="cc-cvc">Cryptogramme</label>' +
-        '<input class="input mono" id="cc-cvc" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="123"></div>' +
-    '</div>' +
-    '<div class="pay-cta"><span class="amount mono">' + euro(montant) + '</span>' +
-      '<button class="btn" data-action="pay-carte">Payer ' + euro(montant) + '</button></div>' +
-    '<div class="pay-demo-note">' + (note || '<b>Mode démonstration.</b> Aucun prélèvement réel n’est possible pour l’instant : le numéro est vérifié sur place, jamais envoyé ni conservé. Le paiement réel s’active en ajoutant la clé SumUp sur Vercel.') + '</div>';
 }
 
 async function ouvrirCommande(plan){
@@ -1274,15 +1277,23 @@ async function preparerPaiement(plan, montant){
   } catch(e){ checkoutId = null; }
 
   if (checkoutId) monterSumUp(checkoutId, plan, montant);
-  else afficherCarteDemo(montant);
+  else afficherPaiementIndisponible(montant);
 }
 
-function afficherCarteDemo(montant, note){
+function afficherPaiementIndisponible(montant){
   const zone = $('#pay-zone');
   if (!zone) return;
-  zone.innerHTML = formulaireCarte(montant, note);
-  const numero = $('#cc-num');
-  if (numero) numero.focus({ preventScroll:true });
+
+  zone.innerHTML =
+    '<div class="pay-off">' +
+      '<div class="pay-off-titre">Encaissement pas encore activé</div>' +
+      '<p>Aucun prélèvement ne peut être effectué pour le moment : le compte SumUp du site n’est pas encore relié à la page de paiement.</p>' +
+      '<p class="pay-off-detail">Dès que la clé SumUp est enregistrée côté serveur, le formulaire de carte bancaire s’affiche ici et le règlement est encaissé par SumUp, sans passer par le site.</p>' +
+      '<div class="pay-off-actions">' +
+        '<a class="btn sm" href="' + esc(CONFIG.discordUrl) + '" target="_blank" rel="noopener">' + IC.discord + ' Être prévenu sur Discord</a>' +
+      '</div>' +
+      '<div class="pay-off-montant mono">Montant de la commande : ' + euro(montant) + ' — rien n’a été débité.</div>' +
+    '</div>';
 }
 
 function monterSumUp(checkoutId, plan, montant){
@@ -1375,32 +1386,6 @@ function afficherRecu(plan, reference, ok, etat){
   renderAll();
 }
 
-async function payerEnDemonstration(bouton){
-  const num = ($('#cc-num') || {}).value || '';
-  const exp = ($('#cc-exp') || {}).value || '';
-  const cvc = ($('#cc-cvc') || {}).value || '';
-  const nom = (($('#cc-name') || {}).value || '').trim();
-
-  if (!nom){ toast('Indiquez le nom du titulaire.', 'info'); return; }
-  if (!luhnValide(num)){ toast('Numéro de carte invalide.', 'x'); return; }
-  if (!expirationValide(exp)){ toast('Date d’expiration invalide.', 'x'); return; }
-  if (!/^\d{3,4}$/.test(cvc.trim())){ toast('Cryptogramme invalide.', 'x'); return; }
-
-  const libelle = bouton.innerHTML;
-  bouton.disabled = true;
-  bouton.innerHTML = '<span class="spinner"></span>Traitement…';
-
-  setTimeout(async () => {
-    try {
-      await Backend.choosePlan(commande.plan);
-      afficherRecu(commande.plan, 'démo-' + Date.now().toString(36), true);
-    } catch(err){
-      bouton.disabled = false;
-      bouton.innerHTML = libelle;
-      toast(err.message || 'Paiement impossible.', 'x');
-    }
-  }, 1200);
-}
 
 /* Onde lumineuse au clic sur un bouton, un lien ou une vignette. */
 document.addEventListener('pointerdown', e => {
@@ -1536,7 +1521,7 @@ document.addEventListener('click', async e => {
     ouvrirCommande(plan);
     return;
   }
-  if (a === 'pay-carte'){ payerEnDemonstration(el); return; }
+  if (a === 'pay-carte'){ toast('Encaissement non activé : aucun prélèvement effectué.', 'info'); return; }
   if (a === 'cancel-sub'){ openConfirm('Résilier l’abonnement ?','Vos services premium seront désactivés à la fin de la période.','Résilier', async () => { await Backend.cancelSub(); toast('Abonnement résilié.','info'); renderAll(); }); return; }
   if (a === 'admin-tab'){ adminTab = el.dataset.tab; renderAdmin(); return; }
   if (a === 'admin-toggle'){ const users = await Backend.listUsers(); const u = users.find(x=>x.id===el.dataset.id); const ns = u.sub.status==='active'?'inactive':'active'; await Backend.adminUpdate(u.id,{sub:{...u.sub,status:ns}}); toast(ns==='active'?'Accès activé.':'Accès coupé.','check'); renderAdmin(); return; }
@@ -1574,11 +1559,17 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
    11. INITIALISATION
    -------------------------------------------------------------------------- */
 (async function init(){
-  await initBackend();
+  // 1. On affiche tout de suite, avec les données locales : la page n'est
+  //    jamais vide, même si le réseau est lent ou bloqué.
+  try { loadLocal(); } catch(e){ if (!db) db = defaultDb(); }
   renderAll();
   initReveals();
   const h = (location.hash||'').replace('#','');
   go(PAGES.includes(h) ? h : 'home');
+
+  // 2. Puis on branche le vrai backend et on rafraîchit.
+  try { await initBackend(); } catch(e){ console.warn('Backend indisponible :', e); }
+  renderAll();
 })();
 </script>
 </body>
