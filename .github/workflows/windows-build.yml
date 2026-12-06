@@ -76,7 +76,10 @@ jobs:
             Out-File SIRIUS/publish/SHA256SUMS.txt -Encoding ascii
           Get-ChildItem SIRIUS/publish | Select-Object Name, Length
 
+      # L'archive d'artefact est un confort : son échec ne doit pas empêcher
+      # la publication de l'exécutable dans les releases.
       - name: Upload artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: Sirius-win-x64
