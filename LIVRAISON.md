@@ -54,6 +54,15 @@ sans intervention.
 
 Nouvelle table nécessaire : `public.commandes` (section 9.3 du SQL).
 
+## 4 quater. Les codes d'activation
+
+Admin → onglet **Codes** → formule + durée + utilisations → **Créer le code**.
+Le code s'affiche (`SIRUS-XXXX-XXXX`) avec un bouton **Copier**. Le client le
+saisit dans son compte sur le site : l'abonnement s'ouvre immédiatement, sans
+paiement. Un code peut être désactivé à tout moment.
+
+Table : `public.codes_acces` (section 12 du SQL).
+
 ## 4 bis. Le paiement par carte
 
 Le site affiche : récapitulatif de commande (plan, compte, renouvellement,

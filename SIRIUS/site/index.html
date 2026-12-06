@@ -295,6 +295,13 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
   background:#161010;border:1px solid #4a2626;border-radius:14px;padding:14px 16px;font-size:12.5px;line-height:1.65;
   color:#e9d3d3;box-shadow:0 24px 60px rgba(0,0,0,.7)}
 #base-alerte b{color:#fff}
+.code-ligne{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.code-ligne .input{flex:1 1 200px;letter-spacing:.08em}
+.code-resultat{margin-top:12px;font-size:12.5px;line-height:1.7;color:var(--muted)}
+.code-resultat b{color:#fff}
+.code-cree{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.code-cree .mono{font-size:16px;letter-spacing:.1em}
 .pay-go{border:1px solid var(--line);border-radius:16px;padding:22px;background:rgba(255,255,255,.02)}
 .pay-go-titre{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:600;margin-bottom:10px}
 .pay-go-titre svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9}
@@ -540,7 +547,8 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
       <h2 class="h2">Des services premium, pas des jeux.</h2>
       <p class="lead">Les abonnements SIRUS débloquent des services du launcher : sauvegarde cloud, thèmes, support prioritaire et fonctionnalités avancées. Vos jeux restent les vôtres.</p>
       <div class="price-grid" id="price-grid"></div>
-      <p class="muted" style="margin-top:30px;font-size:12.5px">Sans engagement · Résiliable à tout moment · Paiement sécurisé par SumUp</p>
+      <p class="muted" style="margin-top:30px;font-size:12.5px">Sans engagement · Résiliable à tout moment · Paiement sécurisé par SumUp<br>' +
+      '<span style="opacity:.75">Un code d’activation ? <a href="#compte" data-action="nav" data-page="compte" style="text-decoration:underline">Activez-le depuis votre compte</a>.</span></p>
     </div>
   </div>
 </section>
@@ -1171,6 +1179,15 @@ async function renderAccount(){
         '<div class="modal-actions"><button class="btn" data-action="nav" data-page="abonnements">Changer de plan</button>' +
         (active && plan.id!=='basic' ? '<button class="btn" data-action="cancel-sub">Résilier</button>' : '') + '</div>' +
       '</div>' +
+      '<div class="acct-card">' +
+        '<div class="panel-title">Un code d’activation ?</div>' +
+        '<div class="panel-desc">Le code fourni avec votre achat ou votre invitation ouvre l’abonnement immédiatement, sans paiement.</div>' +
+        '<div class="code-ligne">' +
+          '<input class="input mono" id="code-acces" placeholder="SIRUS-XXXX-XXXX" autocomplete="off" spellcheck="false" style="text-transform:uppercase">' +
+          '<button class="btn" data-action="activer-code">Activer</button>' +
+        '</div>' +
+        '<div id="code-resultat" class="code-resultat">' + (messageCode || '') + '</div>' +
+      '</div>' +
     '</div>';
 }
 
@@ -1216,6 +1233,7 @@ async function renderAdmin(){
       '<button class="atab' + (adminTab==='users'?' active':'') + '" data-action="admin-tab" data-tab="users">Abonnés</button>' +
       '<button class="atab' + (adminTab==='commandes'?' active':'') + '" data-action="admin-tab" data-tab="commandes">Commandes' +
         (enAttente ? '<span class="atab-dot">' + enAttente + '</span>' : '') + '</button>' +
+      '<button class="atab' + (adminTab==='codes'?' active':'') + '" data-action="admin-tab" data-tab="codes">Codes</button>' +
       '<button class="atab' + (adminTab==='settings'?' active':'') + '" data-action="admin-tab" data-tab="settings">Réglages</button>' +
     '</div><div id="admin-body"></div>';
   const body = $('#admin-body');
@@ -1240,6 +1258,47 @@ async function renderAdmin(){
           '<td><span class="pill' + (u.sub&&u.sub.status==='active'?'':' off') + '">' + (u.sub&&u.sub.status==='active'?'Actif':'Inactif') + '</span></td>' +
           '<td class="mono">' + fmtDate(u.createdAt) + '</td></tr>').join('') +
         '</tbody></table></div></div>';
+  } else if (adminTab === 'codes'){
+    const codes = await codesAdmin();
+    const libelle = { basic:'Basic', plus:'Plus', max:'Max' };
+    body.innerHTML =
+      '<div class="panel"><div class="panel-title">Créer un code d’activation</div>' +
+      '<div class="panel-desc">Le client saisit ce code dans son compte sur le site : l’abonnement s’ouvre aussitôt, sans paiement.</div>' +
+      '<div class="set-row"><div class="set-info"><div class="set-label">Formule</div><div class="set-desc">Niveau débloqué.</div></div>' +
+        '<div class="set-control"><select class="input" id="code-plan">' +
+          ['basic','plus','max'].map(k => '<option value="' + k + '"' + (k==='plus'?' selected':'') + '>' + libelle[k] + '</option>').join('') +
+        '</select></div></div>' +
+      '<div class="set-row"><div class="set-info"><div class="set-label">Durée (jours)</div><div class="set-desc">30 par défaut.</div></div>' +
+        '<div class="set-control"><input class="input" id="code-jours" type="number" min="1" max="3650" value="30"></div></div>' +
+      '<div class="set-row"><div class="set-info"><div class="set-label">Utilisations</div><div class="set-desc">1 = code personnel. Plus = code partageable.</div></div>' +
+        '<div class="set-control"><input class="input" id="code-usages" type="number" min="1" max="1000" value="1"></div></div>' +
+      '<div class="modal-actions"><button class="btn" data-action="admin-creer-code">Créer le code</button></div>' +
+      (dernierCodeCree
+        ? '<div class="code-cree"><div><div class="muted" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase">Dernier code créé</div>' +
+          '<div class="mono">' + esc(dernierCodeCree) + '</div></div>' +
+          '<button class="btn sm" data-action="copier-code" data-code="' + esc(dernierCodeCree) + '">Copier</button></div>'
+        : '') +
+      '</div>' +
+      '<div class="panel"><div class="panel-title">Codes existants</div><div class="panel-desc">Désactivez un code pour qu’il ne serve plus.</div>' +
+      (codes.length
+        ? '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Formule</th><th>Durée</th><th>Utilisé</th><th>État</th><th></th></tr></thead><tbody>' +
+          codes.map(c => {
+            const restant = (c.usages_max || 1) - (c.usages || 0);
+            const etat = !c.actif ? 'Désactivé' : (restant <= 0 ? 'Épuisé' : 'Disponible');
+            return '<tr><td class="mono">' + esc(c.code) + '</td>' +
+              '<td><span class="pill">' + esc(libelle[c.plan] || c.plan) + '</span></td>' +
+              '<td class="mono">' + (c.jours || 30) + ' j</td>' +
+              '<td class="mono">' + (c.usages || 0) + ' / ' + (c.usages_max || 1) + '</td>' +
+              '<td><span class="pill' + (etat === 'Disponible' ? '' : ' off') + '">' + etat + '</span></td>' +
+              '<td><div class="row-actions">' +
+                '<button class="btn sm" data-action="copier-code" data-code="' + esc(c.code) + '">Copier</button>' +
+                '<button class="btn sm" data-action="admin-basculer-code" data-code="' + esc(c.code) + '" data-actif="' + (c.actif ? '0' : '1') + '">' +
+                  (c.actif ? 'Désactiver' : 'Réactiver') + '</button>' +
+              '</div></td></tr>';
+          }).join('') +
+        '</tbody></table></div>'
+        : '<p class="auth-note">Aucun code pour l’instant. Créez-en un ci-dessus.</p>') +
+      '</div>';
   } else if (adminTab === 'commandes'){
     const libelle = { a_verifier:'À vérifier', paye:'Payée', valide:'Validée', refuse:'Refusée' };
     body.innerHTML =
@@ -1523,7 +1582,9 @@ function monterSumUp(checkoutId, plan, montant){
    -------------------------------------------------------------------------- */
 /* Message lisible quand la base refuse une écriture. */
 let derniereEcriture = null;
-let diagnosticDroits = '';   // dernier échange avec la base (diagnostic admin)
+let diagnosticDroits = '';
+let dernierCodeCree = '';
+let messageCode = '';   // dernier échange avec la base (diagnostic admin)
 
 function expliquerRefus(message){
   const m = String(message || '');
@@ -1734,6 +1795,94 @@ function refuserCommande(id){
   renderAdmin();
 }
 
+/* --------------------------------------------------------------------------
+   12 ter. CODES D'ACTIVATION
+   -------------------------------------------------------------------------- */
+async function activerCode(){
+  const champ = $('#code-acces');
+  const zone = $('#code-resultat');
+  const code = (champ ? champ.value : '').trim().toUpperCase();
+
+  if (code.length < 4){ toast('Saisissez le code complet.', 'info'); if (champ) champ.focus(); return; }
+  if (!session){ toast('Connectez-vous pour activer un code.', 'info'); return; }
+
+  messageCode = '';
+  if (zone) zone.innerHTML = 'Vérification du code…';
+
+  if (MODE !== 'supabase' || !sb){
+    if (zone) zone.innerHTML = 'L’activation d’un code nécessite la connexion au service en ligne.';
+    toast('Service en ligne indisponible.', 'x');
+    return;
+  }
+
+  try {
+    const { data, error } = await sb.rpc('sirius_utiliser_code', { p_code: code });
+    if (error) throw new Error(expliquerCode(error.message));
+
+    const ligne = Array.isArray(data) ? data[0] : data;
+    const nom = PLAN_MAP[(ligne && ligne.plan) || 'basic'].name;
+
+    await Backend.choosePlan((ligne && ligne.plan) || 'basic').catch(() => {});
+    if (champ) champ.value = '';
+
+    messageCode = '<b>Code accepté.</b> Formule ' + esc(nom) + ' active' +
+      (ligne && ligne.fin ? ' jusqu’au ' + fmtDate(new Date(ligne.fin).getTime()) : '') + '.';
+
+    toast('Abonnement ' + nom + ' activé.', 'check');
+    renderAccount(); renderPricing(); renderNav();
+  } catch(err){
+    messageCode = esc(err.message || 'Code refusé.');
+    toast(err.message || 'Code refusé.', 'x');
+    renderAccount();
+  }
+}
+
+/* Traduction des refus de la fonction SQL. */
+function expliquerCode(message){
+  const m = String(message || '');
+  if (/inconnu/i.test(m)) return 'Code inconnu : vérifiez les caractères.';
+  if (/expir/i.test(m)) return 'Ce code a expiré.';
+  if (/déjà été utilisé|deja/i.test(m)) return 'Ce code a déjà été utilisé.';
+  if (/désactivé|desactive/i.test(m)) return 'Ce code a été désactivé par l’administrateur.';
+  if (/Connectez/i.test(m)) return 'Connectez-vous pour activer un code.';
+  return m || 'Code refusé.';
+}
+
+async function creerCodeAdmin(){
+  try {
+    const plan = ($('#code-plan') || {}).value || 'plus';
+    const jours = parseInt((($('#code-jours') || {}).value || '30'), 10);
+    const usages = parseInt((($('#code-usages') || {}).value || '1'), 10);
+
+    if (MODE !== 'supabase' || !sb) throw new Error('Service en ligne indisponible.');
+
+    const { data, error } = await sb.rpc('sirius_creer_code', {
+      p_plan: plan, p_jours: jours, p_usages: usages
+    });
+    if (error) throw new Error(expliquerRefus(error.message));
+
+    dernierCodeCree = String(data || '');
+    toast('Code créé : ' + dernierCodeCree, 'check');
+    renderAdmin();
+  } catch(err){ toast(err.message || 'Création impossible.', 'x'); }
+}
+
+async function codesAdmin(){
+  if (MODE !== 'supabase' || !sb) return [];
+  try {
+    const { data } = await sb.from('codes_acces').select('*').order('cree_le', { ascending:false }).limit(100);
+    return data || [];
+  } catch(e){ return []; }
+}
+
+async function basculerCode(code, actif){
+  try {
+    await sb.from('codes_acces').update({ actif: actif }).eq('code', code);
+    toast(actif ? 'Code réactivé.' : 'Code désactivé.', 'check');
+    renderAdmin();
+  } catch(e){ toast('Action impossible.', 'x'); }
+}
+
 async function testerDroits(){
   const boite = $('#admin-test');
   if (boite) boite.textContent = 'Vérification…';
@@ -1903,6 +2052,15 @@ document.addEventListener('click', async e => {
   if (a === 'pay-carte'){ toast('Encaissement non activé : aucun prélèvement effectué.', 'info'); return; }
   if (a === 'confirmer-commande'){ confirmerCommande(); return; }
   if (a === 'ouvrir-sumup'){ toast('Paiement ouvert chez SumUp dans un nouvel onglet.', 'shield'); return; }
+  if (a === 'activer-code'){ await activerCode(); return; }
+  if (a === 'copier-code'){
+    const code = el.dataset.code || '';
+    try { await navigator.clipboard.writeText(code); toast('Code copié : ' + code, 'check'); }
+    catch(e){ toast('Code : ' + code, 'info'); }
+    return;
+  }
+  if (a === 'admin-creer-code'){ await creerCodeAdmin(); return; }
+  if (a === 'admin-basculer-code'){ await basculerCode(el.dataset.code, el.dataset.actif === '1'); return; }
   if (a === 'admin-test-droits'){ await testerDroits(); return; }
   if (a === 'admin-valider'){ await validerCommande(el.dataset.id); return; }
   if (a === 'admin-refuser'){ refuserCommande(el.dataset.id); return; }
@@ -1982,7 +2140,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-05.6';
+const BUILD = '2026-12-06.1';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
