@@ -300,12 +300,23 @@ public sealed class HomeViewModel : ObservableObject
         var query = _search.Trim();
 
         Cards.Clear();
+
+        // Sans recherche, l'accueil ne montre que les fiches cochées « À la une »
+        // dans l'administration : une fiche non retenue reste dans la bibliothèque.
+        var auMoinsUneVedette = _allCards.Any(c => c.Item?.Item?.IsFeatured == true);
+
         foreach (var card in _allCards)
         {
-            if (query.Length > 0 &&
-                !card.Title.Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                !card.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
+            if (query.Length > 0)
+            {
+                if (!card.Title.Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                    !card.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
+                    continue;
+            }
+            else if (auMoinsUneVedette && card.Item?.Item?.IsFeatured != true)
+            {
                 continue;
+            }
 
             Cards.Add(card);
         }

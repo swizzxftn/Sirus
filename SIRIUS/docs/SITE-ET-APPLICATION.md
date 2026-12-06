@@ -195,6 +195,22 @@ seul pour 31 jours.
 > serveur que vous exploitez sans certification PCI-DSS. Dans les deux
 > options ci-dessus, la carte est saisie chez SumUp.
 
+### Codes d'activation
+
+L'administrateur crée un code dans l'admin (onglet **Codes**) : formule, durée,
+nombre d'utilisations. `public.sirius_creer_code()` fabrique un code
+`SIRUS-XXXX-XXXX` (sans caractères ambigus) et l'enregistre dans
+`public.codes_acces`.
+
+Le client le saisit dans **son compte** sur le site : `public.sirius_utiliser_code()`
+vérifie que le code existe, est actif, non expiré et non épuisé, incrémente
+l'usage, puis ouvre l'abonnement (niveau selon la formule, fin = date actuelle
+ou fin en cours + durée). Le launcher récupère ensuite l'accès à sa prochaine
+relecture.
+
+Les codes sont invisibles pour les visiteurs : seule la fonction
+`security definer` peut les consommer, la table est réservée à l'administrateur.
+
 ### Modification d'un abonnement par l'admin
 
 Le site passe par la fonction SQL `public.sirius_admin_definir_plan(p_user, p_plan, p_statut, p_fin)`

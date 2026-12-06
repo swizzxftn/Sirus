@@ -348,12 +348,31 @@ public sealed class SubscriptionService
 
             if (!response.IsSuccessStatusCode)
             {
-                SignOut();
+                var code = (int)response.StatusCode;
+
+                // 400 / 401 / 403 : le jeton est réellement invalide, il faut se reconnecter.
+                // Toute autre réponse (réseau capricieux, 429, 5xx, coupure) ne doit PAS
+                // déconnecter : la session est conservée et retentée plus tard.
+                if (code is 400 or 401 or 403)
+                {
+                    AppLog.Write("abonnement", $"jeton de rafraîchissement refusé ({code}) : reconnexion nécessaire");
+                    SignOut();
+                }
+                else
+                {
+                    AppLog.Write("abonnement", $"rafraîchissement indisponible ({code}) : session conservée");
+                }
+
                 return;
             }
 
             var text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
             ApplySession(text, Current.SubscriptionEmail);
+        }
+        catch (Exception ex)
+        {
+            // Panne réseau au démarrage : on garde la session enregistrée.
+            AppLog.Error("abonnement — rafraîchissement", ex);
         }
         finally
         {

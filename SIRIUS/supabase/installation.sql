@@ -949,3 +949,171 @@ on conflict (id) do update
 select p.id, p.email, p.role, p.created_at
   from public.profils p
  where lower(p.email) = lower('lukapagnoux3@gmail.com');
+
+-- =====================================================================
+--  12. CODES D'ACTIVATION — l'administrateur crée, le client active
+--  Un code = une formule + une durée + un nombre d'utilisations.
+--  Le client le saisit dans son compte sur le site : l'abonnement s'ouvre
+--  immédiatement, sans paiement.
+-- =====================================================================
+create table if not exists public.codes_acces (
+  code       text primary key,
+  plan       text not null default 'basic' check (plan in ('basic', 'plus', 'max')),
+  jours      int  not null default 30 check (jours between 1 and 3650),
+  usages_max int  not null default 1 check (usages_max between 1 and 1000),
+  usages     int  not null default 0,
+  expire_le  timestamptz,
+  actif      boolean not null default true,
+  cree_le    timestamptz not null default now(),
+  cree_par   uuid,
+  note       text
+);
+
+create index if not exists codes_acces_actif_idx on public.codes_acces (actif, cree_le desc);
+
+alter table public.codes_acces enable row level security;
+
+drop policy if exists "codes admin lecture" on public.codes_acces;
+create policy "codes admin lecture"
+  on public.codes_acces for select
+  to authenticated
+  using (public.sirius_est_admin());
+
+drop policy if exists "codes admin ecriture" on public.codes_acces;
+create policy "codes admin ecriture"
+  on public.codes_acces for all
+  to authenticated
+  using (public.sirius_est_admin())
+  with check (public.sirius_est_admin());
+
+grant select, insert, update, delete on public.codes_acces to authenticated;
+
+
+-- Fabrication d'un code : SIRUS-XXXX-XXXX, sans caractères ambigus.
+create or replace function public.sirius_creer_code(
+  p_plan   text,
+  p_jours  int default 30,
+  p_usages int default 1,
+  p_expire timestamptz default null,
+  p_note   text default null
+)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $code$
+declare
+  v_alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  v_code  text;
+  v_essai int := 0;
+begin
+  if not public.sirius_est_admin() then
+    raise exception 'Seul un administrateur peut créer un code.';
+  end if;
+
+  if lower(coalesce(p_plan, 'basic')) not in ('basic', 'plus', 'max') then
+    raise exception 'Formule inconnue : %', p_plan;
+  end if;
+
+  loop
+    v_essai := v_essai + 1;
+
+    v_code := 'SIRUS-';
+    for i in 1..4 loop
+      v_code := v_code || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1);
+    end loop;
+    v_code := v_code || '-';
+    for i in 1..4 loop
+      v_code := v_code || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1);
+    end loop;
+
+    begin
+      insert into public.codes_acces (code, plan, jours, usages_max, expire_le, cree_par, note)
+      values (upper(v_code), lower(p_plan), greatest(coalesce(p_jours, 30), 1),
+              greatest(coalesce(p_usages, 1), 1), p_expire, auth.uid(), p_note);
+      return upper(v_code);
+    exception
+      when unique_violation then
+        if v_essai >= 20 then
+          raise exception 'Impossible de générer un code unique, réessayez.';
+        end if;
+    end;
+  end loop;
+end;
+$code$;
+
+revoke all on function public.sirius_creer_code(text, int, int, timestamptz, text) from public, anon;
+grant execute on function public.sirius_creer_code(text, int, int, timestamptz, text) to authenticated;
+
+
+-- Utilisation d'un code par le client connecté.
+create or replace function public.sirius_utiliser_code(p_code text)
+returns table (plan text, niveau int, jours int, fin timestamptz)
+language plpgsql
+security definer
+set search_path = public
+as $use$
+declare
+  v_code   text := upper(btrim(coalesce(p_code, '')));
+  v_ligne  public.codes_acces;
+  v_niveau int;
+  v_fin    timestamptz;
+begin
+  if auth.uid() is null then
+    raise exception 'Connectez-vous pour activer un code.';
+  end if;
+
+  if v_code = '' then
+    raise exception 'Code vide.';
+  end if;
+
+  select * into v_ligne
+    from public.codes_acces c
+   where c.code = v_code
+     for update;
+
+  if not found then
+    raise exception 'Code inconnu.';
+  end if;
+
+  if not v_ligne.actif then
+    raise exception 'Ce code a été désactivé.';
+  end if;
+
+  if v_ligne.expire_le is not null and v_ligne.expire_le < now() then
+    raise exception 'Ce code a expiré.';
+  end if;
+
+  if v_ligne.usages >= v_ligne.usages_max then
+    raise exception 'Ce code a déjà été utilisé.';
+  end if;
+
+  v_niveau := case v_ligne.plan when 'max' then 3 when 'plus' then 2 else 1 end;
+  v_fin    := greatest(coalesce(
+                (select a.fin from public.abonnements a where a.user_id = auth.uid()),
+                now()), now()) + make_interval(days => v_ligne.jours);
+
+  update public.codes_acces
+     set usages = usages + 1
+   where code = v_code;
+
+  insert into public.abonnements (user_id, email, statut, niveau, fin, maj)
+  select auth.uid(), u.email, 'actif', v_niveau, v_fin, now()
+    from auth.users u
+   where u.id = auth.uid()
+  on conflict (user_id) do update
+     set statut = 'actif',
+         niveau = greatest(public.abonnements.niveau, excluded.niveau),
+         fin    = excluded.fin,
+         email  = coalesce(excluded.email, public.abonnements.email),
+         maj    = now();
+
+  return query select v_ligne.plan, v_niveau, v_ligne.jours, v_fin;
+end;
+$use$;
+
+revoke all on function public.sirius_utiliser_code(text) from public, anon;
+grant execute on function public.sirius_utiliser_code(text) to authenticated;
+
+notify pgrst, 'reload schema';
+
