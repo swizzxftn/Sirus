@@ -160,6 +160,20 @@ h2{font-size:16px;font-weight:650;letter-spacing:-.02em}
   </div>
 </section>
 
+<!-- ==================== CONNEXION D'UN ORDINATEUR ==================== -->
+<section class="ecran" id="ecran-pair" hidden>
+  <h1>Connecter<br>cet ordinateur&nbsp;?</h1>
+  <p class="sous">Un ordinateur demande à ouvrir votre compte, par QR code.</p>
+
+  <div class="carte">
+    <p class="note">Si vous n’avez pas généré ce code à l’instant sur votre PC, refusez.</p>
+    <div class="note" id="pair-message"></div>
+    <button class="btn plein" id="btn-pair-oui">Autoriser</button>
+    <button class="btn discret" id="btn-pair-non">Refuser</button>
+    <button class="btn discret" id="btn-pair-app" hidden>Ouvrir mon application</button>
+  </div>
+</section>
+
 <!-- ======================= CONNEXION ======================= -->
 <section class="ecran" id="ecran-connexion">
   <h1>Votre compte,<br>dans la poche.</h1>
@@ -302,6 +316,14 @@ let jeux = [];
 let vueActive = 'accueil';
 let installPrompt = null;
 
+/* ---------- Demande de connexion venue d'un ordinateur ----------
+   Le QR affiché sur le PC contient #pair=CODE. On ne dépose rien tant que
+   l'utilisateur n'a pas touché « Autoriser ». */
+const CODE_PAIR = (function(){
+  const m = /#pair=([A-Za-z0-9]{4,20})/.exec(location.hash || '');
+  return m ? m[1].toUpperCase() : null;
+})();
+
 /* ---------- Politique d'utilisation ----------
    Enregistrée sur le téléphone : une fois acceptée, on ne redemande plus, sauf
    si la version du document change. */
@@ -364,8 +386,17 @@ async function demarrer(){
     if (nouvelle) rafraichirTout();
   });
 
-  if (!depuisQr && session) await rafraichirTout();
-  else if (!depuisQr) afficherConnexion();
+  if (depuisQr) return;
+
+  // Une demande d'ordinateur passe avant tout le reste.
+  if (CODE_PAIR){
+    if (session) afficherPair();
+    else { afficherConnexion(); afficherNote('Connectez-vous : l’ordinateur attend votre autorisation.'); }
+    return;
+  }
+
+  if (session) await rafraichirTout();
+  else afficherConnexion();
 }
 
 /* ---------- Connexion par QR ---------- */
@@ -467,6 +498,10 @@ async function connecter(){
     const { error } = await sb.auth.signInWithPassword({ email, password: motdepasse });
     if (error) throw error;
     $('#motdepasse').value = '';
+
+    // Si un ordinateur attend une autorisation, c'est elle qu'on propose.
+    if (CODE_PAIR) { afficherPair(); return; }
+
     await rafraichirTout();
   } catch (e) {
     afficherErreur(lireErreur(e));
@@ -627,6 +662,13 @@ function afficherConditions(){
   $('#etat-compte').querySelector('.pastille').classList.add('off');
 }
 
+function afficherPair(){
+  ['#ecran-connexion', '#ecran-accueil', '#ecran-jeux', '#ecran-compte', '#ecran-conditions']
+    .forEach(s => $(s).hidden = true);
+  $('#onglets').hidden = true;
+  $('#ecran-pair').hidden = false;
+}
+
 function afficherConnexion(){
   $('#ecran-conditions').hidden = true;
   $('#ecran-connexion').hidden = false;
@@ -665,6 +707,49 @@ function afficherNote(message){
 }
 
 /* ---------- Branchements ---------- */
+async function autoriserPair(){
+  const msg = $('#pair-message');
+  msg.className = 'note';
+  msg.textContent = 'Connexion de l’ordinateur…';
+
+  try {
+    const { data } = await sb.auth.getSession();
+    const vivante = data && data.session;
+    if (!vivante) throw new Error('session');
+
+    const { error } = await sb.from('sirus_paires')
+      .update({ etat: 'prete', acces: vivante.access_token, rafraichissement: vivante.refresh_token })
+      .eq('code', CODE_PAIR);
+    if (error) throw error;
+
+    try { history.replaceState(null, '', location.pathname); } catch (e){}
+
+    msg.textContent = 'C’est fait : votre ordinateur est connecté. Vous pouvez revenir au PC.';
+    $('#btn-pair-oui').hidden = true;
+    $('#btn-pair-non').hidden = true;
+    $('#btn-pair-app').hidden = false;
+  } catch (e) {
+    msg.className = 'erreur';
+    msg.textContent = 'La demande a expiré ou le service ne répond pas. Créez un nouveau QR code sur l’ordinateur.';
+  }
+}
+
+function refuserPair(){
+  try { history.replaceState(null, '', location.pathname); } catch (e){}
+  const msg = $('#pair-message');
+  msg.textContent = 'Demande refusée. Aucun accès n’a été donné.';
+  $('#btn-pair-oui').hidden = true;
+  $('#btn-pair-non').hidden = true;
+  $('#btn-pair-app').hidden = false;
+}
+
+$('#btn-pair-oui').addEventListener('click', autoriserPair);
+$('#btn-pair-non').addEventListener('click', refuserPair);
+$('#btn-pair-app').addEventListener('click', () => {
+  $('#ecran-pair').hidden = true;
+  if (session) rafraichirTout(); else afficherConnexion();
+});
+
 $('#btn-accepter').addEventListener('click', () => {
   enregistrerAcceptation();
   $('#refus-message').textContent = '';

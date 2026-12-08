@@ -1155,3 +1155,46 @@ create policy "mises-a-jour lecture publique"
 
 notify pgrst, 'reload schema';
 
+-- =====================================================================
+--  14. CONNEXION D'UN ORDINATEUR PAR QR CODE
+--  Le PC crée une demande (un code), affiche un QR ; le téléphone, déjà
+--  connecté, scanne ce code et y dépose sa session ; le PC la récupère.
+--  Sans cette section, le bouton « Se connecter avec un QR code » du site
+--  ne peut pas aboutir.
+-- =====================================================================
+create table if not exists public.sirus_paires (
+  code             text primary key,
+  etat             text not null default 'attente',   -- attente | prete
+  acces            text,
+  rafraichissement text,
+  cree_le          timestamptz not null default now()
+);
+
+alter table public.sirus_paires enable row level security;
+
+grant select, insert, update, delete on public.sirus_paires to anon, authenticated;
+
+drop policy if exists "paires_creer" on public.sirus_paires;
+create policy "paires_creer" on public.sirus_paires
+  for insert to anon, authenticated
+  with check (etat = 'attente' and acces is null);
+
+drop policy if exists "paires_lire" on public.sirus_paires;
+create policy "paires_lire" on public.sirus_paires
+  for select to anon, authenticated
+  using (cree_le > now() - interval '3 minutes');
+
+drop policy if exists "paires_deposer" on public.sirus_paires;
+create policy "paires_deposer" on public.sirus_paires
+  for update to authenticated
+  using (cree_le > now() - interval '3 minutes')
+  with check (etat = 'prete' and cree_le > now() - interval '3 minutes');
+
+drop policy if exists "paires_supprimer" on public.sirus_paires;
+create policy "paires_supprimer" on public.sirus_paires
+  for delete to anon, authenticated
+  using (true);
+
+create index if not exists sirus_paires_cree_le on public.sirus_paires (cree_le);
+
+notify pgrst, 'reload schema';
