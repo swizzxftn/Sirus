@@ -64,18 +64,26 @@ l'application, *Compte → Installer sur l'écran d'accueil* ajoute l'icône.
 - Les jeux affichés viennent du catalogue publié par SIRIUS Admin ; les fichiers
   ne se téléchargent pas depuis le téléphone.
 
-## Connexion par QR depuis la carte de connexion du site
+## Connexion de l'ordinateur par QR code
 
-Le site propose aussi « Se connecter avec un QR code » sous le bouton *Se connecter*.
+Sous le bouton *Se connecter*, le site propose **Se connecter avec un QR code**.
+Le principe est celui de WhatsApp Web : c'est le téléphone qui ouvre le PC.
 
-- **Téléphone (Android)** : le bouton ouvre la caméra et lit le QR affiché dans
-  l'espace compte d'un appareil déjà connecté ; la session est appliquée et
-  l'espace s'ouvre.
-- **Téléphone (iPhone)** : Safari ne lit pas les QR dans le navigateur ; le site
-  renvoie vers l'appareil photo, qui ouvre le lien et connecte le compte.
-- **Ordinateur** : pas de caméra — le panneau explique d'où vient le QR
-  (`Espace compte` → *Connecter votre téléphone*) et affiche un QR pour ouvrir
-  l'application sur le téléphone.
+1. Sur le PC, on clique : le site crée une demande (code de huit caractères) et
+   affiche un QR **court** — `…/mobile.html#pair=XXXXXXXX` — avec un compte à
+   rebours de deux minutes.
+2. On le scanne avec l'appareil photo du téléphone. L'application s'ouvre sur
+   **« Connecter cet ordinateur ? »**.
+3. On touche *Autoriser* : l'application dépose sa session, le PC la récupère
+   en une seconde, se connecte et efface la demande.
 
-Un QR expiré (plus de deux minutes) ou étranger à SIRUS est refusé avec un
-message explicite.
+Refuser ne donne aucun accès. Un code expiré (deux minutes) ou déjà utilisé ne
+livre rien.
+
+### Activation indispensable (une fois)
+
+Cette fonction repose sur la table `public.sirus_paires`. Il faut exécuter
+**la section 14** de `supabase/installation.sql` (ou le fichier
+`supabase/paires.sql`) dans Supabase → SQL Editor. Sans elle, le bouton affiche
+un message d'attente explicite : c'est le seul endroit où le téléphone peut
+déposer la session que le PC viendra chercher.

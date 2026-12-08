@@ -2445,132 +2445,135 @@ document.addEventListener('input', e => {
 });
 
 /* --------------------------------------------------------------------------
-   12 sexies. CONNEXION PAR QR CODE (depuis la carte de connexion)
-   Le QR se génère dans l'espace compte de l'appareil déjà connecté ; ici on
-   le lit : avec la caméra du téléphone, ou avec l'appareil photo.
+   12 sexies. CONNEXION D'UN ORDINATEUR PAR QR CODE
+   L'ordinateur crée une demande (huit caractères), affiche un QR simple ;
+   le téléphone, déjà connecté, scanne et dépose sa session ; l'ordinateur la
+   récupère et se connecte. Rien à taper.
    -------------------------------------------------------------------------- */
-function ouvrirQrConnexion(){
+const PAIR_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+const PAIR_TTL = 120000;
+let pair = null;
+
+function codePair(){
+  const octets = new Uint8Array(8);
+  try { (window.crypto || window.msCrypto).getRandomValues(octets); }
+  catch(e){ for (let i = 0; i < octets.length; i++) octets[i] = Math.floor(Math.random() * 256); }
+  let code = '';
+  for (let i = 0; i < octets.length; i++) code += PAIR_ALPHABET[octets[i] % PAIR_ALPHABET.length];
+  return code;
+}
+
+function arreterPair(supprimer){
+  if (!pair) return;
+  clearInterval(pair.minuteur);
+  clearTimeout(pair.expiration);
+  const code = pair.code;
+  pair = null;
+  if (supprimer !== false && sb){
+    try { sb.from('sirus_paires').delete().eq('code', code).then(() => {}, () => {}); } catch(e){}
+  }
+}
+
+async function ouvrirQrConnexion(){
   const zone = $('#qr-connexion-zone');
   if (!zone) return;
 
-  if (!zone.hidden){ zone.hidden = true; zone.innerHTML = ''; return; }
+  // Second clic : on referme et on efface la demande.
+  if (pair){
+    arreterPair();
+    zone.hidden = true;
+    zone.innerHTML = '';
+    return;
+  }
+
   zone.hidden = false;
 
-  if ('BarcodeDetector' in window){
-    zone.innerHTML =
-      '<p class="qr-aide">Visez le QR code affiché dans <strong>votre espace compte</strong>, sur l’appareil déjà connecté.</p>' +
-      '<button class="btn block" data-action="qr-scan">Scanner le QR code</button>' +
-      '<div class="qr-statut" id="qr-statut"></div>';
+  if (MODE !== 'supabase' || !sb){
+    zone.innerHTML = '<p class="qr-aide">La connexion par QR code demande le service en ligne.</p>';
     return;
   }
 
-  if (estTelephone()){
+  zone.innerHTML = '<p class="qr-aide" style="text-align:center">Préparation du code…</p>';
+
+  const code = codePair();
+  let refus = null;
+  try {
+    const { error } = await sb.from('sirus_paires').insert({ code: code, etat: 'attente' });
+    refus = error;
+  } catch(e){ refus = e; }
+
+  if (refus){
+    // Table absente : la fonctionnalité demande une opération unique côté
+    // serveur, décrite dans la section 14 du fichier SQL.
     zone.innerHTML =
-      '<p class="qr-aide">Votre navigateur ne lit pas les QR codes directement. Ouvrez l’<strong>appareil photo</strong> ' +
-      'et visez le QR code de votre espace compte : le lien s’ouvre et vous connecte.</p>';
+      '<p class="qr-aide">La connexion par ordinateur demande une activation côté serveur : ' +
+      'la section <strong>14</strong> du fichier SQL, à exécuter une seule fois dans Supabase. ' +
+      'En attendant, connectez-vous avec votre mot de passe.</p>';
     return;
   }
 
-  const lien = location.origin + APP_MOBILE;
+  const lien = location.origin + APP_MOBILE + '#pair=' + code;
+
   zone.innerHTML =
-    '<p class="qr-aide">Le QR code de connexion se génère dans <strong>votre espace compte</strong>, sur l’appareil ' +
-    'déjà connecté, avec le bouton « Connecter votre téléphone ». Scannez-le ensuite avec l’appareil photo.</p>' +
-    '<div class="qr-mini"><img alt="Ouvrir SIRUS sur votre téléphone" ' +
-      'src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data=' + encodeURIComponent(lien) + '"></div>' +
-    '<p class="qr-aide" style="text-align:center;margin-top:6px">Ouvrir SIRUS sur votre téléphone</p>';
+    '<p class="qr-aide" style="text-align:center">Scannez ce code avec l’<strong>appareil photo</strong> de votre téléphone, ' +
+    'puis touchez <em>Autoriser</em>.</p>' +
+    '<div class="qr-mini"><img alt="QR code de connexion" ' +
+      'src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=0&data=' + encodeURIComponent(lien) + '" ' +
+      'onerror="this.parentNode.innerHTML=\'<div style=&quot;color:#050506;font-size:11px;padding:12px;text-align:center;line-height:1.5&quot;>QR indisponible hors ligne.<br>Ouvrez ' + APP_MOBILE + '#pair=' + code + '</div>\'"></div>' +
+    '<div class="qr-statut" id="qr-statut" style="text-align:center">En attente du téléphone… <span id="qr-restant" class="mono">2:00</span></div>' +
+    '<button class="btn block discret" data-action="qr-connexion" style="margin-top:12px">Annuler</button>';
+
+  pair = { code: code, debut: Date.now() };
+  pair.minuteur = setInterval(() => { comptePair(); verifierPair(); }, 1500);
+  pair.expiration = setTimeout(() => {
+    const statut = $('#qr-statut');
+    if (statut) statut.textContent = 'Code expiré. Cliquez sur « Se connecter avec un QR code » pour en créer un autre.';
+    arreterPair();
+  }, PAIR_TTL);
 }
 
-async function scannerQrConnexion(){
-  const statut = m => { const z = $('#qr-statut'); if (z) z.textContent = m || ''; };
-  const zone = $('#qr-connexion-zone');
-
-  if (MODE !== 'supabase' || !sb){
-    statut('La connexion par QR code demande le service en ligne.');
-    return;
-  }
-
-  let flux = null;
-  try {
-    flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-  } catch(e){
-    statut('Caméra indisponible sur cet appareil : utilisez l’appareil photo.');
-    return;
-  }
-
-  const apercu = document.createElement('video');
-  apercu.setAttribute('playsinline', '');
-  apercu.muted = true;
-  apercu.style.cssText = 'width:100%;border-radius:16px;margin-top:12px;background:#000';
-  apercu.srcObject = flux;
-  if (zone) zone.appendChild(apercu);
-  try { await apercu.play(); } catch(e){}
-
-  const detecteur = new window.BarcodeDetector({ formats: ['qr_code'] });
-  let actif = true;
-  const arreter = () => {
-    actif = false;
-    try { flux.getTracks().forEach(t => t.stop()); } catch(e){}
-    try { apercu.remove(); } catch(e){}
-  };
-  statut('Recherche du QR code…');
-
-  const boucle = async () => {
-    if (!actif) return;
-    try {
-      const codes = await detecteur.detect(apercu);
-      if (codes && codes.length){
-        const ok = await appliquerQrConnexion(codes[0].rawValue, statut);
-        if (ok){ arreter(); return; }
-      }
-    } catch(e){}
-    if (actif) requestAnimationFrame(boucle);
-  };
-  requestAnimationFrame(boucle);
+function comptePair(){
+  const reste = $('#qr-restant');
+  if (!reste || !pair) return;
+  const ms = Math.max(0, PAIR_TTL - (Date.now() - pair.debut));
+  const s = Math.floor(ms / 1000);
+  reste.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
 }
 
-async function appliquerQrConnexion(texte, statut){
-  statut = statut || function(){};
+async function verifierPair(){
+  if (!pair || !sb) return;
+  const code = pair.code;
+  const statut = $('#qr-statut');
 
-  const trouve = /#qr=([A-Za-z0-9_-]+)/.exec(texte || '');
-  if (!trouve){
-    statut('Ce QR code n’est pas un code SIRUS.');
-    return false;
-  }
-
-  let charge = null;
+  let ligne = null;
   try {
-    const b64 = trouve[1].replace(/-/g, '+').replace(/_/g, '/');
-    charge = JSON.parse(decodeURIComponent(escape(atob(b64))));
-  } catch(e){ charge = null; }
+    const { data } = await sb.from('sirus_paires').select('*').eq('code', code).maybeSingle();
+    ligne = data;
+  } catch(e){ return; }
 
-  if (!charge || !charge.t || !charge.r){
-    statut('QR code illisible : regénérez-le depuis votre espace compte.');
-    return false;
-  }
-  if (Math.abs(Date.now() - Number(charge.e || 0)) > 120000){
-    statut('QR code expiré (deux minutes) : regénérez-le depuis votre espace compte.');
-    return false;
-  }
+  if (!pair || pair.code !== code) return;
+  if (!ligne || ligne.etat !== 'prete' || !ligne.acces) return;
 
-  if (MODE !== 'supabase' || !sb){
-    statut('La connexion par QR code demande le service en ligne.');
-    return false;
-  }
+  if (statut) statut.textContent = 'Téléphone autorisé — connexion…';
+  arreterPair(false);
 
-  statut('Connexion…');
   try {
-    const { error } = await sb.auth.setSession({ access_token: charge.t, refresh_token: charge.r });
+    const { error } = await sb.auth.setSession({ access_token: ligne.acces, refresh_token: ligne.rafraichissement });
     if (error) throw error;
   } catch(e){
-    statut('Session refusée : regénérez le QR code.');
-    return false;
+    if (statut) statut.textContent = 'Session refusée : créez un nouveau QR code.';
+    return;
   }
+
+  try { sb.from('sirus_paires').delete().eq('code', code).then(() => {}, () => {}); } catch(e){}
+
+  const zone = $('#qr-connexion-zone');
+  if (zone){ zone.hidden = true; zone.innerHTML = ''; }
 
   await initBackend();
   renderAll();
   toast('Connecté par QR code.', 'check');
   go('compte');
-  return true;
 }
 
 /* --------------------------------------------------------------------------
@@ -2748,8 +2751,7 @@ document.addEventListener('click', async e => {
   if (a === 'conditions-refuser'){ refuserConditions(); return; }
   if (a === 'activer-code'){ await activerCode(); return; }
   if (a === 'qr-telephone'){ await afficherQrTelephone(); return; }
-  if (a === 'qr-connexion'){ ouvrirQrConnexion(); return; }
-  if (a === 'qr-scan'){ await scannerQrConnexion(); return; }
+  if (a === 'qr-connexion'){ await ouvrirQrConnexion(); return; }
   if (a === 'copier-code'){
     const code = el.dataset.code || '';
     try { await navigator.clipboard.writeText(code); toast('Code copié : ' + code, 'check'); }
@@ -2837,7 +2839,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-08.3';
+const BUILD = '2026-12-08.4';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
