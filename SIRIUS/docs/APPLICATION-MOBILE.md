@@ -87,3 +87,17 @@ Cette fonction repose sur la table `public.sirus_paires`. Il faut exécuter
 `supabase/paires.sql`) dans Supabase → SQL Editor. Sans elle, le bouton affiche
 un message d'attente explicite : c'est le seul endroit où le téléphone peut
 déposer la session que le PC viendra chercher.
+
+## Le client Windows fait la même chose
+
+La page de connexion du launcher propose **Se connecter avec un QR code** sous
+les champs mot de passe. Même principe, même code, même table :
+
+1. le client crée la demande et affiche le QR (`SiriusCloud.Site` + `#pair=…`) ;
+2. le téléphone scanne, touche *Autoriser* ;
+3. le client récupère la session (`/rest/v1/sirus_paires`), lit le profil
+   (`/auth/v1/user`), applique les jetons dans les réglages chiffrés par Windows
+   puis vérifie l'abonnement. La demande est effacée.
+
+Le lien du QR est aussi affiché en clair sous l'image : si le service d'image
+ne répond pas, il suffit de l'ouvrir depuis le téléphone.

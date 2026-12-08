@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Sirius.Core.Models;
 using Sirius.App.Services;
 using Sirius.Core.Common;
 
@@ -69,6 +70,13 @@ public sealed class AuthViewModel : ObservableObject
             RaiseState();
         });
 
+        QrCommand = new AsyncRelayCommand(async () => await BasculerQrAsync().ConfigureAwait(true));
+        QrCancelCommand = new AsyncRelayCommand(() =>
+        {
+            AnnulerQr();
+            return Task.CompletedTask;
+        });
+
         _services.Subscription.Changed += (_, _) => RaiseState();
     }
 
@@ -77,6 +85,8 @@ public sealed class AuthViewModel : ObservableObject
 
     public ICommand SignInCommand { get; }
     public ICommand SignUpCommand { get; }
+    public ICommand QrCommand { get; }
+    public ICommand QrCancelCommand { get; }
 
     public string Email
     {
@@ -100,6 +110,135 @@ public sealed class AuthViewModel : ObservableObject
     {
         get => _isBusy;
         private set => SetProperty(ref _isBusy, value);
+    }
+
+    // ------------------------------------------------------------------
+    //  Connexion par QR code : le téléphone autorise ce PC.
+    // ------------------------------------------------------------------
+    private bool _qrVisible;
+    private string _qrStatus = string.Empty;
+    private string _qrLien = string.Empty;
+    private System.Windows.Media.ImageSource? _qrImage;
+    private CancellationTokenSource? _qrAnnulation;
+
+    public bool QrVisible
+    {
+        get => _qrVisible;
+        private set => SetProperty(ref _qrVisible, value);
+    }
+
+    public string QrStatus
+    {
+        get => _qrStatus;
+        private set => SetProperty(ref _qrStatus, value);
+    }
+
+    /// <summary>Lien de secours, affiché si l'image du QR ne peut pas être chargée.</summary>
+    public string QrLien
+    {
+        get => _qrLien;
+        private set => SetProperty(ref _qrLien, value);
+    }
+
+    public System.Windows.Media.ImageSource? QrImage
+    {
+        get => _qrImage;
+        private set => SetProperty(ref _qrImage, value);
+    }
+
+    private async Task BasculerQrAsync()
+    {
+        if (QrVisible)
+        {
+            AnnulerQr();
+            return;
+        }
+
+        QrVisible = true;
+        QrImage = null;
+        QrLien = string.Empty;
+        QrStatus = "Préparation du code…";
+        Message = "Connexion par QR code.";
+
+        var (ok, code, texte) = await _services.Subscription.StartQrRequestAsync().ConfigureAwait(true);
+
+        if (!ok)
+        {
+            QrStatus = texte;
+            QrVisible = false;
+            Message = texte;
+            return;
+        }
+
+        QrLien = $"{SiriusCloud.Site}/mobile.html#pair={code}";
+        QrImage = ChargerImageQr(QrLien);
+        QrStatus = texte;
+
+        var annulation = new CancellationTokenSource();
+        _qrAnnulation = annulation;
+
+        var (reussi, message) = await _services.Subscription
+            .WaitQrSessionAsync(code, texteAttente => SurFilUi(() => QrStatus = texteAttente), annulation.Token)
+            .ConfigureAwait(true);
+
+        QrVisible = false;
+        QrImage = null;
+        Message = message;
+
+        if (reussi)
+        {
+            await _services.Subscription.VerifyAsync().ConfigureAwait(true);
+            RaiseState();
+        }
+    }
+
+    private void AnnulerQr()
+    {
+        try { _qrAnnulation?.Cancel(); } catch { }
+        _qrAnnulation = null;
+
+        QrVisible = false;
+        QrImage = null;
+        QrStatus = string.Empty;
+        Message = "Connexion annulée. Vous pouvez réessayer.";
+
+        _ = _services.Subscription.CancelQrRequestAsync();
+    }
+
+    /// <summary>
+    /// L'image du QR est produite par le même service que sur le site : elle ne
+    /// contient qu'un lien court, jamais de jeton.
+    /// </summary>
+    private static System.Windows.Media.ImageSource? ChargerImageQr(string lien)
+    {
+        try
+        {
+            var adresse = "https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=0&data=" +
+                          Uri.EscapeDataString(lien);
+
+            var image = new System.Windows.Media.Imaging.BitmapImage();
+            image.BeginInit();
+            image.UriSource = new Uri(adresse, UriKind.Absolute);
+            image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            image.EndInit();
+            return image;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static void SurFilUi(Action action)
+    {
+        var application = System.Windows.Application.Current;
+        if (application is null)
+            return;
+
+        if (application.Dispatcher.CheckAccess())
+            action();
+        else
+            application.Dispatcher.BeginInvoke(action);
     }
 
     /// <summary>Vrai quand la page d'authentification doit masquer l'application.</summary>

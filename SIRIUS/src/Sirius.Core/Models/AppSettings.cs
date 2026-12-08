@@ -9,6 +9,9 @@ public static class SiriusCloud
 {
     public const string Url = "https://bihdcohcjnzdtfeisfwj.supabase.co";
 
+    /// <summary>Adresse publique du site : elle porte la page d'appairage du QR code.</summary>
+    public const string Site = "https://sirus-bay.vercel.app";
+
     public const string AnonKey =
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpaGRjb2hjam56ZHRmZWlzZndqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTY1MTUsImV4cCI6MjExMTc5MjUxNX0.E3QoD6BDk738880VtZ-9U-2QpJqewtVJRGH8g08O1q0";
 }
