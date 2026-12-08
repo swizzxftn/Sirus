@@ -299,6 +299,8 @@ tbody tr:hover{background:rgba(255,255,255,.025)}
 .code-ligne .input{flex:1 1 200px;letter-spacing:.08em}
 .code-resultat{margin-top:12px;font-size:12.5px;line-height:1.7;color:var(--muted)}
 .code-resultat b{color:#fff}
+.code-sans{margin-top:12px;font-size:12.5px;color:#8A8A92}
+.code-sans a{color:#fff;text-decoration:underline;text-underline-offset:3px}
 .code-cree{margin-top:14px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);
   display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .code-cree .mono{font-size:16px;letter-spacing:.1em}
@@ -494,7 +496,8 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
 /* ---------- Balayage entre les pages ---------- */
 #wipe{position:fixed;inset:0;z-index:2400;pointer-events:none;overflow:hidden;contain:strict}
 #wipe .volet{position:absolute;top:-10%;bottom:-10%;left:0;width:100%;
-  background:linear-gradient(100deg,#08080a 0%,#08080a 58%,rgba(255,255,255,.13) 74%,rgba(255,255,255,.03) 82%,#08080a 92%);
+  background:linear-gradient(100deg,#08080a 0%,#08080a 50%,
+    rgba(255,255,255,.55) 63%,rgba(196,204,224,.28) 70%,#08080a 79%,#08080a 100%);
   transform:translateX(-118%) skewX(-7deg);opacity:0;will-change:transform,opacity}
 #wipe.on .volet{animation:voletAvant 760ms cubic-bezier(.76,0,.24,1) both}
 #wipe.on.recul .volet{animation:voletArriere 760ms cubic-bezier(.76,0,.24,1) both}
@@ -547,6 +550,27 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
 
 /* Sous le volet, la page est en pause : elle joue son entrée à découvert. */
 .page.sous-voile,.page.sous-voile > *,.page.sous-voile .hero > *{animation-play-state:paused!important}
+
+/* ---------- Parcours d'obtention (Discord → code → compte) ---------- */
+.abo-flow{margin:44px auto 54px;max-width:840px;text-align:left;
+  border:1px solid rgba(255,255,255,.1);border-radius:26px;padding:36px 36px 30px;
+  background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.018));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 50px 110px -60px rgba(0,0,0,1);
+  position:relative;overflow:hidden}
+.abo-flow::after{content:"";position:absolute;inset:-40% -10% auto;height:320px;pointer-events:none;
+  background:radial-gradient(520px 220px at 30% 0%,rgba(140,160,255,.16),transparent 70%);filter:blur(10px)}
+.abo-flow-head h3{font-size:clamp(21px,2.4vw,28px);font-weight:700;letter-spacing:-.025em;margin:12px 0 10px;
+  background:linear-gradient(180deg,#fff 40%,#B6B6C0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.abo-flow-head p{color:#A5A5AD;font-size:14.5px;line-height:1.6;max-width:560px}
+.abo-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:28px 0 30px}
+.abo-steps li{display:flex;gap:13px;align-items:flex-start}
+.abo-n{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;color:#fff;border:1px solid rgba(255,255,255,.28);
+  background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.04));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 20px -10px rgba(0,0,0,.9)}
+.abo-steps b{display:block;font-size:14px;font-weight:650;letter-spacing:-.01em}
+.abo-steps span{display:block;font-size:12.5px;color:#8A8A92;line-height:1.5;margin-top:3px}
+.abo-flow-actions{display:flex;gap:12px;flex-wrap:wrap}
 
 /* Filet sous les titres centrés, qui se déploie à l'apparition. */
 .center .h2{position:relative}
@@ -650,12 +674,23 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
   background-size:220% 100%;animation:shine 3.6s linear infinite;pointer-events:none;opacity:.7}
 
 @media (prefers-reduced-motion:reduce){
-  [data-reveal]{opacity:1;transform:none;transition:none}
+  [data-reveal]{opacity:1;transform:none;transition:opacity .3s linear}
   .hero-shot{animation:none}
   #dl-btn::after{animation:none;opacity:0}
   .shot:hover img{transform:none}
 }
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Si le système demande moins de mouvement, on retire les boucles d'ambiance
+   et les effets de curseur — mais les transitions de page restent visibles,
+   simplement plus courtes. Sans quoi tout « pope » d'un coup. */
+@media (prefers-reduced-motion:reduce){
+  .hero::after{animation:none!important}
+  .hero-shot{animation:none!important}
+  .btn:hover::after,.icon-btn:hover::after{animation:none!important}
+  .plan,.feat,.panel,.gallery .shot{transition-duration:.18s!important}
+  #wipe.on .volet{animation-duration:.42s!important}
+  .page.active,.page.active > *,.hero .eyebrow,.hero .h1,.hero .lead,.hero-cta,.hero .hero-note{
+    animation-duration:.34s!important}
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width:980px){
@@ -678,6 +713,9 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
   .hero-cta .btn{width:100%}
   .stats-grid{grid-template-columns:1fr}
   .auth-card{padding:26px}
+  .abo-flow{padding:26px 22px;margin:32px auto 40px}
+  .abo-steps{grid-template-columns:1fr;gap:14px}
+  .abo-flow-actions .btn{width:100%}
 }
 </style>
 </head>
@@ -772,9 +810,26 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
       <span class="eyebrow">Abonnements</span>
       <h2 class="h2">Des services premium, pas des jeux.</h2>
       <p class="lead">Les abonnements SIRUS débloquent des services du launcher : sauvegarde cloud, thèmes, support prioritaire et fonctionnalités avancées. Vos jeux restent les vôtres.</p>
+
+      <div class="abo-flow">
+        <div class="abo-flow-head">
+          <span class="micro">Comment obtenir votre abonnement</span>
+          <h3>Un code d’activation, commandé sur le Discord.</h3>
+          <p>Les accès SIRUS s’ouvrent avec un code personnel. Il se commande sur notre serveur Discord et s’active en dix secondes sur cette page.</p>
+        </div>
+        <ol class="abo-steps">
+          <li><span class="abo-n">1</span><div><b>Rejoindre le Discord</b><span>Le salon « accès » est ouvert dès votre arrivée.</span></div></li>
+          <li><span class="abo-n">2</span><div><b>Commander un code</b><span>Basic, Plus ou Max — durée au choix.</span></div></li>
+          <li><span class="abo-n">3</span><div><b>L’activer dans votre compte</b><span>Collez le code : l’abonnement s’ouvre aussitôt.</span></div></li>
+        </ol>
+        <div class="abo-flow-actions">
+          <a class="btn lg" id="cta-discord-abo" href="#" target="_blank" rel="noopener">Commander un code sur Discord</a>
+          <button class="btn lg" data-action="nav" data-page="compte">J’ai déjà un code</button>
+        </div>
+      </div>
+
       <div class="price-grid" id="price-grid"></div>
-      <p class="muted" style="margin-top:30px;font-size:12.5px">Sans engagement · Résiliable à tout moment · Paiement sécurisé par SumUp<br>' +
-      '<span style="opacity:.75">Un code d’activation ? <a href="#compte" data-action="nav" data-page="compte" style="text-decoration:underline">Activez-le depuis votre compte</a>.</span></p>
+      <p class="muted" style="margin-top:30px;font-size:12.5px">Sans engagement · Résiliable à tout moment · Un code = une durée choisie</p>
     </div>
   </div>
 </section>
@@ -1301,6 +1356,10 @@ function planPrice(id){
   const tarif = settings && settings.prices ? settings.prices[id] : undefined;
   return typeof tarif === 'number' && tarif >= 0 ? tarif : p.price;
 }
+function lienDiscord(){
+  return (settings && settings.discordUrl) || CONFIG.discordUrl || 'https://discord.gg/sirus';
+}
+
 async function renderPricing(){
   const sub = session ? await Backend.mySub() : null;
   $('#price-grid').innerHTML = PLANS.map((p,i) => {
@@ -1308,7 +1367,10 @@ async function renderPricing(){
     const isCurrent = sub && sub.plan === p.id && sub.status === 'active';
     const btn = isCurrent
       ? '<span class="plan-current">' + IC.check + ' Plan actuel</span>'
-      : '<button class="btn block" data-action="choose-plan" data-plan="' + p.id + '">' + (p.id==='basic'?'Choisir Basic':'Choisir ' + p.name) + '</button>';
+      : '<a class="btn block" href="' + esc(lienDiscord()) + '" target="_blank" rel="noopener">' +
+          'Commander ' + p.name + ' sur Discord</a>' +
+        '<button class="btn block sm" style="margin-top:9px" data-action="choose-plan" data-plan="' + p.id + '">' +
+          'Payer par carte</button>';
     return '<div class="plan' + (p.popular?' popular':'') + '" style="--i:' + i + '">' +
       (p.popular?'<span class="plan-badge">Le plus choisi</span>':'') +
       '<div class="plan-name">' + p.name + '</div><div class="plan-tag">' + esc(p.tag) + '</div>' +
@@ -1343,6 +1405,7 @@ function renderDownload(){
 
   const discord = (settings && settings.discordUrl) || CONFIG.discordUrl;
   if ($('#cta-discord')) $('#cta-discord').href = discord;
+  if ($('#cta-discord-abo')) $('#cta-discord-abo').href = discord;
   if ($('#footer-discord')) $('#footer-discord').href = discord;
 }
 
@@ -1407,12 +1470,13 @@ async function renderAccount(){
       '</div>' +
       '<div class="acct-card">' +
         '<div class="panel-title">Un code d’activation ?</div>' +
-        '<div class="panel-desc">Le code fourni avec votre achat ou votre invitation ouvre l’abonnement immédiatement, sans paiement.</div>' +
+        '<div class="panel-desc">Le code s’obtient sur le Discord SIRIUS (salon « accès »). Une fois saisi, l’abonnement s’ouvre immédiatement, sans paiement.</div>' +
         '<div class="code-ligne">' +
           '<input class="input mono" id="code-acces" placeholder="SIRUS-XXXX-XXXX" autocomplete="off" spellcheck="false" style="text-transform:uppercase">' +
           '<button class="btn" data-action="activer-code">Activer</button>' +
         '</div>' +
         '<div id="code-resultat" class="code-resultat">' + (messageCode || '') + '</div>' +
+        '<div class="code-sans">Pas encore de code ? <a href="' + esc(lienDiscord()) + '" target="_blank" rel="noopener">Commandez-le sur le Discord</a>.</div>' +
       '</div>' +
     '</div>';
 }
@@ -1657,7 +1721,7 @@ function go(page){
   deplacerPill();
 
   const volet = $('#wipe');
-  const instantane = !actuelle || actuelle === cible || mouvementReduit() || !volet;
+  const instantane = !actuelle || actuelle === cible || !volet;
 
   if (instantane){
     poserLaPage(false);
@@ -1679,8 +1743,12 @@ function go(page){
   volet.classList.add('on');
 
   // La page est échangée à mi-course, quand le volet couvre l'écran.
-  minuteurPage = setTimeout(() => poserLaPage(true), 330);
-  minuteurVolet = setTimeout(() => volet.classList.remove('on', 'recul'), 790);
+  // Le volet est plus court si le système demande moins de mouvement :
+  // l'échange de page doit rester caché au milieu du passage.
+  const dureeVolet = mouvementReduit() ? 420 : 760;
+
+  minuteurPage = setTimeout(() => poserLaPage(true), Math.round(dureeVolet * 0.43));
+  minuteurVolet = setTimeout(() => volet.classList.remove('on', 'recul'), dureeVolet + 40);
 }
 
 /* Bandeau d'alerte : base Supabase non initialisée. */
@@ -2495,7 +2563,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-06.3';
+const BUILD = '2026-12-06.4';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
