@@ -13,14 +13,30 @@ depuis le téléphone.
   autres portent un cadenas et le badge de leur palier.
 - Le lien vers le site et le Discord, et la déconnexion.
 
+## Politique d'utilisation
+
+Au premier lancement, l'application affiche la **politique d'utilisation** avec
+deux boutons : *J'accepte* et *Je refuse*. Rien ne s'ouvre avant l'acceptation ;
+le refus est enregistré à l'écran et l'on peut revenir sur sa décision.
+
+Le texte complet est publié à `/conditions.html`. L'acceptation est mémorisée
+sur l'appareil (`sirus.conditions`, version `1.0`) : si le document change de
+version, la question est reposée. Le site applique la même règle avec un voile
+d'accueil.
+
 ## Se connecter
 
 **1. Par mot de passe** — e-mail et mot de passe du compte SIRUS. La session est
 conservée : on ne se reconnecte pas à chaque ouverture.
 
-**2. Par QR code** — sur l'ordinateur, site → *Mon compte* → **Connecter votre
-téléphone** → *Afficher le QR code*. On le vise avec l'application
-(Android : Chrome lit les QR nativement). La session s'ouvre sans mot de passe.
+**2. Par QR code** — sur l'ordinateur : site → *Mon compte* → **Connecter votre
+téléphone** → *Afficher le QR code*. On le vise avec le téléphone ; la session
+s'ouvre sans mot de passe.
+
+Le QR contient un lien : l'appareil photo du téléphone le reconnaît et ouvre
+l'application directement (Android comme iPhone). La lecture depuis l'application
+elle-même n'existe que sur Android — sur iPhone, Safari ne l'expose pas, et
+l'application l'explique au lieu d'afficher une erreur.
 
 Le QR contient la session en clair et **expire au bout de deux minutes** : il
 n'est affiché que sur votre écran, à destination de votre propre téléphone.
