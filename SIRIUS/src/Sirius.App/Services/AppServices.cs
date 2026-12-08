@@ -29,6 +29,7 @@ public sealed class AppServices : IAsyncDisposable
     public DownloadCoordinator Coordinator { get; }
     public ContentVault Vault { get; }
     public SubscriptionService Subscription { get; }
+    public UpdateService Update { get; }
 
     private AppServices()
     {
@@ -52,6 +53,7 @@ public sealed class AppServices : IAsyncDisposable
         Coordinator = new DownloadCoordinator(Engine, Downloads, Library, Settings, Storage, Notifications);
         Vault = new ContentVault();
         Subscription = new SubscriptionService(Settings);
+        Update = new UpdateService();
 
         // Le visuel de la fiche suit le contenu installé : la bibliothèque
         // affiche l'image du jeu, pas seulement ses initiales.
@@ -129,6 +131,11 @@ public sealed class AppServices : IAsyncDisposable
         // arrière-plan, pour que la page d'authentification ouvre sur un état juste.
         if (Subscription.IsSignedIn)
             _ = Subscription.VerifyAsync();
+
+        // 4 quater. Mise à jour automatique : la vérification part en arrière-plan
+        // et ne bloque jamais l'ouverture. Si un fichier est déjà prêt, il sera
+        // installé à la fermeture (voir App.OnExit).
+        _ = Update.DemarrerAsync();
 
         // 5. Accueil.
         progress.Report(new StartupProgress { Step = "Accueil", Percent = 100 });

@@ -146,6 +146,15 @@ public sealed class MainViewModel : ObservableObject
 
         _services.Coordinator.DownloadCompleted += (_, _) => Library.Refresh();
 
+        // Mise à jour automatique : on reflète l'état dans le bandeau.
+        _services.Update.Changed += (_, _) => RafraichirMiseAJour();
+
+        RestartForUpdateCommand = new RelayCommand(() =>
+        {
+            _services.Update.InstallerEtRedemarrer();
+            System.Windows.Application.Current?.Shutdown();
+        });
+
         _services.Settings.SettingsChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(IsReducedMotion));
@@ -168,6 +177,7 @@ public sealed class MainViewModel : ObservableObject
         Library.Refresh();
         Home.Refresh();
         UpdateBadge();
+        RafraichirMiseAJour();
 
         // Horloge : rafraîchie chaque demi-minute, sans bloquer l'interface.
         var horloge = new System.Windows.Threading.DispatcherTimer
@@ -188,6 +198,40 @@ public sealed class MainViewModel : ObservableObject
 
     /// <summary>Demande d'ouverture de la modale « Compte » (gérée par la fenêtre).</summary>
     public event Action? AccountRequested;
+
+    // ------------------------------------------------------------------
+    // Mise à jour automatique
+    // ------------------------------------------------------------------
+
+    /// <summary>Vrai dès qu'un téléchargement de mise à jour est en cours ou prêt.</summary>
+    public bool UpdateVisible => _services.Update.Phase is UpdatePhase.Telechargement or UpdatePhase.Prete;
+
+    public bool UpdateReady => _services.Update.Phase == UpdatePhase.Prete;
+
+    public string UpdateTitle => _services.Update.Phase switch
+    {
+        UpdatePhase.Telechargement => $"Mise à jour {_services.Update.VersionDisponible} — téléchargement",
+        UpdatePhase.Prete => $"Mise à jour {_services.Update.VersionDisponible} prête",
+        _ => string.Empty
+    };
+
+    public string UpdateDetail => _services.Update.Phase switch
+    {
+        UpdatePhase.Telechargement => $"{(int)(_services.Update.Progression * 100)} % — vous pouvez continuer à jouer",
+        UpdatePhase.Prete => "Elle s’installera quand vous fermerez SIRIUS",
+        _ => string.Empty
+    };
+
+    public double UpdateProgress => _services.Update.Progression * 100;
+
+    private void RafraichirMiseAJour()
+    {
+        OnPropertyChanged(nameof(UpdateVisible));
+        OnPropertyChanged(nameof(UpdateReady));
+        OnPropertyChanged(nameof(UpdateTitle));
+        OnPropertyChanged(nameof(UpdateDetail));
+        OnPropertyChanged(nameof(UpdateProgress));
+    }
 
     /// <summary>Compteur affiché à côté de « Téléchargements » dans la barre latérale.</summary>
     private void UpdateBadge()
@@ -281,6 +325,9 @@ public sealed class MainViewModel : ObservableObject
     public ICommand ToggleDrawerCommand { get; }
     public ICommand CloseDrawerCommand { get; }
     public ICommand CloseDetailCommand { get; }
+
+    /// <summary>Installe la mise à jour téléchargée et relance SIRIUS.</summary>
+    public ICommand RestartForUpdateCommand { get; }
 
     public void Navigate(string key)
     {

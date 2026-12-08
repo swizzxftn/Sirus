@@ -546,6 +546,47 @@
                 </Border>
             </Grid>
 
+
+            <!-- Mise à jour automatique : bandeau discret en bas à droite.
+                 Le téléchargement se fait en silence ; l'installation a lieu à
+                 la fermeture, ou tout de suite si l'on clique. -->
+            <Border Grid.ColumnSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                    Margin="0,0,26,96" Panel.ZIndex="45" MaxWidth="400"
+                    Background="#FF0D0D0F" BorderBrush="#38FFFFFF" BorderThickness="1"
+                    CornerRadius="16" Padding="18,15"
+                    Visibility="{Binding UpdateVisible, Converter={StaticResource BoolToVis}}">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="34" ShadowDepth="0" Opacity="0.55" Color="#FF000000" />
+                </Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="{Binding UpdateTitle}" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding UpdateDetail}" FontSize="11.5" Foreground="#FF8A8A92"
+                               Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <ProgressBar Value="{Binding UpdateProgress}" Maximum="100" Height="3" Margin="0,11,0,0"
+                                 Foreground="#FFFFFFFF" Background="#22FFFFFF" BorderThickness="0"
+                                 Visibility="{Binding UpdateReady, Converter={StaticResource InvBoolToVis}}" />
+                    <Button Content="Redémarrer maintenant"
+                            Command="{Binding RestartForUpdateCommand}"
+                            Margin="0,13,0,0" HorizontalAlignment="Left" Cursor="Hand"
+                            Visibility="{Binding UpdateReady, Converter={StaticResource BoolToVis}}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Fond" Background="#FFFFFFFF" CornerRadius="10" Padding="16,8">
+                                    <TextBlock Text="{TemplateBinding Content}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="#FF050505" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Fond" Property="Background" Value="#FFE6E6EA" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Border>
+
             <StackPanel x:Name="ToastStack" Grid.ColumnSpan="2" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                         Margin="0,0,26,24" Panel.ZIndex="40" />
 

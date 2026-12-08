@@ -2,6 +2,7 @@ using Sirius.App.Configuration;
 using Sirius.App.Services;
 using Sirius.Core.Common;
 using Sirius.Core.Configuration;
+using System.Windows.Input;
 
 namespace Sirius.App.ViewModels;
 
@@ -12,7 +13,79 @@ public sealed class AboutViewModel : ObservableObject
     public AboutViewModel(AppServices services)
     {
         _services = services;
+
+        RechercherMiseAJourCommand = new AsyncRelayCommand(async () =>
+        {
+            EtatMiseAJour = "Recherche d’une nouvelle version…";
+            VerifieEnCours = true;
+
+            try
+            {
+                EtatMiseAJour = await _services.Update.VerifierMaintenantAsync();
+            }
+            finally
+            {
+                VerifieEnCours = false;
+                RafraichirMiseAJour();
+            }
+        });
+
+        RedemarrerPourMiseAJourCommand = new RelayCommand(() =>
+        {
+            _services.Update.InstallerEtRedemarrer();
+            System.Windows.Application.Current?.Shutdown();
+        });
+
+        // L'état peut changer tout seul (téléchargement en arrière-plan).
+        _services.Update.Changed += (_, _) =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(RafraichirMiseAJour));
+
+        EtatMiseAJour = $"Version {UpdateService.VersionActuelle} installée. La vérification se fait aussi toute seule au démarrage.";
     }
+
+    private void RafraichirMiseAJour()
+    {
+        var phase = _services.Update.Phase;
+
+        if (phase == UpdatePhase.Prete)
+            EtatMiseAJour = $"Version {_services.Update.VersionDisponible} prête : elle s’installera quand vous fermerez SIRIUS.";
+        else if (phase == UpdatePhase.Telechargement)
+            EtatMiseAJour = $"Version {_services.Update.VersionDisponible} en cours de téléchargement — {(int)(_services.Update.Progression * 100)} %.";
+
+        OnPropertyChanged(nameof(EtatMiseAJour));
+        OnPropertyChanged(nameof(MiseAJourDisponible));
+        OnPropertyChanged(nameof(BoutonRechercheTexte));
+        OnPropertyChanged(nameof(VersionInstallee));
+    }
+
+    public ICommand RechercherMiseAJourCommand { get; }
+    public ICommand RedemarrerPourMiseAJourCommand { get; }
+
+    private string _etatMiseAJour = string.Empty;
+    private bool _verifieEnCours;
+
+    public string EtatMiseAJour
+    {
+        get => _etatMiseAJour;
+        set => SetProperty(ref _etatMiseAJour, value);
+    }
+
+    public bool VerifieEnCours
+    {
+        get => _verifieEnCours;
+        set
+        {
+            if (SetProperty(ref _verifieEnCours, value))
+                OnPropertyChanged(nameof(BoutonRechercheTexte));
+        }
+    }
+
+    /// <summary>Vrai quand une version est téléchargée et attend un redémarrage.</summary>
+    public bool MiseAJourDisponible => _services.Update.EstPrete;
+
+    public string VersionInstallee => $"Version installée : {UpdateService.VersionActuelle}";
+
+    public string BoutonRechercheTexte => _verifieEnCours ? "Vérification…" : "Vérifier les mises à jour";
 
     public string Name => AppInfo.Name;
     public string Version => AppInfo.VersionLabel;
