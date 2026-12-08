@@ -58,7 +58,7 @@ public static class ShellService
         }
         catch
         {
-            MessageBox.Show(url, "SIRIUS", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(url, "SIRUS", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
 

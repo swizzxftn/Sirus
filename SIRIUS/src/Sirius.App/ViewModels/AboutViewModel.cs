@@ -91,7 +91,7 @@ public sealed class AboutViewModel : ObservableObject
     public string Version => AppInfo.VersionLabel;
     public string Slogan => AppInfo.Slogan;
     public string Description =>
-        "SIRIUS est une application de bureau native Windows (WPF / .NET 8) dédiée au téléchargement BitTorrent. " +
+        "SIRUS est une application de bureau native Windows (WPF / .NET 8) dédiée au téléchargement BitTorrent. " +
         "Le moteur MonoTorrent est embarqué dans le processus : aucun client externe n'est requis.";
 
     public string EngineDescription => _services.Engine.EngineDescription;
@@ -102,7 +102,7 @@ public sealed class AboutViewModel : ObservableObject
     public string Architecture => AppInfo.BuildLabel;
 
     public string LegalNotices =>
-        "SIRIUS ne fournit aucun contenu protégé. Les fiches du catalogue ne contiennent aucun média " +
+        "SIRUS ne fournit aucun contenu protégé. Les fiches du catalogue ne contiennent aucun média " +
         "sans média ni torrent associé. Seuls les fichiers .torrent ou liens magnet que vous importez, " +
         "et dont la distribution est autorisée, peuvent être téléchargés.\n\n" +
         "MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les polices Sora et Manrope sont distribuées sous SIL Open Font License 1.1 — les textes de licence d'origine accompagnent les fichiers dans Assets/Fonts. " +

@@ -23,7 +23,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        AppLog.Write("démarrage", $"SIRIUS {AppInfo.Version} — {Environment.OSVersion} — {Environment.Version}");
+        AppLog.Write("démarrage", $"SIRUS {AppInfo.Version} — {Environment.OSVersion} — {Environment.Version}");
         AttachCrashHandling();
         AttachBindingLog();
 
@@ -80,10 +80,10 @@ public partial class App : Application
         try
         {
             MessageBox.Show(
-                "SIRIUS a rencontré une erreur inattendue et doit se fermer.\n\n" +
+                "SIRUS a rencontré une erreur inattendue et doit se fermer.\n\n" +
                 $"Détail : {args.Exception.Message}\n\n" +
                 $"Un rapport détaillé a été enregistré dans :\n{AppLog.FilePath}",
-                "SIRIUS",
+                "SIRUS",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

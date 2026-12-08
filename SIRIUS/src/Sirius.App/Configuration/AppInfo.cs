@@ -2,7 +2,7 @@ namespace Sirius.App.Configuration;
 
 public static class AppInfo
 {
-    public const string Name = "SIRIUS";
+    public const string Name = "SIRUS";
     public const string Slogan = "Your downloads. Your universe.";
     /// <summary>
     /// Version réellement compilée. La CI l'injecte (-p:Version=1.0.N) : c'est

@@ -42,7 +42,7 @@ public sealed class UpdateService : IDisposable
     public UpdateService()
     {
         _http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
-        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("SIRIUS", VersionActuelle));
+        _http.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("SIRUS", VersionActuelle));
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }
 

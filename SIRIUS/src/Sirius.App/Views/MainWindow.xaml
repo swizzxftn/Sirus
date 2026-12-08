@@ -308,7 +308,7 @@
                         <StackPanel Orientation="Horizontal">
                             <controls:SiriusLogo3D Width="52" Height="52" IsCompact="True" />
                             <StackPanel VerticalAlignment="Center" Margin="12,0,0,0">
-                                <TextBlock Text="SIRIUS" FontFamily="{StaticResource DisplayFont}" FontSize="15"
+                                <TextBlock Text="SIRUS" FontFamily="{StaticResource DisplayFont}" FontSize="15"
                                            Foreground="#FFF2F4FA" />
                                 <TextBlock Text="Your downloads. Your universe." Style="{StaticResource Caption}"
                                            FontSize="9.5" Margin="0,2,0,0" />
