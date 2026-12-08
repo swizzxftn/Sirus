@@ -18,8 +18,6 @@ public partial class StartupWindow : Window
         _services = AppServices.Create();
         App.Services = _services;
         ReducedMotion = _services.Settings.Current.ReducedAnimations || !_services.Settings.Current.AnimationsEnabled;
-        Logo.ReducedMotion = ReducedMotion;
-        Logo.EntranceCompleted += (_, _) => _entrance.TrySetResult();
 
         Loaded += OnLoaded;
         Closing += (_, e) =>
@@ -50,7 +48,8 @@ public partial class StartupWindow : Window
             LogoEntrance.X = 0;
             TitleText.Opacity = 1;
             SloganText.Opacity = 1;
-            Logo.PlayEntrance();
+            LogoImage.Opacity = 1;
+            _entrance.TrySetResult();
             return;
         }
 
@@ -63,7 +62,7 @@ public partial class StartupWindow : Window
         };
         LogoEntrance.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, travel);
 
-        Logo.PlayEntrance();
+        PlayLogoEntrance();
 
         TitleText.Opacity = 0;
         var titleFade = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.5))
@@ -82,6 +81,29 @@ public partial class StartupWindow : Window
             FillBehavior = FillBehavior.HoldEnd
         };
         SloganText.BeginAnimation(OpacityProperty, sloganFade);
+    }
+
+    /// <summary>Le logo apparaît en fondu, avec un très léger zoom.</summary>
+    private void PlayLogoEntrance()
+    {
+        LogoImage.Opacity = 0;
+
+        var fondu = new DoubleAnimation(0, 1, TimeSpan.FromSeconds(0.7))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.HoldEnd
+        };
+        fondu.Completed += (_, _) => _entrance.TrySetResult();
+
+        var zoom = new DoubleAnimation(0.92, 1, TimeSpan.FromSeconds(0.95))
+        {
+            EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.HoldEnd
+        };
+
+        LogoImage.BeginAnimation(OpacityProperty, fondu);
+        LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, zoom);
+        LogoScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, zoom);
     }
 
     public async void BeginStartup()

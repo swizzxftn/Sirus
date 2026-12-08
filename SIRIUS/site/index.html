@@ -921,7 +921,7 @@ const CONFIG = {
   // Elle ne donne accès qu'à ce que les politiques RLS autorisent.
   supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpaGRjb2hjam56ZHRmZWlzZndqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTY1MTUsImV4cCI6MjExMTc5MjUxNX0.E3QoD6BDk738880VtZ-9U-2QpJqewtVJRGH8g08O1q0',
   adminEmail: 'lukapagnoux3@gmail.com',
-  discordUrl: 'https://discord.gg/sirus',    // ← votre lien Discord
+  discordUrl: 'https://discord.gg/4YDRBTR3fr',    // ← votre lien Discord
   version: '1.0.0',
   build: '2612',
 
@@ -1053,7 +1053,11 @@ function defaultDb(){
   return { users };
 }
 function loadLocal(){
-  try { const raw = storage.getItem(LS_KEY); if (raw){ const p = JSON.parse(raw); db = p.db || defaultDb(); settings = Object.assign(defaultSettings(), p.settings||{}); session = p.session || null; return; } } catch(e){}
+  try { const raw = storage.getItem(LS_KEY); if (raw){ const p = JSON.parse(raw); db = p.db || defaultDb(); settings = Object.assign(defaultSettings(), p.settings||{}); session = p.session || null;
+    // Un ancien enregistrement gardait l'adresse du Discord d'origine :
+    // on la remplace par l'invitation actuelle.
+    if (!settings.discordUrl || /discord\.gg\/sirus\b/.test(settings.discordUrl)) settings.discordUrl = CONFIG.discordUrl;
+    return; } } catch(e){}
   db = defaultDb(); settings = defaultSettings(); session = null; saveLocal();
 }
 function saveLocal(){ try { storage.setItem(LS_KEY, JSON.stringify({ db, settings, session })); } catch(e){} }
@@ -1332,7 +1336,7 @@ function planPrice(id){
   return typeof tarif === 'number' && tarif >= 0 ? tarif : p.price;
 }
 function lienDiscord(){
-  return (settings && settings.discordUrl) || CONFIG.discordUrl || 'https://discord.gg/sirus';
+  return (settings && settings.discordUrl) || CONFIG.discordUrl || 'https://discord.gg/4YDRBTR3fr';
 }
 
 async function renderPricing(){
@@ -1443,7 +1447,7 @@ async function renderAccount(){
       '</div>' +
       '<div class="acct-card">' +
         '<div class="panel-title">Un code d’activation ?</div>' +
-        '<div class="panel-desc">Le code s’obtient sur le Discord SIRIUS (salon « accès »). Une fois saisi, l’abonnement s’ouvre immédiatement, sans paiement.</div>' +
+        '<div class="panel-desc">Le code s’obtient sur le Discord SIRUS (salon « accès »). Une fois saisi, l’abonnement s’ouvre immédiatement, sans paiement.</div>' +
         '<div class="code-ligne">' +
           '<input class="input mono" id="code-acces" placeholder="SIRUS-XXXX-XXXX" autocomplete="off" spellcheck="false" style="text-transform:uppercase">' +
           '<button class="btn" data-action="activer-code">Activer</button>' +
