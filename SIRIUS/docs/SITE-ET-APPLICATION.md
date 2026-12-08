@@ -1,3 +1,5 @@
+> Mise à jour automatique du launcher : voir `MISE-A-JOUR.md`.
+
 # Brancher le site sur la même base que l'application
 
 Le site (`site/index.html`) et l'application (`Sirius.exe`) parlent **au même

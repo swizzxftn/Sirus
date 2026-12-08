@@ -162,6 +162,11 @@ public partial class App : Application
             // L'arrêt du moteur ne doit jamais bloquer la fermeture.
         }
 
+        // Mise à jour prête : l'exécutable est remplacé juste après la sortie du
+        // processus, pour que le prochain lancement soit déjà à jour.
+        if (Services?.Update.EstPrete == true || UpdateService.MiseAJourEnAttente())
+            UpdateService.AppliquerALaFermeture();
+
         AppLog.Write("arrêt", "Fermeture de SIRIUS.");
         base.OnExit(e);
     }

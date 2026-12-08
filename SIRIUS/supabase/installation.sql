@@ -1117,3 +1117,41 @@ grant execute on function public.sirius_utiliser_code(text) to authenticated;
 
 notify pgrst, 'reload schema';
 
+-- =====================================================================
+--  13. CANAL DE MISE À JOUR — le launcher se met à jour tout seul
+--  La CI dépose l'exécutable dans un bucket public et décrit la version
+--  ici. Le launcher lit cette table au démarrage, télécharge en silence,
+--  puis remplace son exécutable à la fermeture.
+-- =====================================================================
+create table if not exists public.versions (
+  version   text primary key,
+  url       text not null,
+  sha256    text,
+  notes     text,
+  publie_le timestamptz not null default now()
+);
+
+alter table public.versions enable row level security;
+
+drop policy if exists "versions lecture publique" on public.versions;
+create policy "versions lecture publique"
+  on public.versions for select
+  to anon, authenticated
+  using (true);
+
+grant select on public.versions to anon, authenticated;
+
+-- Le bucket qui sert les fichiers. Créé par la CI s'il manque ; cette ligne
+-- garantit qu'il existe même sans secret configuré.
+insert into storage.buckets (id, name, public)
+values ('mises-a-jour', 'mises-a-jour', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "mises-a-jour lecture publique" on storage.objects;
+create policy "mises-a-jour lecture publique"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'mises-a-jour');
+
+notify pgrst, 'reload schema';
+

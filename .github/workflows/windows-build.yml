@@ -11,6 +11,12 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    # Numéro de version unique à chaque build : c'est lui que compare la mise à
+    # jour automatique du launcher (1.0.<n° de run>).
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -36,6 +42,7 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true
           -p:DebugType=None -p:DebugSymbols=false
+          -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }} -p:FileVersion=${{ env.VERSION }}
           -o SIRIUS/publish
 
       - name: Verify output
@@ -55,6 +62,7 @@ jobs:
           -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true
           -p:DebugType=None -p:DebugSymbols=false
+          -p:Version=${{ env.VERSION }} -p:AssemblyVersion=${{ env.VERSION }} -p:FileVersion=${{ env.VERSION }}
           -o SIRIUS/publish-admin
 
       - name: Préparer SiriusAdmin
@@ -88,6 +96,44 @@ jobs:
             SIRIUS/publish/SiriusAdmin.exe
             SIRIUS/publish/Sirius-win-x64.zip
             SIRIUS/publish/SHA256SUMS.txt
+
+      # Canal de mise à jour : l'exécutable est déposé dans Supabase Storage et
+      # décrit dans la table `versions`. Le launcher le télécharge tout seul.
+      # Nécessite deux secrets de dépôt : SUPABASE_URL et SUPABASE_SERVICE_KEY.
+      - name: Publier la mise à jour (Supabase)
+        if: env.SUPABASE_SERVICE_KEY != ''
+        shell: pwsh
+        run: |
+          $base = $env:SUPABASE_URL.TrimEnd('/')
+          $key = $env:SUPABASE_SERVICE_KEY
+          $entetes = @{ apikey = $key; Authorization = "Bearer $key" }
+
+          # 1. Le bucket public qui sert les fichiers (ignoré s'il existe déjà).
+          try {
+            Invoke-RestMethod -Method Post -Uri "$base/storage/v1/bucket" -Headers $entetes `
+              -ContentType 'application/json' `
+              -Body '{"id":"mises-a-jour","name":"mises-a-jour","public":true}' | Out-Null
+          } catch { Write-Host "Bucket déjà présent." }
+
+          # 2. L'exécutable.
+          $octets = [IO.File]::ReadAllBytes("SIRIUS/publish/Sirius.exe")
+          Invoke-RestMethod -Method Post -Uri "$base/storage/v1/object/mises-a-jour/Sirius.exe" `
+            -Headers ($entetes + @{ 'x-upsert' = 'true' }) `
+            -ContentType 'application/octet-stream' -Body $octets | Out-Null
+
+          # 3. La description de la version.
+          $hash = (Get-FileHash SIRIUS/publish/Sirius.exe -Algorithm SHA256).Hash.ToLower()
+          $ligne = @(@{
+            version = $env:VERSION
+            url     = "$base/storage/v1/object/public/mises-a-jour/Sirius.exe"
+            sha256  = $hash
+          }) | ConvertTo-Json -AsArray
+
+          Invoke-RestMethod -Method Post -Uri "$base/rest/v1/versions?on_conflict=version" `
+            -Headers ($entetes + @{ Prefer = 'resolution=merge-duplicates,return=minimal' }) `
+            -ContentType 'application/json' -Body $ligne | Out-Null
+
+          Write-Host "Version $env:VERSION publiée sur le canal de mise à jour."
 
       - name: Publish GitHub release asset
         shell: pwsh
