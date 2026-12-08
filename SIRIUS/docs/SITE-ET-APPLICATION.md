@@ -195,6 +195,13 @@ seul pour 31 jours.
 > serveur que vous exploitez sans certification PCI-DSS. Dans les deux
 > options ci-dessus, la carte est saisie chez SumUp.
 
+### Aucun paiement sur le site
+
+Le site ne propose plus de règlement par carte : le paiement se fait sur le
+serveur Discord, et le client reçoit un code d'activation qu'il saisit dans son
+compte. Le code SumUp côté navigateur (`api/sumup.js`) reste en place mais n'est
+plus atteignable depuis l'interface.
+
 ### Codes d'activation
 
 L'administrateur crée un code dans l'admin (onglet **Codes**) : formule, durée,
