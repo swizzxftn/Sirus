@@ -2,7 +2,9 @@ name: Windows build
 
 on:
   push:
-    branches: [ "arena/e25eda65-viop" ]
+    branches:
+      - "arena/e25eda65-viop"
+      - main
   workflow_dispatch:
 
 permissions:
@@ -101,7 +103,10 @@ jobs:
       # décrit dans la table `versions`. Le launcher le télécharge tout seul.
       # Nécessite deux secrets de dépôt : SUPABASE_URL et SUPABASE_SERVICE_KEY.
       - name: Publier la mise à jour (Supabase)
-        if: env.SUPABASE_SERVICE_KEY != ''
+        # Ne bloque jamais la livraison : si les secrets manquent ou sont
+        # refusés, la release GitHub est publiée quand même.
+        continue-on-error: true
+        if: env.SUPABASE_SERVICE_KEY != '' && env.SUPABASE_URL != ''
         shell: pwsh
         run: |
           $base = $env:SUPABASE_URL.TrimEnd('/')
@@ -115,13 +120,17 @@ jobs:
               -Body '{"id":"mises-a-jour","name":"mises-a-jour","public":true}' | Out-Null
           } catch { Write-Host "Bucket déjà présent." }
 
+          if (-not $env:VERSION) { throw "VERSION manquante" }
+          Write-Host "Publication de la version $env:VERSION vers $base"
+
           # 2. L'exécutable.
           $octets = [IO.File]::ReadAllBytes("SIRIUS/publish/Sirius.exe")
           Invoke-RestMethod -Method Post -Uri "$base/storage/v1/object/mises-a-jour/Sirius.exe" `
             -Headers ($entetes + @{ 'x-upsert' = 'true' }) `
             -ContentType 'application/octet-stream' -Body $octets | Out-Null
 
-          # 3. La description de la version.
+          # 3. La description de la version. (Les erreurs HTTP sont recopiées
+          # telles quelles dans le journal pour diagnostiquer un secret refusé.)
           $hash = (Get-FileHash SIRIUS/publish/Sirius.exe -Algorithm SHA256).Hash.ToLower()
           $ligne = @(@{
             version = $env:VERSION
@@ -134,6 +143,15 @@ jobs:
             -ContentType 'application/json' -Body $ligne | Out-Null
 
           Write-Host "Version $env:VERSION publiée sur le canal de mise à jour."
+          Write-Host "Adresse du fichier : $base/storage/v1/object/public/mises-a-jour/Sirius.exe"
+          Add-Content $env:GITHUB_STEP_SUMMARY "- Canal de mise à jour : version **$env:VERSION** publiée (\`$hash\`)."
+
+      - name: Canal de mise à jour non configuré
+        if: env.SUPABASE_SERVICE_KEY == '' || env.SUPABASE_URL == ''
+        shell: pwsh
+        run: |
+          Write-Host "Secrets SUPABASE_URL / SUPABASE_SERVICE_KEY absents : la mise a jour automatique reste en veille."
+          Add-Content $env:GITHUB_STEP_SUMMARY "- Mise a jour automatique : **inactive** (secrets `SUPABASE_URL` et `SUPABASE_SERVICE_KEY` a ajouter)."
 
       - name: Publish GitHub release asset
         shell: pwsh
