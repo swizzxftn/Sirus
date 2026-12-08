@@ -2331,7 +2331,7 @@ async function afficherQrTelephone(){
 
   boite.innerHTML = '<img alt="QR code de connexion SIRUS" ' +
     'src="https://api.qrserver.com/v1/create-qr-code/?size=340x340&margin=0&data=' + encodeURIComponent(lien) + '" ' +
-    'onerror="this.parentNode.innerHTML=\'<div style=&quot;color:#050506;font-size:11px;padding:14px;line-height:1.5;text-align:center&quot;>QR indisponible hors ligne.<br>Ouvrez sirus-bay.vercel.app/mobile.html sur votre téléphone.</div>\'">';
+    'onerror="this.parentNode.innerHTML=\'<div style=&quot;color:#050506;font-size:11px;padding:14px;line-height:1.5;text-align:center&quot;>QR indisponible hors ligne.<br>Ouvrez sirusss.vercel.app/mobile.html sur votre téléphone.</div>\'">';
 
   const note = $('.qr-lien');
   if (note) note.textContent = 'Lien de secours : ' + APP_MOBILE + ' — valable deux minutes.';
@@ -2839,7 +2839,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-08.5';
+const BUILD = '2026-12-08.6';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
