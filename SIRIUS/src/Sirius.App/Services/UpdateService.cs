@@ -159,6 +159,27 @@ public sealed class UpdateService : IDisposable
         }
     }
 
+    /// <summary>
+    /// Vérification demandée par l'utilisateur (bouton « Vérifier les mises à
+    /// jour »). Renvoie une phrase prête à afficher, dans tous les cas.
+    /// </summary>
+    public async Task<string> VerifierMaintenantAsync()
+    {
+        if (Phase == UpdatePhase.Echec)
+            Phase = UpdatePhase.Inactive;
+
+        await DemarrerAsync().ConfigureAwait(false);
+
+        return Phase switch
+        {
+            UpdatePhase.Prete => $"Version {VersionDisponible} prête : elle s’installera quand vous fermerez SIRIUS.",
+            UpdatePhase.Telechargement => $"Version {VersionDisponible} en cours de téléchargement — vous pouvez continuer à jouer.",
+            UpdatePhase.Verification => "Vérification en cours…",
+            UpdatePhase.Echec => "Vérification impossible pour le moment — réessayez plus tard.",
+            _ => $"Vous avez la dernière version ({VersionActuelle})."
+        };
+    }
+
     private void Annoncer()
         => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => Changed?.Invoke(this, EventArgs.Empty)));
 
@@ -327,12 +348,20 @@ public sealed class UpdateService : IDisposable
         LancerRemplacement(relancer: true);
     }
 
+    /// <summary>Évite de lancer deux scripts de remplacement concurrents.</summary>
+    private static bool _remplacementProgramme;
+
     private static void LancerRemplacement(bool relancer)
     {
         try
         {
+            if (_remplacementProgramme)
+                return;
+
             if (!File.Exists(FichierPret))
                 return;
+
+            _remplacementProgramme = true;
 
             var cible = Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(cible) || !File.Exists(cible))

@@ -21,6 +21,21 @@ fermez. La fois suivante, vous ouvrez déjà la nouvelle version.
 Si le téléchargement n'a pas eu lieu (machine éteinte, réseau coupé), rien ne se
 passe : la version en place continue de fonctionner.
 
+## Demander une vérification
+
+La vérification est automatique, mais elle peut aussi être demandée à la main :
+**À propos → MISES À JOUR → « Vérifier les mises à jour »**. Le résultat est
+affiché dans la carte, quel que soit le cas :
+
+- « Vous avez la dernière version (1.0.42). »
+- « Version 1.0.43 en cours de téléchargement — vous pouvez continuer à jouer. »
+- « Version 1.0.43 prête : elle s'installera quand vous fermerez SIRIUS. »
+- « Vérification impossible pour le moment — réessayez plus tard. »
+
+Quand une version est prête, un second bouton **Redémarrer pour installer**
+apparaît : il ferme, remplace l'exécutable et relance SIRIUS sur la nouvelle
+version. Le bandeau en bas à droite fait la même chose.
+
 ## Ce qu'il faut configurer une fois
 
 Deux secrets dans **GitHub → Settings → Secrets and variables → Actions** :
