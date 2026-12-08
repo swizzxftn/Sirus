@@ -493,27 +493,6 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
   .h1,.h2,.plan-price .amount,.brand-name{-webkit-text-fill-color:currentColor;color:#fff;background:none}
 }
 @keyframes flottement{0%,100%{translate:0 0}50%{translate:0 -10px}}
-/* ---------- Balayage entre les pages ---------- */
-#wipe{position:fixed;inset:0;z-index:2400;pointer-events:none;overflow:hidden;contain:strict}
-#wipe .volet{position:absolute;top:-10%;bottom:-10%;left:0;width:100%;
-  background:linear-gradient(100deg,#08080a 0%,#08080a 50%,
-    rgba(255,255,255,.55) 63%,rgba(196,204,224,.28) 70%,#08080a 79%,#08080a 100%);
-  transform:translateX(-118%) skewX(-7deg);opacity:0;will-change:transform,opacity}
-#wipe.on .volet{animation:voletAvant 760ms cubic-bezier(.76,0,.24,1) both}
-#wipe.on.recul .volet{animation:voletArriere 760ms cubic-bezier(.76,0,.24,1) both}
-@keyframes voletAvant{
-  0%{transform:translateX(-118%) skewX(-7deg);opacity:0}
-  10%{opacity:1}
-  48%{transform:translateX(0) skewX(-7deg);opacity:1}
-  56%{transform:translateX(12%) skewX(-7deg);opacity:1}
-  100%{transform:translateX(118%) skewX(-7deg);opacity:0}}
-@keyframes voletArriere{
-  0%{transform:translateX(118%) skewX(7deg);opacity:0}
-  10%{opacity:1}
-  48%{transform:translateX(0) skewX(7deg);opacity:1}
-  56%{transform:translateX(-12%) skewX(7deg);opacity:1}
-  100%{transform:translateX(-118%) skewX(7deg);opacity:0}}
-
 /* La page qui arrive se pose doucement. */
 .page.active{animation:posee .8s cubic-bezier(.19,1,.22,1) both}
 @keyframes posee{from{opacity:.35;transform:translateY(14px) scale(.994);filter:blur(6px)}
@@ -547,9 +526,6 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
 @keyframes balayageBouton{0%{opacity:.85;transform:translateX(-140%) skewX(-18deg)}
   100%{opacity:0;transform:translateX(360%) skewX(-18deg)}}
 .btn,.icon-btn{overflow:hidden}
-
-/* Sous le volet, la page est en pause : elle joue son entrée à découvert. */
-.page.sous-voile,.page.sous-voile > *,.page.sous-voile .hero > *{animation-play-state:paused!important}
 
 /* ---------- Parcours d'obtention (Discord → code → compte) ---------- */
 .abo-flow{margin:44px auto 54px;max-width:840px;text-align:left;
@@ -687,7 +663,6 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
   .hero-shot{animation:none!important}
   .btn:hover::after,.icon-btn:hover::after{animation:none!important}
   .plan,.feat,.panel,.gallery .shot{transition-duration:.18s!important}
-  #wipe.on .volet{animation-duration:.42s!important}
   .page.active,.page.active > *,.hero .eyebrow,.hero .h1,.hero .lead,.hero-cta,.hero .hero-note{
     animation-duration:.34s!important}
 }
@@ -721,7 +696,6 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
 </head>
 <body>
 <div id="page-bar" aria-hidden="true"></div>
-<div id="wipe" aria-hidden="true"><span class="volet"></span></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="chromeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#8f8f8f"/><stop offset="1" stop-color="#ececec"/></linearGradient>
 </defs></svg>
@@ -815,11 +789,11 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
         <div class="abo-flow-head">
           <span class="micro">Comment obtenir votre abonnement</span>
           <h3>Un code d’activation, commandé sur le Discord.</h3>
-          <p>Les accès SIRUS s’ouvrent avec un code personnel. Il se commande sur notre serveur Discord et s’active en dix secondes sur cette page.</p>
+          <p>Les accès SIRUS s’ouvrent avec un code personnel. Le code se commande sur notre serveur Discord — <b style="color:#fff">le paiement par carte se fait là-bas</b>, jamais sur ce site — puis s’active ici en dix secondes.</p>
         </div>
         <ol class="abo-steps">
           <li><span class="abo-n">1</span><div><b>Rejoindre le Discord</b><span>Le salon « accès » est ouvert dès votre arrivée.</span></div></li>
-          <li><span class="abo-n">2</span><div><b>Commander un code</b><span>Basic, Plus ou Max — durée au choix.</span></div></li>
+          <li><span class="abo-n">2</span><div><b>Régler et recevoir son code</b><span>Carte bancaire sur le Discord, code remis en privé.</span></div></li>
           <li><span class="abo-n">3</span><div><b>L’activer dans votre compte</b><span>Collez le code : l’abonnement s’ouvre aussitôt.</span></div></li>
         </ol>
         <div class="abo-flow-actions">
@@ -829,7 +803,8 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
       </div>
 
       <div class="price-grid" id="price-grid"></div>
-      <p class="muted" style="margin-top:30px;font-size:12.5px">Sans engagement · Résiliable à tout moment · Un code = une durée choisie</p>
+      <p class="muted" style="margin-top:30px;font-size:12.5px">Sans engagement · Résiliable à tout moment · Un code = une durée choisie<br>
+      <span style="opacity:.7">Aucun paiement n’est demandé sur ce site : le règlement se fait sur le Discord.</span></p>
     </div>
   </div>
 </section>
@@ -1368,9 +1343,7 @@ async function renderPricing(){
     const btn = isCurrent
       ? '<span class="plan-current">' + IC.check + ' Plan actuel</span>'
       : '<a class="btn block" href="' + esc(lienDiscord()) + '" target="_blank" rel="noopener">' +
-          'Commander ' + p.name + ' sur Discord</a>' +
-        '<button class="btn block sm" style="margin-top:9px" data-action="choose-plan" data-plan="' + p.id + '">' +
-          'Payer par carte</button>';
+          'Commander ' + p.name + ' sur Discord</a>';
     return '<div class="plan' + (p.popular?' popular':'') + '" style="--i:' + i + '">' +
       (p.popular?'<span class="plan-badge">Le plus choisi</span>':'') +
       '<div class="plan-name">' + p.name + '</div><div class="plan-tag">' + esc(p.tag) + '</div>' +
@@ -1593,7 +1566,7 @@ async function renderAdmin(){
     const libelle = { a_verifier:'À vérifier', paye:'Payée', valide:'Validée', refuse:'Refusée' };
     body.innerHTML =
       '<div class="panel"><div class="panel-title">Confirmations de paiement</div>' +
-      '<div class="panel-desc">Chaque commande contient le code de transaction SumUp fourni par le client. Vérifiez-le dans SumUp, puis validez : l’accès s’ouvre immédiatement.</div>' +
+      '<div class="panel-desc">Historique des anciennes commandes par carte. Les abonnements passent désormais par un code d’activation créé dans l’onglet Codes.</div>' +
       (commandes.length
         ? '<div class="table-wrap"><table><thead><tr><th>Commande</th><th>Compte</th><th>Formule</th><th>Montant</th><th>Code SumUp</th><th>État</th><th>Actions</th></tr></thead><tbody>' +
           commandes.map(c =>
@@ -1610,7 +1583,7 @@ async function renderAdmin(){
                 : '<span class="t-sub">—</span>') +
             '</div></td></tr>').join('') +
         '</tbody></table></div>'
-        : '<p class="auth-note">Aucune commande pour le moment. Les paiements confirmés par le client apparaissent ici avec leur code SumUp.</p>') +
+        : '<p class="auth-note">Aucune commande enregistrée. Les nouveaux accès s’ouvrent avec un code d’activation (onglet Codes).</p>') +
       '</div>';
   } else if (adminTab === 'users'){
     const q = adminQuery.toLowerCase();
@@ -1688,67 +1661,32 @@ function deplacerPill(){
 }
 
 /**
- * Change de page avec un balayage.
- * Le volet traverse l'écran ; la page est échangée pendant qu'elle est couverte,
- * ce qui évite de voir la coupure, puis l'écran se dévoile sur la nouvelle page.
+ * Change de page.
+ * Pas de voile ni de traversée d'écran : la page est échangée tout de suite,
+ * puis elle se fond en place (fondu + très légère montée). C'est instantané à
+ * l'usage et sans surcoût graphique, même sur une machine modeste.
  */
 function go(page){
   if (!PAGES.includes(page)) page = 'home';
 
   const cible = $('#page-' + page);
-  const actuelle = $('.page.active');
 
-  const poserLaPage = (sousVoile) => {
-    $$('.page').forEach(p => p.classList.toggle('active', p === cible));
-
-    if (sousVoile && cible){
-      cible.classList.add('sous-voile');
-      setTimeout(() => cible.classList.remove('sous-voile'), 620);
-    }
-
-    window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
-
-    if (page === 'abonnements') renderPricing();
-    if (page === 'compte') renderAccount();
-    if (page === 'admin') renderAdmin();
-    initReveals();
-    try { history.replaceState(null,'','#'+page); } catch(e){}
-  };
-
-  // Mise à jour immédiate de la navigation : elle réagit au geste, pas au volet.
+  $$('.page').forEach(p => p.classList.toggle('active', p === cible));
   $$('.nav-link').forEach(n => n.classList.toggle('active', n.dataset.page === page));
   $('#nav-links').classList.remove('open');
   deplacerPill();
 
-  const volet = $('#wipe');
-  const instantane = !actuelle || actuelle === cible || !volet;
+  window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
 
-  if (instantane){
-    poserLaPage(false);
-    const barre = $('#page-bar');
-    if (barre){ barre.classList.remove('go'); void barre.offsetWidth; barre.classList.add('go'); }
-    return;
-  }
+  if (page === 'abonnements') renderPricing();
+  if (page === 'compte') renderAccount();
+  if (page === 'admin') renderAdmin();
+  initReveals();
 
-  const depart = ORDRE_PAGES.indexOf(actuelle.id.replace('page-', ''));
-  const arrivee = ORDRE_PAGES.indexOf(page);
-  const recul = arrivee < depart && depart !== -1 && arrivee !== -1;
+  const barre = $('#page-bar');
+  if (barre){ barre.classList.remove('go'); void barre.offsetWidth; barre.classList.add('go'); }
 
-  clearTimeout(minuteurPage);
-  clearTimeout(minuteurVolet);
-
-  volet.classList.remove('on', 'recul');
-  if (recul) volet.classList.add('recul');
-  void volet.offsetWidth;
-  volet.classList.add('on');
-
-  // La page est échangée à mi-course, quand le volet couvre l'écran.
-  // Le volet est plus court si le système demande moins de mouvement :
-  // l'échange de page doit rester caché au milieu du passage.
-  const dureeVolet = mouvementReduit() ? 420 : 760;
-
-  minuteurPage = setTimeout(() => poserLaPage(true), Math.round(dureeVolet * 0.43));
-  minuteurVolet = setTimeout(() => volet.classList.remove('on', 'recul'), dureeVolet + 40);
+  try { history.replaceState(null,'','#'+page); } catch(e){}
 }
 
 /* Bandeau d'alerte : base Supabase non initialisée. */
@@ -2465,11 +2403,10 @@ document.addEventListener('click', async e => {
   }
   if (a === 'logout'){ await Backend.logout(); authTab='login'; toast('Déconnecté.','logout'); renderAll(); go('home'); return; }
   if (a === 'choose-plan'){
-    if (!session){ toast('Connectez-vous pour choisir un plan.','info'); go('compte'); return; }
-    const plan = el.dataset.plan; const p = PLAN_MAP[plan];
-
-    // Les trois formules passent par le récapitulatif de commande.
-    ouvrirCommande(plan);
+    // Le paiement par carte n'est plus proposé sur le site : tout passe par un
+    // code d'activation, commandé sur le Discord.
+    toast('Les abonnements s’obtiennent par code, sur le Discord.', 'info');
+    try { window.open(lienDiscord(), '_blank', 'noopener'); } catch(e){}
     return;
   }
   if (a === 'pay-carte'){ toast('Encaissement non activé : aucun prélèvement effectué.', 'info'); return; }
@@ -2563,7 +2500,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-06.4';
+const BUILD = '2026-12-08.1';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
