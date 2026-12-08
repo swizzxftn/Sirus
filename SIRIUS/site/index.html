@@ -491,6 +491,70 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
   .h1,.h2,.plan-price .amount,.brand-name{-webkit-text-fill-color:currentColor;color:#fff;background:none}
 }
 @keyframes flottement{0%,100%{translate:0 0}50%{translate:0 -10px}}
+/* ---------- Balayage entre les pages ---------- */
+#wipe{position:fixed;inset:0;z-index:2400;pointer-events:none;overflow:hidden;contain:strict}
+#wipe .volet{position:absolute;top:-10%;bottom:-10%;left:0;width:100%;
+  background:linear-gradient(100deg,#08080a 0%,#08080a 58%,rgba(255,255,255,.13) 74%,rgba(255,255,255,.03) 82%,#08080a 92%);
+  transform:translateX(-118%) skewX(-7deg);opacity:0;will-change:transform,opacity}
+#wipe.on .volet{animation:voletAvant 760ms cubic-bezier(.76,0,.24,1) both}
+#wipe.on.recul .volet{animation:voletArriere 760ms cubic-bezier(.76,0,.24,1) both}
+@keyframes voletAvant{
+  0%{transform:translateX(-118%) skewX(-7deg);opacity:0}
+  10%{opacity:1}
+  48%{transform:translateX(0) skewX(-7deg);opacity:1}
+  56%{transform:translateX(12%) skewX(-7deg);opacity:1}
+  100%{transform:translateX(118%) skewX(-7deg);opacity:0}}
+@keyframes voletArriere{
+  0%{transform:translateX(118%) skewX(7deg);opacity:0}
+  10%{opacity:1}
+  48%{transform:translateX(0) skewX(7deg);opacity:1}
+  56%{transform:translateX(-12%) skewX(7deg);opacity:1}
+  100%{transform:translateX(-118%) skewX(7deg);opacity:0}}
+
+/* La page qui arrive se pose doucement. */
+.page.active{animation:posee .8s cubic-bezier(.19,1,.22,1) both}
+@keyframes posee{from{opacity:.35;transform:translateY(14px) scale(.994);filter:blur(6px)}
+  to{opacity:1;transform:none;filter:none}}
+
+/* ---------- Entrée du héros, élément par élément ---------- */
+.hero .eyebrow,.hero .h1,.hero .lead,.hero-cta,.hero .hero-note{
+  animation:monteeDouce .95s cubic-bezier(.19,1,.22,1) both}
+.hero .eyebrow{animation-delay:.06s}
+.hero .h1{animation-delay:.14s}
+.hero .lead{animation-delay:.26s}
+.hero-cta{animation-delay:.38s}
+.hero .hero-note{animation-delay:.46s}
+@keyframes monteeDouce{from{opacity:0;transform:translateY(26px);filter:blur(9px)}
+  to{opacity:1;transform:none;filter:none}}
+
+/* ---------- Pastille qui glisse sous le lien actif ---------- */
+.nav-links{position:relative}
+.nav-pill{position:absolute;top:50%;left:0;height:34px;width:0;margin-top:-17px;border-radius:999px;
+  background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+  opacity:0;pointer-events:none;transition:transform .55s cubic-bezier(.19,1,.22,1),width .55s cubic-bezier(.19,1,.22,1),opacity .3s}
+.nav-pill.on{opacity:1}
+.nav-link{background:none!important;box-shadow:none!important}
+.nav-link.active{color:#fff}
+
+/* ---------- Reflet qui traverse les boutons ---------- */
+.btn::after,.icon-btn::after{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:42%;
+  background:linear-gradient(100deg,transparent,rgba(0,0,0,.22),transparent);
+  transform:translateX(-140%) skewX(-18deg);pointer-events:none;opacity:0;z-index:1}
+.btn:hover::after,.icon-btn:hover::after{animation:balayageBouton .85s var(--ease)}
+@keyframes balayageBouton{0%{opacity:.85;transform:translateX(-140%) skewX(-18deg)}
+  100%{opacity:0;transform:translateX(360%) skewX(-18deg)}}
+.btn,.icon-btn{overflow:hidden}
+
+/* Sous le volet, la page est en pause : elle joue son entrée à découvert. */
+.page.sous-voile,.page.sous-voile > *,.page.sous-voile .hero > *{animation-play-state:paused!important}
+
+/* Filet sous les titres centrés, qui se déploie à l'apparition. */
+.center .h2{position:relative}
+.center .h2::after{content:"";display:block;width:72px;height:1px;margin:20px auto 0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
+  transform:scaleX(0);animation:filetTitre 1.1s cubic-bezier(.19,1,.22,1) .35s both}
+@keyframes filetTitre{to{transform:scaleX(1)}}
+
 @keyframes aurora{
   0%{transform:translate3d(0,0,0) scale(1);opacity:.75}
   50%{transform:translate3d(3%,-2%,0) scale(1.08);opacity:1}
@@ -605,6 +669,7 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
   .nav{padding:0 18px;gap:14px}
   .nav-links{display:none;position:absolute;top:var(--nav-h);left:0;right:0;flex-direction:column;background:rgba(5,5,5,.97);border-bottom:1px solid var(--line);padding:12px}
   .nav-links.open{display:flex}
+  .nav-pill{display:none}
   .nav-burger{display:inline-flex}
   .wrap{padding:0 18px}
   .hero{padding:80px 0 60px}
@@ -618,6 +683,7 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
 </head>
 <body>
 <div id="page-bar" aria-hidden="true"></div>
+<div id="wipe" aria-hidden="true"><span class="volet"></span></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="chromeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#8f8f8f"/><stop offset="1" stop-color="#ececec"/></linearGradient>
 </defs></svg>
@@ -629,6 +695,7 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
     <span class="brand-name">SIRUS</span>
   </div>
   <nav class="nav-links" id="nav-links">
+    <span class="nav-pill" id="nav-pill" aria-hidden="true"></span>
     <button class="nav-link active" data-action="nav" data-page="home">Home</button>
     <button class="nav-link" data-action="nav" data-page="abonnements">Abonnements</button>
     <button class="nav-link" data-action="nav" data-page="telechargement">Téléchargement</button>
@@ -1533,21 +1600,87 @@ async function renderAdmin(){
    9. NAVIGATION & RENDU GLOBAL
    -------------------------------------------------------------------------- */
 const PAGES = ['home','abonnements','telechargement','compte','admin'];
+/* Ordre des pages : il donne le sens du balayage (avant / arrière). */
+const ORDRE_PAGES = ['home','abonnements','telechargement','compte','admin'];
+let minuteurPage = 0;
+let minuteurVolet = 0;
+
+/* La pastille claire glisse sous le lien de navigation actif. */
+function deplacerPill(){
+  const pill = $('#nav-pill');
+  const lien = $('.nav-link.active');
+  const liens = $('#nav-links');
+
+  if (!pill || !lien || !liens){ return; }
+
+  const r = lien.getBoundingClientRect();
+  const c = liens.getBoundingClientRect();
+
+  if (!r.width){ pill.classList.remove('on'); return; }
+
+  pill.style.width = r.width + 'px';
+  pill.style.transform = 'translateX(' + (r.left - c.left) + 'px)';
+  pill.classList.add('on');
+}
+
+/**
+ * Change de page avec un balayage.
+ * Le volet traverse l'écran ; la page est échangée pendant qu'elle est couverte,
+ * ce qui évite de voir la coupure, puis l'écran se dévoile sur la nouvelle page.
+ */
 function go(page){
   if (!PAGES.includes(page)) page = 'home';
-  $$('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+
+  const cible = $('#page-' + page);
+  const actuelle = $('.page.active');
+
+  const poserLaPage = (sousVoile) => {
+    $$('.page').forEach(p => p.classList.toggle('active', p === cible));
+
+    if (sousVoile && cible){
+      cible.classList.add('sous-voile');
+      setTimeout(() => cible.classList.remove('sous-voile'), 620);
+    }
+
+    window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
+
+    if (page === 'abonnements') renderPricing();
+    if (page === 'compte') renderAccount();
+    if (page === 'admin') renderAdmin();
+    initReveals();
+    try { history.replaceState(null,'','#'+page); } catch(e){}
+  };
+
+  // Mise à jour immédiate de la navigation : elle réagit au geste, pas au volet.
   $$('.nav-link').forEach(n => n.classList.toggle('active', n.dataset.page === page));
   $('#nav-links').classList.remove('open');
-  window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
+  deplacerPill();
 
-  const barre = $('#page-bar');
-  if (barre){ barre.classList.remove('go'); void barre.offsetWidth; barre.classList.add('go'); }
+  const volet = $('#wipe');
+  const instantane = !actuelle || actuelle === cible || mouvementReduit() || !volet;
 
-  if (page === 'abonnements') renderPricing();
-  if (page === 'compte') renderAccount();
-  if (page === 'admin') renderAdmin();
-  initReveals();
-  try { history.replaceState(null,'','#'+page); } catch(e){}
+  if (instantane){
+    poserLaPage(false);
+    const barre = $('#page-bar');
+    if (barre){ barre.classList.remove('go'); void barre.offsetWidth; barre.classList.add('go'); }
+    return;
+  }
+
+  const depart = ORDRE_PAGES.indexOf(actuelle.id.replace('page-', ''));
+  const arrivee = ORDRE_PAGES.indexOf(page);
+  const recul = arrivee < depart && depart !== -1 && arrivee !== -1;
+
+  clearTimeout(minuteurPage);
+  clearTimeout(minuteurVolet);
+
+  volet.classList.remove('on', 'recul');
+  if (recul) volet.classList.add('recul');
+  void volet.offsetWidth;
+  volet.classList.add('on');
+
+  // La page est échangée à mi-course, quand le volet couvre l'écran.
+  minuteurPage = setTimeout(() => poserLaPage(true), 330);
+  minuteurVolet = setTimeout(() => volet.classList.remove('on', 'recul'), 790);
 }
 
 /* Bandeau d'alerte : base Supabase non initialisée. */
@@ -2197,6 +2330,8 @@ try {
     shot.style.transform = '';
   });
 })();
+window.addEventListener('resize', () => { clearTimeout(minuteurPage); deplacerPill(); }, { passive:true });
+
 function renderNav(){
   const nu = $('#nav-user');
   $('#nav-admin').hidden = !(session && session.role === 'admin');
@@ -2360,7 +2495,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-06.2';
+const BUILD = '2026-12-06.3';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
