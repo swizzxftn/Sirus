@@ -71,6 +71,15 @@ public partial class App : Application
     {
         args.Handled = true;
 
+        // Une erreur de liaison XAML (propriété en lecture seule ciblée par une
+        // liaison TwoWay, source absente…) est un défaut d'affichage, pas un
+        // plantage : on la consigne et l'application continue.
+        if (EstErreurDeLiaison(args.Exception))
+        {
+            AppLog.Error("liaison XAML", args.Exception);
+            return;
+        }
+
         if (_crashHandled)
             return;
 
@@ -94,6 +103,12 @@ public partial class App : Application
 
         Shutdown(-1);
     }
+
+    private static bool EstErreurDeLiaison(Exception? exception)
+        => exception is InvalidOperationException &&
+           (exception.Message.Contains("liaison", StringComparison.OrdinalIgnoreCase) ||
+            exception.Message.Contains("binding", StringComparison.OrdinalIgnoreCase) ||
+            exception.Message.Contains("TwoWay", StringComparison.OrdinalIgnoreCase));
 
     private static void AttachBindingLog()
     {
