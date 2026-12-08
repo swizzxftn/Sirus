@@ -1,3 +1,5 @@
+> Application pour téléphone : voir `APPLICATION-MOBILE.md`.
+
 > Mise à jour automatique du launcher : voir `MISE-A-JOUR.md`.
 
 # Brancher le site sur la même base que l'application
