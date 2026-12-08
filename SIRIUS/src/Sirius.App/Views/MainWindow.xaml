@@ -563,7 +563,7 @@
                                Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding UpdateDetail}" FontSize="11.5" Foreground="#FF8A8A92"
                                Margin="0,4,0,0" TextWrapping="Wrap" />
-                    <ProgressBar Value="{Binding UpdateProgress}" Maximum="100" Height="3" Margin="0,11,0,0"
+                    <ProgressBar Value="{Binding UpdateProgress, Mode=OneWay}" Maximum="100" Height="3" Margin="0,11,0,0"
                                  Foreground="#FFFFFFFF" Background="#22FFFFFF" BorderThickness="0"
                                  Visibility="{Binding UpdateReady, Converter={StaticResource InvBoolToVis}}" />
                     <Button Content="Redémarrer maintenant"
