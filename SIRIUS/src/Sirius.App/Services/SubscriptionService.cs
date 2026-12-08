@@ -380,14 +380,248 @@ public sealed class SubscriptionService
         }
     }
 
+    // ------------------------------------------------------------------
+    //  Connexion d'un ordinateur par QR code
+    //  Le téléphone, déjà connecté, scanne le code affiché ici et dépose sa
+    //  session dans public.sirus_paires ; ce PC la récupère, l'applique puis
+    //  efface la demande. Aucun mot de passe n'est tapé.
+    // ------------------------------------------------------------------
+    private const string AlphabetQr = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+    /// <summary>Code de la demande en cours (null si aucune).</summary>
+    public string? QrCode { get; private set; }
+
+    /// <summary>Crée une demande d'appairage et renvoie son code.</summary>
+    public async Task<(bool Ok, string Code, string Message)> StartQrRequestAsync()
+    {
+        var code = NouveauCodeQr();
+        var body = new JsonObject
+        {
+            ["code"] = code,
+            ["etat"] = "attente"
+        };
+
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Post,
+                $"{SiriusCloud.Url}/rest/v1/sirus_paires",
+                body.ToJsonString(),
+                bearer: null,
+                simulateAnon: true,
+                prefer: "return=minimal").ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                AppLog.Write("qr", $"demande refusée ({(int)response.StatusCode}) : {Shorten(await response.Content.ReadAsStringAsync().ConfigureAwait(false))}");
+                return (false, string.Empty,
+                    "La connexion par QR code n'est pas encore activée sur le serveur (section 14 du fichier SQL).");
+            }
+
+            QrCode = code;
+            return (true, code, "Scannez le code avec l'appareil photo de votre téléphone.");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("qr — demande", ex);
+            return (false, string.Empty, "Réseau indisponible : réessayez dans un instant.");
+        }
+    }
+
+    /// <summary>
+    /// Attend que le téléphone autorise la demande, puis applique la session.
+    /// Le code ne vaut que deux minutes.
+    /// </summary>
+    public async Task<(bool Ok, string Message)> WaitQrSessionAsync(
+        string code,
+        Action<string>? progress,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return (false, "Aucune demande en cours.");
+
+        var limite = DateTime.UtcNow.AddSeconds(120);
+
+        while (DateTime.UtcNow < limite)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return (false, "Connexion annulée.");
+
+            try
+            {
+                using var response = await SendAsync(
+                    HttpMethod.Get,
+                    $"{SiriusCloud.Url}/rest/v1/sirus_paires?select=etat,acces,rafraichissement&code=eq.{code}",
+                    body: null,
+                    bearer: null,
+                    simulateAnon: true).ConfigureAwait(false);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                    var (prete, acces, rafraichissement) = LireDemandeQr(json);
+
+                    if (prete && !string.IsNullOrWhiteSpace(acces))
+                    {
+                        await EffacerDemandeQrAsync(code).ConfigureAwait(false);
+                        QrCode = null;
+
+                        if (await AppliquerSessionQrAsync(acces!, rafraichissement ?? string.Empty).ConfigureAwait(false))
+                            return (true, "Connexion par QR code réussie.");
+
+                        return (false, "Session refusée : créez un nouveau code.");
+                    }
+                }
+                else if ((int)response.StatusCode == 404 || (int)response.StatusCode == 400)
+                {
+                    return (false, "La connexion par QR code n'est pas encore activée sur le serveur.");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("qr — attente", ex);
+            }
+
+            var reste = (int)Math.Max(0, (limite - DateTime.UtcNow).TotalSeconds);
+            progress?.Invoke($"En attente du téléphone… {reste / 60}:{reste % 60:00}");
+
+            try
+            {
+                await Task.Delay(1500, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return (false, "Connexion annulée.");
+            }
+        }
+
+        QrCode = null;
+        return (false, "Code expiré. Cliquez à nouveau pour en créer un.");
+    }
+
+    /// <summary>Annule la demande en cours et efface la ligne côté serveur.</summary>
+    public async Task CancelQrRequestAsync()
+    {
+        var code = QrCode;
+        QrCode = null;
+
+        if (!string.IsNullOrWhiteSpace(code))
+            await EffacerDemandeQrAsync(code!).ConfigureAwait(false);
+    }
+
+    /// <summary>Applique une session obtenue par QR code : jetons, profil, abonnement.</summary>
+    private async Task<bool> AppliquerSessionQrAsync(string acces, string rafraichissement)
+    {
+        var userId = string.Empty;
+        var email = string.Empty;
+
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Get,
+                $"{SiriusCloud.Url}/auth/v1/user",
+                body: null,
+                bearer: acces,
+                simulateAnon: false).ConfigureAwait(false);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                if (JsonNode.Parse(json) is JsonObject profil)
+                {
+                    userId = profil["id"]?.ToString() ?? string.Empty;
+                    email = profil["email"]?.ToString() ?? string.Empty;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("qr — profil", ex);
+        }
+
+        if (string.IsNullOrWhiteSpace(userId))
+            return false;
+
+        _settings.Update(s =>
+        {
+            s.SubscriptionEmail = email;
+            s.SubscriptionAccessToken = acces;
+            s.SubscriptionRefreshToken = rafraichissement;
+            s.SubscriptionUserId = userId;
+            s.SubscriptionExpiresUtc = DateTime.UtcNow.AddSeconds(3600);
+        });
+
+        Changed?.Invoke(this, EventArgs.Empty);
+        await VerifyAsync().ConfigureAwait(false);
+        return true;
+    }
+
+    private async Task EffacerDemandeQrAsync(string code)
+    {
+        try
+        {
+            using var response = await SendAsync(
+                HttpMethod.Delete,
+                $"{SiriusCloud.Url}/rest/v1/sirus_paires?code=eq.{code}",
+                body: null,
+                bearer: null,
+                simulateAnon: true,
+                prefer: "return=minimal").ConfigureAwait(false);
+
+            _ = response.IsSuccessStatusCode;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("qr — effacement", ex);
+        }
+    }
+
+    private static (bool Prete, string? Acces, string? Rafraichissement) LireDemandeQr(string json)
+    {
+        try
+        {
+            if (JsonNode.Parse(json) is not JsonArray rows || rows.Count == 0)
+                return (false, null, null);
+
+            var ligne = rows[0] as JsonObject;
+            if (ligne is null)
+                return (false, null, null);
+
+            var etat = ligne["etat"]?.ToString();
+            return (string.Equals(etat, "prete", StringComparison.OrdinalIgnoreCase),
+                    ligne["acces"]?.ToString(),
+                    ligne["rafraichissement"]?.ToString());
+        }
+        catch
+        {
+            return (false, null, null);
+        }
+    }
+
+    private static string NouveauCodeQr()
+    {
+        var octets = new byte[8];
+        System.Security.Cryptography.RandomNumberGenerator.Fill(octets);
+
+        var sb = new StringBuilder(8);
+        foreach (var octet in octets)
+            sb.Append(AlphabetQr[octet % AlphabetQr.Length]);
+
+        return sb.ToString();
+    }
+
     private Task<HttpResponseMessage> SendAsync(
         HttpMethod method,
         string url,
         string? body,
         string? bearer,
-        bool simulateAnon)
+        bool simulateAnon,
+        string? prefer = null)
     {
         var request = new HttpRequestMessage(method, url);
+
+        if (!string.IsNullOrWhiteSpace(prefer))
+            request.Headers.TryAddWithoutValidation("Prefer", prefer);
 
         // La clé publique du projet est nécessaire pour l'authentification ;
         // une fois connecté, c'est le jeton de session qui porte l'identité.
