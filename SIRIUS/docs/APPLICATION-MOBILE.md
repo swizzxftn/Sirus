@@ -63,3 +63,19 @@ l'application, *Compte → Installer sur l'écran d'accueil* ajoute l'icône.
   iPhone ne l'expose pas encore, la connexion par mot de passe reste possible.
 - Les jeux affichés viennent du catalogue publié par SIRIUS Admin ; les fichiers
   ne se téléchargent pas depuis le téléphone.
+
+## Connexion par QR depuis la carte de connexion du site
+
+Le site propose aussi « Se connecter avec un QR code » sous le bouton *Se connecter*.
+
+- **Téléphone (Android)** : le bouton ouvre la caméra et lit le QR affiché dans
+  l'espace compte d'un appareil déjà connecté ; la session est appliquée et
+  l'espace s'ouvre.
+- **Téléphone (iPhone)** : Safari ne lit pas les QR dans le navigateur ; le site
+  renvoie vers l'appareil photo, qui ouvre le lien et connecte le compte.
+- **Ordinateur** : pas de caméra — le panneau explique d'où vient le QR
+  (`Espace compte` → *Connecter votre téléphone*) et affiche un QR pour ouvrir
+  l'application sur le téléphone.
+
+Un QR expiré (plus de deux minutes) ou étranger à SIRUS est refusé avec un
+message explicite.
