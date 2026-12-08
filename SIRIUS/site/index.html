@@ -548,6 +548,25 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
 .abo-steps span{display:block;font-size:12.5px;color:#8A8A92;line-height:1.5;margin-top:3px}
 .abo-flow-actions{display:flex;gap:12px;flex-wrap:wrap}
 
+/* ---------- Application mobile / QR ---------- */
+.qr-boite{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.qr-image{width:190px;height:190px;border-radius:18px;background:#fff;padding:10px;flex:none;
+  box-shadow:0 22px 50px -24px rgba(0,0,0,.9)}
+.qr-image img{width:100%;height:100%;display:block}
+.qr-texte{flex:1 1 220px;min-width:200px;font-size:12.5px;color:var(--muted);line-height:1.7}
+.qr-texte b{color:#fff;font-weight:600}
+.qr-lien{margin-top:10px;font-size:11.5px;color:#8A8A92;word-break:break-all}
+.tel-bouton{display:flex;align-items:center;gap:10px;margin-top:14px}
+
+/* Bouton flottant : uniquement sur téléphone. */
+.vers-app{position:fixed;right:14px;bottom:14px;z-index:850;display:inline-flex;align-items:center;gap:9px;
+  padding:12px 18px;border-radius:999px;background:#fff;color:#050506;font-size:12px;font-weight:700;
+  letter-spacing:.04em;box-shadow:0 18px 44px -14px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.2);
+  animation:appPulse 3.4s ease-in-out infinite}
+.vers-app svg{width:15px;height:15px}
+@keyframes appPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (min-width:761px){.vers-app{display:none}}
+
 /* Filet sous les titres centrés, qui se déploie à l'apparition. */
 .center .h2{position:relative}
 .center .h2::after{content:"";display:block;width:72px;height:1px;margin:20px auto 0;
@@ -1455,6 +1474,7 @@ async function renderAccount(){
         '<div id="code-resultat" class="code-resultat">' + (messageCode || '') + '</div>' +
         '<div class="code-sans">Pas encore de code ? <a href="' + esc(lienDiscord()) + '" target="_blank" rel="noopener">Commandez-le sur le Discord</a>.</div>' +
       '</div>' +
+      carteTelephone() +
     '</div>';
 }
 
@@ -2139,6 +2159,88 @@ async function activerCode(){
   }
 }
 
+/* --------------------------------------------------------------------------
+   12 quinquies. APPLICATION MOBILE
+   Sur téléphone : ouverture directe de l'application. Sur ordinateur :
+   un QR code qui connecte le téléphone sans retaper le mot de passe.
+   -------------------------------------------------------------------------- */
+const APP_MOBILE = '/mobile.html';
+
+function estTelephone(){
+  try {
+    return window.matchMedia('(pointer:coarse)').matches ||
+           /Android|iPhone|iPad|iPod|Mobile|Opera Mini/i.test(navigator.userAgent);
+  } catch(e){ return false; }
+}
+
+function carteTelephone(){
+  if (estTelephone()){
+    // Sur téléphone, l'option pointe directement vers l'application.
+    return '<div class="acct-card">' +
+      '<div class="panel-title">Application mobile</div>' +
+      '<div class="panel-desc">Votre compte et vos jeux, sans ouvrir le PC. Elle s’installe sur l’écran d’accueil.</div>' +
+      '<div class="tel-bouton"><a class="btn" href="' + APP_MOBILE + '">Ouvrir l’application SIRUS</a></div>' +
+    '</div>';
+  }
+
+  return '<div class="acct-card">' +
+    '<div class="panel-title">Connecter votre téléphone</div>' +
+    '<div class="panel-desc">Ouvrez l’application SIRUS sur votre téléphone et scannez ce code : la session s’ouvre sans mot de passe.</div>' +
+    '<div class="qr-boite">' +
+      '<div class="qr-image" id="qr-image"></div>' +
+      '<div class="qr-texte">' +
+        '<b>1.</b> Ouvrez l’appareil photo du téléphone.<br>' +
+        '<b>2.</b> Visez le QR code ci-contre.<br>' +
+        '<b>3.</b> Le compte s’ouvre dans l’application.<br>' +
+        '<span class="qr-lien">Le code expire au bout de deux minutes.</span>' +
+        '<div style="margin-top:12px"><button class="btn sm" data-action="qr-telephone">Afficher le QR code</button></div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+/* Sur téléphone seulement : raccourci vers l'application, visible sans compte. */
+function proposerApplicationMobile(){
+  if (!estTelephone() || document.getElementById('vers-app')) return;
+
+  const lien = document.createElement('a');
+  lien.id = 'vers-app';
+  lien.className = 'vers-app';
+  lien.href = APP_MOBILE;
+  lien.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+    '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg>' +
+    'Application SIRUS';
+  document.body.appendChild(lien);
+}
+
+async function afficherQrTelephone(){
+  const boite = $('#qr-image');
+  if (!boite) return;
+
+  if (!sb || !session){ toast('Connectez-vous d’abord.', 'info'); return; }
+
+  const { data } = await sb.auth.getSession();
+  const vivante = data && data.session;
+
+  if (!vivante){ toast('Session introuvable : reconnectez-vous.', 'x'); return; }
+
+  // Le QR transporte la session vers le téléphone, en clair dans le lien :
+  // il n'est affiché que sur votre écran et n'est valable que deux minutes.
+  const charge = { t: vivante.access_token, r: vivante.refresh_token, e: Date.now() };
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(charge))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+  const lien = location.origin + APP_MOBILE + '#qr=' + code;
+
+  boite.innerHTML = '<img alt="QR code de connexion SIRUS" ' +
+    'src="https://api.qrserver.com/v1/create-qr-code/?size=340x340&margin=0&data=' + encodeURIComponent(lien) + '" ' +
+    'onerror="this.parentNode.innerHTML=\'<div style=&quot;color:#050506;font-size:11px;padding:14px;line-height:1.5;text-align:center&quot;>QR indisponible hors ligne.<br>Ouvrez sirus-bay.vercel.app/mobile.html sur votre téléphone.</div>\'">';
+
+  const note = $('.qr-lien');
+  if (note) note.textContent = 'Lien de secours : ' + APP_MOBILE + ' — valable deux minutes.';
+}
+
 /* Traduction des refus de la fonction SQL. */
 function expliquerCode(message){
   const m = String(message || '');
@@ -2353,6 +2455,7 @@ function renderNav(){
   }
 }
 function renderAll(){
+  proposerApplicationMobile();
   const etapes = [
     ['visuels', renderDecor],
     ['menu', renderNav],
@@ -2417,6 +2520,7 @@ document.addEventListener('click', async e => {
   if (a === 'confirmer-commande'){ confirmerCommande(); return; }
   if (a === 'ouvrir-sumup'){ toast('Paiement ouvert chez SumUp dans un nouvel onglet.', 'shield'); return; }
   if (a === 'activer-code'){ await activerCode(); return; }
+  if (a === 'qr-telephone'){ await afficherQrTelephone(); return; }
   if (a === 'copier-code'){
     const code = el.dataset.code || '';
     try { await navigator.clipboard.writeText(code); toast('Code copié : ' + code, 'check'); }
