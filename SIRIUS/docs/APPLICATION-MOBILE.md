@@ -1,7 +1,7 @@
 # Application SIRUS pour téléphone
 
 Une application web installable (PWA), servie par le même site :
-`https://sirus-bay.vercel.app/mobile.html`.
+`https://sirusss.vercel.app/mobile.html`.
 
 Elle ne remplace pas le launcher : elle sert à consulter son compte et ses accès
 depuis le téléphone.
