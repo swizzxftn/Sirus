@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050506">
+<title>SIRUS — Politique d’utilisation</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--bg:#050506;--line:rgba(255,255,255,.1);--text:#F5F5F7;--muted:#8A8A92;
+  --font:"SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(760px 460px at 50% -14%,rgba(120,140,255,.10),transparent 62%),var(--bg);
+  color:var(--text);font-family:var(--font);font-size:15.5px;line-height:1.68;
+  -webkit-font-smoothing:antialiased;padding:0 20px calc(60px + env(safe-area-inset-bottom,0px))}
+main{max-width:720px;margin:0 auto}
+header{padding:calc(36px + env(safe-area-inset-top,0px)) 0 8px;display:flex;align-items:center;gap:11px}
+header img{width:30px;height:30px;border-radius:8px}
+header .marque{font-size:14px;font-weight:600;letter-spacing:.3em}
+h1{font-size:clamp(27px,6vw,40px);font-weight:700;letter-spacing:-.035em;line-height:1.08;margin:22px 0 10px;
+  background:linear-gradient(180deg,#fff 30%,#B4B4BD);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.date{font-size:12px;color:var(--muted);letter-spacing:.04em}
+h2{font-size:16.5px;font-weight:650;letter-spacing:-.015em;margin:34px 0 8px}
+p{color:#C9C9D1;margin-top:8px}
+ul{margin:8px 0 0 20px;color:#C9C9D1}
+li{margin-top:6px}
+strong{color:#fff;font-weight:600}
+a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.encadre{border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-top:22px;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
+.pied{margin-top:40px;padding-top:22px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.retour{display:inline-flex;margin-top:24px;padding:13px 22px;border-radius:999px;background:#fff;color:#050506;
+  font-weight:600;font-size:13px;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/icon-192.png" alt="">
+    <span class="marque">SIRUS</span>
+  </header>
+
+  <h1>Politique d’utilisation</h1>
+  <div class="date">Version 1.0 — en vigueur le 8 décembre 2026</div>
+
+  <div class="encadre">
+    <p><strong>En résumé.</strong> SIRUS est un launcher personnel : vous y rangez vos jeux,
+    vous suivez vos téléchargements et vous accédez à votre compte. Vous restez responsable
+    de ce que vous téléchargez. Les comptes servent à vous identifier, pas à surveiller ce
+    que vous faites.</p>
+  </div>
+
+  <h2>1. Objet</h2>
+  <p>La présente politique encadre l’utilisation du launcher SIRUS pour Windows, du site
+  sirus-bay.vercel.app et de l’application pour téléphone. En utilisant l’un de ces services,
+  vous acceptez les règles ci-dessous.</p>
+
+  <h2>2. Votre compte</h2>
+  <ul>
+    <li>Un compte est personnel. Vous êtes responsable de la confidentialité de votre mot de passe
+    et des codes d’activation qui vous sont remis.</li>
+    <li>Les informations que vous fournissez (adresse e-mail, nom affiché) doivent être exactes.</li>
+    <li>Vous pouvez demander la suppression de votre compte à tout moment depuis le Discord
+    officiel ; les données associées sont alors effacées.</li>
+  </ul>
+
+  <h2>3. Contenus et téléchargements</h2>
+  <p>SIRUS ne fournit aucun contenu. Le catalogue ne fait que décrire des fiches ; les fichiers
+  viennent des sources que vous ajoutez vous-même (fichiers <code>.torrent</code> ou liens magnet).</p>
+  <p>Vous vous engagez à ne télécharger que des contenus que vous avez le droit de posséder ou de
+  distribuer. Le partage d’œuvres protégées sans autorisation est interdit, et relève de votre
+  seule responsabilité.</p>
+
+  <h2>4. Comportements interdits</h2>
+  <ul>
+    <li>Contourner les protections d’accès, modifier le launcher pour retirer le contrôle
+    d’abonnement, ou revendre des accès.</li>
+    <li>Partager un code d’activation personnel en dehors du cadre prévu.</li>
+    <li>Perturber les serveurs, tenter d’accéder aux comptes d’autrui, ou extraire des données
+    par des moyens automatisés.</li>
+    <li>Utiliser le service pour diffuser des contenus illégaux.</li>
+  </ul>
+
+  <h2>5. Abonnements et codes</h2>
+  <p>Les formules Basic, Plus et Max ouvrent des fonctions du launcher et des niveaux de
+  catalogue. Les accès s’obtiennent par un <strong>code d’activation</strong> commandé sur le
+  Discord officiel ; aucun paiement n’est effectué sur le site. Un code est valable pour une
+  durée déterminée et peut être désactivé en cas d’usage abusif.</p>
+
+  <h2>6. Données personnelles</h2>
+  <p>SIRUS conserve votre adresse e-mail, votre nom affiché, votre formule et son échéance.
+  Ces informations servent uniquement à faire fonctionner votre compte ; elles ne sont ni
+  vendues ni transmises à des tiers. La bibliothèque et les téléchargements restent sur votre
+  ordinateur, dans <code>%APPDATA%\SIRIUS</code>.</p>
+  <p>La connexion par QR code transfère votre session du site vers votre téléphone. Le code
+  n’est valable que deux minutes et n’est affiché que sur votre écran.</p>
+
+  <h2>7. Disponibilité et responsabilité</h2>
+  <p>Le service est fourni « en l’état ». Des interruptions peuvent survenir (maintenance,
+  panne d’hébergement, coupure réseau). SIRUS ne peut être tenu responsable des contenus
+  téléchargés par ses utilisateurs, ni d’une perte de données locale.</p>
+
+  <h2>8. Modification de cette politique</h2>
+  <p>Cette politique peut évoluer. En cas de changement important, la nouvelle version est
+  publiée à cette adresse et doit être acceptée à la prochaine ouverture.</p>
+
+  <h2>9. Contact</h2>
+  <p>Questions, signalements, suppression de compte :
+  <a href="https://discord.gg/4YDRBTR3fr" target="_blank" rel="noopener">le Discord officiel SIRUS</a>.</p>
+
+  <div class="pied">
+    SIRUS · Black Chrome Edition · version du document 1.0
+  </div>
+
+  <a class="retour" href="/" id="retour">Retour au site</a>
+</main>
+
+<script>
+  // Retour à l'écran d'où l'on vient (application mobile ou site).
+  try {
+    if (document.referrer && new URL(document.referrer).origin === location.origin) {
+      document.getElementById('retour').href = document.referrer;
+    }
+  } catch (e) {}
+</script>
+</body>
+</html>

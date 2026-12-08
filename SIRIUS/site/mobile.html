@@ -137,6 +137,29 @@ h2{font-size:16px;font-weight:650;letter-spacing:-.02em}
   <span class="compte" id="etat-compte"><span class="pastille off"></span><span id="etat-texte">Hors ligne</span></span>
 </header>
 
+<!-- ======================= POLITIQUE D'UTILISATION ======================= -->
+<section class="ecran" id="ecran-conditions" hidden>
+  <h1>Avant d’entrer.</h1>
+  <p class="sous">Une dernière chose, et c’est rapide.</p>
+
+  <div class="carte">
+    <h2>Politique d’utilisation</h2>
+    <p class="note" style="font-size:13px;line-height:1.65">
+      SIRUS est un launcher personnel : vous y rangez vos jeux et vous accédez à votre compte.
+      Vous restez responsable de ce que vous téléchargez — seuls les contenus que vous avez le
+      droit de posséder ou de distribuer doivent l’être. Votre compte est personnel, votre mot de
+      passe et vos codes d’activation aussi. Les données conservées se limitent à votre e-mail,
+      votre nom affiché et votre formule.
+    </p>
+    <p class="note"><a href="/conditions.html" target="_blank" rel="noopener"
+      style="color:#fff;text-decoration:underline">Lire la politique complète</a></p>
+
+    <button class="btn plein" id="btn-accepter" style="margin-top:16px">J’accepte</button>
+    <button class="btn discret" id="btn-refuser">Je refuse</button>
+    <div class="erreur" id="refus-message"></div>
+  </div>
+</section>
+
 <!-- ======================= CONNEXION ======================= -->
 <section class="ecran" id="ecran-connexion">
   <h1>Votre compte,<br>dans la poche.</h1>
@@ -279,6 +302,28 @@ let jeux = [];
 let vueActive = 'accueil';
 let installPrompt = null;
 
+/* ---------- Politique d'utilisation ----------
+   Enregistrée sur le téléphone : une fois acceptée, on ne redemande plus, sauf
+   si la version du document change. */
+const CONDITIONS = { version: '1.0', cle: 'sirus.conditions' };
+
+function conditionsAcceptees(){
+  try {
+    const brut = localStorage.getItem(CONDITIONS.cle);
+    if (!brut) return false;
+    const etat = JSON.parse(brut);
+    return etat && etat.accepte === true && etat.version === CONDITIONS.version;
+  } catch (e) { return false; }
+}
+
+function enregistrerAcceptation(){
+  try {
+    localStorage.setItem(CONDITIONS.cle, JSON.stringify({
+      accepte: true, version: CONDITIONS.version, date: new Date().toISOString()
+    }));
+  } catch (e) {}
+}
+
 /* ---------- Chargement de Supabase ---------- */
 function chargerScript(src, delai){
   return new Promise((resoudre, rejeter) => {
@@ -294,6 +339,9 @@ function chargerScript(src, delai){
 }
 
 async function demarrer(){
+  // Rien ne s'ouvre avant l'acceptation de la politique d'utilisation.
+  if (!conditionsAcceptees()) { afficherConditions(); return; }
+
   try {
     if (!window.supabase) await chargerScript(CONFIG.cdn, 7000);
     sb = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseAnonKey, {
@@ -356,7 +404,9 @@ async function ouvrirScan(){
   const video = $('#video-scan');
 
   if (!('BarcodeDetector' in window)) {
-    afficherErreur('Ce téléphone ne sait pas lire les QR codes depuis le navigateur. Ouvrez le lien reçu depuis le site, ou connectez-vous avec votre mot de passe.');
+    // iPhone/Safari : la caméra du système lit très bien le QR, il suffit de
+    // l'ouvrir depuis l'application Appareil photo.
+    afficherNote('Sur iPhone, ouvrez l’appareil photo et visez le QR code affiché sur le site : le compte s’ouvre tout seul. Rien à faire ici.');
     return;
   }
 
@@ -569,7 +619,16 @@ function echapper(texte){
 }
 
 /* ---------- Navigation ---------- */
+function afficherConditions(){
+  $('#ecran-conditions').hidden = false;
+  ['#ecran-connexion', '#ecran-accueil', '#ecran-jeux', '#ecran-compte'].forEach(s => $(s).hidden = true);
+  $('#onglets').hidden = true;
+  $('#etat-texte').textContent = 'Hors ligne';
+  $('#etat-compte').querySelector('.pastille').classList.add('off');
+}
+
 function afficherConnexion(){
+  $('#ecran-conditions').hidden = true;
   $('#ecran-connexion').hidden = false;
   ['#ecran-accueil', '#ecran-jeux', '#ecran-compte'].forEach(s => $(s).hidden = true);
   $('#onglets').hidden = true;
@@ -578,6 +637,7 @@ function afficherConnexion(){
 }
 
 function afficherApplication(){
+  $('#ecran-conditions').hidden = true;
   $('#ecran-connexion').hidden = true;
   $('#onglets').hidden = false;
   $('#etat-texte').textContent = 'Connecté';
@@ -595,15 +655,33 @@ function allerA(vue){
 
 function afficherErreur(message){
   const zone = $('#erreur-connexion');
-  if (zone) zone.textContent = message || '';
+  if (zone){ zone.textContent = message || ''; zone.className = 'erreur'; }
+}
+
+/* Information neutre : pas un échec. */
+function afficherNote(message){
+  const zone = $('#erreur-connexion');
+  if (zone){ zone.textContent = message || ''; zone.className = 'note'; }
 }
 
 /* ---------- Branchements ---------- */
+$('#btn-accepter').addEventListener('click', () => {
+  enregistrerAcceptation();
+  $('#refus-message').textContent = '';
+  demarrer();
+});
+
+$('#btn-refuser').addEventListener('click', () => {
+  $('#refus-message').textContent =
+    'Sans acceptation, l’application ne peut pas être utilisée. Vous pouvez relire la politique et changer d’avis quand vous voulez.';
+  $('#btn-accepter').textContent = 'Relire et accepter';
+});
+
 $('#btn-connexion').addEventListener('click', connecter);
 $('#motdepasse').addEventListener('keydown', e => { if (e.key === 'Enter') connecter(); });
 $('#btn-scan').addEventListener('click', () => {
   if (!('BarcodeDetector' in window)) {
-    afficherErreur('Ce navigateur ne lit pas les QR codes. Ouvrez plutôt le lien reçu depuis le site.');
+    afficherNote('Sur iPhone, ouvrez l’appareil photo et visez le QR code affiché sur le site : le compte s’ouvre tout seul.');
     return;
   }
   $('#scan').hidden = false;
