@@ -576,6 +576,26 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
 .qr-mini{display:flex;justify-content:center;padding:14px;border-radius:16px;background:#fff;margin:4px auto 8px;width:max-content}
 .qr-mini img{width:180px;height:180px;display:block}
 
+/* ---------- Commande : numéro, ticket #key, suivi ---------- */
+.cmd-numero{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  padding:18px 20px;border-radius:18px;margin-bottom:18px;
+  background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.16)}
+.cmd-numero .mono{font-size:clamp(20px,3.4vw,26px);letter-spacing:.06em;font-weight:600}
+.cmd-alerte{margin-bottom:16px;padding:12px 14px;border-radius:14px;font-size:12.5px;line-height:1.6;
+  color:#FFD9A0;background:rgba(255,190,90,.08);border:1px solid rgba(255,190,90,.28)}
+.cmd-etapes{margin:0 0 22px 20px;color:#B9B9C2;font-size:13.5px;line-height:1.75}
+.cmd-etapes li{margin-top:7px}
+.cmd-etapes b{color:#fff;font-weight:600}
+.cmd-entete{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.cmd-fiche{margin-bottom:18px}
+.cmd-actions-ligne{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.cmd-etats{padding-top:16px;border-top:1px solid rgba(255,255,255,.1)}
+.cmd-resume{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.cmd-ligne{cursor:pointer;transition:background .18s var(--ease)}
+.cmd-ligne:hover{background:rgba(255,255,255,.04)}
+.btn.actif{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff}
+
 /* ---------- Politique d'utilisation ---------- */
 #conditions-voile{position:fixed;inset:0;z-index:2800;display:flex;align-items:center;justify-content:center;
   padding:22px;background:rgba(4,4,5,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
@@ -1072,6 +1092,7 @@ const PLAN_MAP = Object.fromEntries(PLANS.map(p => [p.id, p]));
    2. ICÔNES & UTILITAIRES
    -------------------------------------------------------------------------- */
 const IC = {
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A3.5 3.5 0 0 0 3 6.5v6A2.5 2.5 0 0 0 5.5 15"/></svg>',
   qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.4"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.4"/><path d="M14 14h3v3h-3zM20.5 14v2M20.5 20.5h-3M14 20.5h.01"/></svg>',
   check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -1414,8 +1435,8 @@ async function renderPricing(){
     const isCurrent = sub && sub.plan === p.id && sub.status === 'active';
     const btn = isCurrent
       ? '<span class="plan-current">' + IC.check + ' Plan actuel</span>'
-      : '<a class="btn block" href="' + esc(lienDiscord()) + '" target="_blank" rel="noopener">' +
-          'Commander ' + p.name + ' sur Discord</a>';
+      : '<button class="btn block" data-action="commander" data-plan="' + p.id + '">' +
+          'Commander ' + p.name + ' sur Discord</button>';
     return '<div class="plan' + (p.popular?' popular':'') + '" style="--i:' + i + '">' +
       (p.popular?'<span class="plan-badge">Le plus choisi</span>':'') +
       '<div class="plan-name">' + p.name + '</div><div class="plan-tag">' + esc(p.tag) + '</div>' +
@@ -1529,6 +1550,7 @@ async function renderAccount(){
         '<div class="code-sans">Pas encore de code ? <a href="' + esc(lienDiscord()) + '" target="_blank" rel="noopener">Commandez-le sur le Discord</a>.</div>' +
       '</div>' +
       carteTelephone() +
+      await carteCommandes() +
     '</div>';
 }
 
@@ -1641,28 +1663,48 @@ async function renderAdmin(){
         : '<p class="auth-note">Aucun code pour l’instant. Créez-en un ci-dessus.</p>') +
       '</div>';
   } else if (adminTab === 'commandes'){
-    const libelle = { a_verifier:'À vérifier', paye:'Payée', valide:'Validée', refuse:'Refusée' };
+    const q = (adminQuery || '').toLowerCase();
+    const liste = commandes.filter(c => !q ||
+      (String(c.id) + ' ' + String(c.email || '') + ' ' + String(c.plan || '')).toLowerCase().includes(q));
+    const enCours = commandes.filter(c => c.etat === 'attente' || c.etat === 'en_cours').length;
+
     body.innerHTML =
-      '<div class="panel"><div class="panel-title">Confirmations de paiement</div>' +
-      '<div class="panel-desc">Historique des anciennes commandes par carte. Les abonnements passent désormais par un code d’activation créé dans l’onglet Codes.</div>' +
-      (commandes.length
-        ? '<div class="table-wrap"><table><thead><tr><th>Commande</th><th>Compte</th><th>Formule</th><th>Montant</th><th>Code SumUp</th><th>État</th><th>Actions</th></tr></thead><tbody>' +
-          commandes.map(c =>
-            '<tr><td><div class="t-email mono">' + esc(c.id) + '</div><div class="t-sub mono">' + fmtDate(c.date) + '</div></td>' +
-            '<td class="t-sub">' + esc(c.email) + '</td>' +
+      '<div class="panel"><div class="panel-title">Commandes</div>' +
+      '<div class="panel-desc">Le numéro SIR-XXXXXX est celui que le client colle dans son ticket du salon #key. ' +
+        'Ouvrez une commande pour la détailler et la faire avancer.</div>' +
+      '<div class="cmd-resume">' +
+        '<span class="pill wait">' + enCours + ' en attente</span>' +
+        '<span class="pill">' + commandes.filter(c => c.etat === 'valide').length + ' validées</span>' +
+        '<span class="pill off">' + commandes.filter(c => c.etat === 'refuse').length + ' refusées</span>' +
+      '</div>' +
+      '<div class="admin-search"><input class="input" id="cmd-search" placeholder="Rechercher un numéro, un e-mail, une formule…" value="' + esc(adminQuery) + '"></div>' +
+      (liste.length
+        ? '<div class="table-wrap"><table><thead><tr><th>Commande</th><th>Compte</th><th>Formule</th><th>Montant</th><th>État</th><th>Actions</th></tr></thead><tbody>' +
+          liste.map(c =>
+            '<tr class="cmd-ligne" data-action="admin-commande" data-id="' + esc(c.id) + '">' +
+            '<td><div class="t-email mono">' + esc(c.id) + '</div><div class="t-sub mono">' + fmtDate(c.date) + '</div></td>' +
+            '<td class="t-sub">' + esc(c.email || '—') + '</td>' +
             '<td><span class="pill">' + ((PLAN_MAP[c.plan] && PLAN_MAP[c.plan].name) || '—') + '</span></td>' +
             '<td class="mono">' + euro(c.montant) + '</td>' +
-            '<td class="mono" style="font-size:11px">' + esc(c.code || '—') + '</td>' +
-            '<td><span class="pill' + (c.etat === 'a_verifier' ? ' wait' : (c.etat === 'refuse' ? ' off' : '')) + '">' + (libelle[c.etat] || c.etat) + '</span></td>' +
-            '<td><div class="row-actions">' +
-              (c.etat === 'a_verifier'
-                ? '<button class="btn sm" data-action="admin-valider" data-id="' + esc(c.id) + '">Valider</button>' +
-                  '<button class="icon-btn sm" data-action="admin-refuser" data-id="' + esc(c.id) + '" title="Refuser">' + IC.x + '</button>'
-                : '<span class="t-sub">—</span>') +
+            '<td>' + pastilleEtat(c.etat) + '</td>' +
+            '<td><div class="row-actions" data-stop="1">' +
+              '<button class="btn sm" data-action="admin-commande" data-id="' + esc(c.id) + '">Détails</button>' +
+              (c.etat === 'valide'
+                ? '<span class="t-sub">—</span>'
+                : '<button class="btn sm" data-action="admin-valider" data-id="' + esc(c.id) + '">Valider</button>' +
+                  '<button class="icon-btn sm" data-action="admin-refuser" data-id="' + esc(c.id) + '" title="Refuser">' + IC.x + '</button>') +
             '</div></td></tr>').join('') +
         '</tbody></table></div>'
-        : '<p class="auth-note">Aucune commande enregistrée. Les nouveaux accès s’ouvrent avec un code d’activation (onglet Codes).</p>') +
+        : '<p class="auth-note">Aucune commande' + (q ? ' pour cette recherche' : '') + '. Les clients en créent en cliquant sur « Commander » dans les formules.</p>') +
       '</div>';
+
+    const sc = $('#cmd-search');
+    if (sc) sc.addEventListener('input', e => {
+      adminQuery = e.target.value;
+      renderAdmin();
+      const f = $('#cmd-search');
+      if (f){ f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+    });
   } else if (adminTab === 'users'){
     const q = adminQuery.toLowerCase();
     const list = users.filter(u => !q || (u.email+' '+(u.name||'')).toLowerCase().includes(q));
@@ -2161,14 +2203,153 @@ async function validerCommande(id){
     await Backend.adminUpdate(u.id, { sub:{ plan:c.plan, status:'active', startedAt:Date.now(), expiresAt:Date.now() + 30*864e5 } });
     majCommande(id, { etat:'valide' });
     toast('Commande ' + id + ' validée : ' + PLAN_MAP[c.plan].name + ' activé pour ' + c.email + '.', 'check');
-    renderAdmin();
+    closeModal();
+    await renderAdmin();
+    renderAll();
   } catch(e){ toast(e.message || 'Validation impossible.', 'x'); }
 }
 
-function refuserCommande(id){
+async function refuserCommande(id){
   majCommande(id, { etat:'refuse' });
-  toast('Commande ' + id + ' marquée comme non payée.', 'info');
-  renderAdmin();
+  toast('Commande ' + id + ' refusée.', 'info');
+  closeModal();
+  await renderAdmin();
+  renderAll();
+}
+
+/* --------------------------------------------------------------------------
+   12 septies. COMMANDES SUR DISCORD — numéro, ticket #key, suivi d'état
+   Le client choisit une formule : un numéro est généré (SIR-XXXXXX), il le
+   colle dans un ticket du salon #key. L'administrateur retrouve la commande
+   sur le site, l'ouvre en détail et fait avancer son état.
+   -------------------------------------------------------------------------- */
+const ETATS_COMMANDE = {
+  attente:   { nom: 'En attente', classe: ' wait' },
+  en_cours:  { nom: 'En cours',   classe: ' wait' },
+  a_verifier:{ nom: 'À vérifier', classe: ' wait' },
+  paye:      { nom: 'Payée',      classe: '' },
+  valide:    { nom: 'Validée',    classe: '' },
+  refuse:    { nom: 'Refusée',    classe: ' off' }
+};
+
+function libelleEtat(etat){
+  return (ETATS_COMMANDE[etat] || { nom: etat || '—', classe: '' });
+}
+
+function pastilleEtat(etat){
+  const l = libelleEtat(etat);
+  return '<span class="pill' + l.classe + '">' + esc(l.nom) + '</span>';
+}
+
+/** Clic sur « Commander X sur Discord » : on crée la commande et on l'affiche. */
+async function ouvrirCommande(planId){
+  const p = PLAN_MAP[planId];
+  if (!p) return;
+
+  const commandeNouvelle = {
+    id: nouvelleReference(),
+    plan: planId,
+    montant: planPrice(planId),
+    email: session ? session.email : '—',
+    code: '',
+    etat: 'attente',
+    date: Date.now()
+  };
+
+  await ajouterCommande(commandeNouvelle);
+  afficherCommande(commandeNouvelle);
+}
+
+/** Écran de la commande : numéro en grand, copie, marche à suivre. */
+function afficherCommande(c){
+  const p = PLAN_MAP[c.plan] || PLAN_MAP.basic;
+
+  openModal(
+    '<span class="eyebrow">Commande ' + esc(p.name) + '</span>' +
+    '<div class="modal-title" style="margin-top:8px">Votre numéro de commande</div>' +
+    '<p class="muted" style="font-size:13px;line-height:1.7;margin-bottom:18px">' +
+      'Il vaut ' + euro(c.montant) + ' pour 30 jours de ' + esc(p.name) + '. Gardez-le : c’est lui qui relie votre ticket à votre compte.</p>' +
+    '<div class="cmd-numero"><span class="mono" id="cmd-numero">' + esc(c.id) + '</span>' +
+      '<button class="btn sm" data-action="copier-commande" data-id="' + esc(c.id) + '">' + IC.copy + ' Copier</button></div>' +
+    (session ? '' :
+      '<div class="cmd-alerte">Vous n’êtes pas connecté : notez le numéro quelque part. ' +
+      'Connectez-vous puis commandez à nouveau pour que la commande apparaisse dans votre espace.</div>') +
+    '<ol class="cmd-etapes">' +
+      '<li><b>Copiez</b> le numéro ci-dessus.</li>' +
+      '<li>Sur le Discord SIRUS, ouvrez un <b>ticket</b> dans le salon <b>#key</b>.</li>' +
+      '<li><b>Collez</b> le numéro : l’accès s’ouvre dès la vérification.</li>' +
+    '</ol>' +
+    '<div class="modal-actions">' +
+      '<a class="btn" href="' + esc(lienDiscord()) + '" target="_blank" rel="noopener">' + IC.discord + ' Ouvrir le Discord</a>' +
+      '<button class="btn" data-action="nav" data-page="compte">Suivre ma commande</button>' +
+      '<button class="btn" data-action="modal-close">Fermer</button>' +
+    '</div>'
+  );
+}
+
+/** Change l'état d'une commande (site + base). */
+async function changerEtatCommande(id, etat){
+  if (!ETATS_COMMANDE[etat]) return;
+  majCommande(id, { etat: etat });
+  toast('Commande ' + id + ' — ' + ETATS_COMMANDE[etat].nom.toLowerCase() + '.', 'check');
+  closeModal();
+  await renderAdmin();
+  renderAll();
+}
+
+/** Fiche complète d'une commande, côté administrateur. */
+async function afficherDetailCommande(id){
+  const c = (await toutesLesCommandes()).find(x => x.id === id);
+  if (!c){ toast('Commande introuvable.', 'x'); return; }
+
+  const p = PLAN_MAP[c.plan] || PLAN_MAP.basic;
+  const tva = c.montant * CONFIG.payment.tva / (1 + CONFIG.payment.tva);
+
+  openModal(
+    '<div class="cmd-entete"><div><span class="eyebrow">Commande</span>' +
+      '<div class="modal-title mono" style="margin-top:6px;font-size:21px">' + esc(c.id) + '</div></div>' +
+      pastilleEtat(c.etat) + '</div>' +
+    '<div class="kv-grid cmd-fiche">' +
+      '<div class="kv"><div class="k">Date</div><div class="v mono">' + fmtDate(c.date) + '</div></div>' +
+      '<div class="kv"><div class="k">Compte</div><div class="v">' + esc(c.email || '—') + '</div></div>' +
+      '<div class="kv"><div class="k">Formule</div><div class="v">' + esc(p.name) + ' — 30 jours</div></div>' +
+      '<div class="kv"><div class="k">Montant</div><div class="v mono">' + euro(c.montant) + '</div></div>' +
+      '<div class="kv"><div class="k">Dont TVA 20 %</div><div class="v mono">' + euro(tva) + '</div></div>' +
+      '<div class="kv"><div class="k">Code SumUp</div><div class="v mono">' + esc(c.code || '—') + '</div></div>' +
+    '</div>' +
+    '<div class="cmd-actions-ligne">' +
+      '<button class="btn sm" data-action="copier-commande" data-id="' + esc(c.id) + '">' + IC.copy + ' Copier le numéro</button>' +
+      (c.email && c.email !== '—' ? '<a class="btn sm" href="mailto:' + esc(c.email) + '?subject=SIRUS%20—%20commande%20' + encodeURIComponent(c.id) + '">Écrire au client</a>' : '') +
+    '</div>' +
+    '<div class="cmd-etats">' +
+      '<div class="micro" style="margin-bottom:8px">Faire avancer la commande</div>' +
+      '<div class="row-actions">' +
+        '<button class="btn sm' + (c.etat === 'en_cours' ? ' actif' : '') + '" data-action="cmd-etat" data-id="' + esc(c.id) + '" data-etat="en_cours">En cours</button>' +
+        '<button class="btn sm" data-action="admin-valider" data-id="' + esc(c.id) + '">Valider et activer</button>' +
+        '<button class="btn sm" data-action="cmd-etat" data-id="' + esc(c.id) + '" data-etat="attente">Remettre en attente</button>' +
+        '<button class="btn sm" data-action="cmd-etat" data-id="' + esc(c.id) + '" data-etat="refuse">Refuser</button>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+/** Carte « Mes commandes » dans l'espace compte. */
+async function carteCommandes(){
+  const toutes = await toutesLesCommandes();
+  const miennes = toutes.filter(c => session && (c.email || '').toLowerCase() === (session.email || '').toLowerCase());
+  if (!miennes.length) return '';
+
+  return '<div class="acct-card">' +
+    '<div class="panel-title">Mes commandes</div>' +
+    '<div class="panel-desc">Le numéro à coller dans votre ticket du salon #key, et son état.</div>' +
+    '<div class="table-wrap"><table><thead><tr><th>Numéro</th><th>Formule</th><th>Date</th><th>État</th></tr></thead><tbody>' +
+      miennes.slice(0, 8).map(c =>
+        '<tr><td class="mono">' + esc(c.id) + '</td>' +
+        '<td><span class="pill">' + ((PLAN_MAP[c.plan] && PLAN_MAP[c.plan].name) || '—') + '</span></td>' +
+        '<td class="mono">' + fmtDate(c.date) + '</td>' +
+        '<td>' + pastilleEtat(c.etat) + '</td></tr>').join('') +
+    '</tbody></table></div>' +
+  '</div>';
 }
 
 /* --------------------------------------------------------------------------
@@ -2737,6 +2918,15 @@ document.addEventListener('click', async e => {
     return;
   }
   if (a === 'logout'){ await Backend.logout(); authTab='login'; toast('Déconnecté.','logout'); renderAll(); go('home'); return; }
+  if (a === 'commander'){ await ouvrirCommande(el.dataset.plan); return; }
+  if (a === 'copier-commande'){
+    const numero = el.dataset.id || '';
+    try { await navigator.clipboard.writeText(numero); toast('Numéro copié : ' + numero, 'check'); }
+    catch(e){ toast('Numéro : ' + numero, 'info'); }
+    return;
+  }
+  if (a === 'cmd-etat'){ await changerEtatCommande(el.dataset.id, el.dataset.etat); return; }
+  if (a === 'admin-commande'){ await afficherDetailCommande(el.dataset.id); return; }
   if (a === 'choose-plan'){
     // Le paiement par carte n'est plus proposé sur le site : tout passe par un
     // code d'activation, commandé sur le Discord.
@@ -2839,7 +3029,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-08.6';
+const BUILD = '2026-12-09.1';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
