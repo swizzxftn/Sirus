@@ -2046,16 +2046,52 @@ async function ajouterCommande(c){
   }
 }
 
-function majCommande(id, changement){
-  const liste = commandesLocales().map(c => c.id === id ? Object.assign({}, c, changement) : c);
+/* État voulu, appliqué tout de suite à l'affichage : l'écriture distante peut
+   prendre un instant, et la commande peut venir d'un autre appareil (donc
+   absente du cache local). On ne repeint jamais l'ancien état. */
+const etatsForces = {};
+
+async function majCommande(id, changement){
+  if (changement && changement.etat) etatsForces[id] = changement.etat;
+
+  const liste = commandesLocales();
+  const index = liste.findIndex(c => c.id === id);
+
+  if (index >= 0) liste[index] = Object.assign({}, liste[index], changement);
+  else liste.unshift(Object.assign({ id: id, date: Date.now() }, changement));
+
   ecrireCommandes(liste);
-  if (MODE === 'supabase' && sb){
-    try { sb.from('commandes').update({ etat:changement.etat }).eq('reference', id); } catch(e){}
+
+  if (MODE !== 'supabase' || !sb) return true;
+
+  try {
+    const { error } = await sb.from('commandes').update({ etat: changement.etat }).eq('reference', id);
+
+    if (error){
+      delete etatsForces[id];
+      toast('État non enregistré : ' + expliquerRefus(error.message), 'x');
+      return false;
+    }
+  } catch(e){
+    delete etatsForces[id];
+    toast('État non enregistré : ' + expliquerRefus(e && e.message), 'x');
+    return false;
   }
+
+  return true;
+}
+
+function appliquerEtatsForces(liste){
+  return liste.map(c => {
+    const voulu = etatsForces[c.id];
+    if (!voulu) return c;
+    if (c.etat === voulu){ delete etatsForces[c.id]; return c; }
+    return Object.assign({}, c, { etat: voulu });
+  });
 }
 
 async function toutesLesCommandes(){
-  const locales = commandesLocales();
+  const locales = appliquerEtatsForces(commandesLocales());
   if (MODE !== 'supabase' || !sb) return locales;
 
   try {
@@ -2068,7 +2104,7 @@ async function toutesLesCommandes(){
     }));
 
     const vues = new Set(distantes.map(c => c.id));
-    return distantes.concat(locales.filter(c => !vues.has(c.id)));
+    return appliquerEtatsForces(distantes.concat(locales.filter(c => !vues.has(c.id))));
   } catch(e){ return locales; }
 }
 
@@ -2201,8 +2237,10 @@ async function validerCommande(id){
 
   try {
     await Backend.adminUpdate(u.id, { sub:{ plan:c.plan, status:'active', startedAt:Date.now(), expiresAt:Date.now() + 30*864e5 } });
-    majCommande(id, { etat:'valide' });
-    toast('Commande ' + id + ' validée : ' + PLAN_MAP[c.plan].name + ' activé pour ' + c.email + '.', 'check');
+    const ecrit = await majCommande(id, { etat:'valide' });
+    toast(ecrit
+      ? 'Commande ' + id + ' validée : ' + PLAN_MAP[c.plan].name + ' activé pour ' + c.email + '.'
+      : 'Accès ouvert, mais l’état de la commande n’a pas pu être enregistré.', ecrit ? 'check' : 'info');
     closeModal();
     await renderAdmin();
     renderAll();
@@ -2210,8 +2248,8 @@ async function validerCommande(id){
 }
 
 async function refuserCommande(id){
-  majCommande(id, { etat:'refuse' });
-  toast('Commande ' + id + ' refusée.', 'info');
+  const ecrit = await majCommande(id, { etat:'refuse' });
+  toast(ecrit ? 'Commande ' + id + ' refusée.' : 'Refus non enregistré : réessayez.', ecrit ? 'info' : 'x');
   closeModal();
   await renderAdmin();
   renderAll();
@@ -2290,8 +2328,12 @@ function afficherCommande(c){
 /** Change l'état d'une commande (site + base). */
 async function changerEtatCommande(id, etat){
   if (!ETATS_COMMANDE[etat]) return;
-  majCommande(id, { etat: etat });
-  toast('Commande ' + id + ' — ' + ETATS_COMMANDE[etat].nom.toLowerCase() + '.', 'check');
+
+  const ecrit = await majCommande(id, { etat: etat });
+  toast(ecrit
+    ? 'Commande ' + id + ' — ' + ETATS_COMMANDE[etat].nom.toLowerCase() + '.'
+    : 'État non enregistré : réessayez.', ecrit ? 'check' : 'x');
+
   closeModal();
   await renderAdmin();
   renderAll();
@@ -3029,7 +3071,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-09.1';
+const BUILD = '2026-12-09.2';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est
