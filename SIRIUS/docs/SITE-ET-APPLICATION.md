@@ -264,3 +264,27 @@ mode test du tableau de bord.
   appliquez la section 2.
 - Les liens de paiement SumUp : `public.liens_paiement` (section 4 du script) —
   ce sont les mêmes que ceux utilisés par l'application.
+
+## Commander une formule : numéro et ticket #key
+
+« Commander Basic / Plus / Max sur Discord » ne renvoie plus directement vers
+Discord : le site **crée une commande** et affiche son numéro (`SIR-XXXXXX`)
+avec un bouton de copie.
+
+1. Le client copie le numéro.
+2. Il ouvre un ticket dans le salon **#key** et colle le numéro.
+3. L'administrateur retrouve la commande dans *Administration → Commandes*
+   (recherche par numéro, e-mail ou formule), l'ouvre en **fiche détaillée**
+   — date, compte, formule, montant, TVA, état — et fait avancer son état :
+   *En cours*, *Valider et activer*, *Remettre en attente*, *Refuser*.
+
+Le client suit l'état dans *Mon compte → Mes commandes*.
+
+États : `attente`, `en_cours`, `a_verifier`, `paye`, `valide`, `refuse`.
+
+### SQL
+
+La contrainte d'origine de `public.commandes` n'autorisait que
+`a_verifier, paye, valide, refuse`. Exécuter **la section 15** de
+`supabase/installation.sql` (ou `supabase/commandes.sql`) ajoute
+`attente` et `en_cours`.

@@ -1198,3 +1198,14 @@ create policy "paires_supprimer" on public.sirus_paires
 create index if not exists sirus_paires_cree_le on public.sirus_paires (cree_le);
 
 notify pgrst, 'reload schema';
+-- =====================================================================
+--  15. ÉTATS DE COMMANDE — attente, en cours, validée, refusée
+--  Les commandes numérotées ouvertes depuis les formules du site utilisent
+--  deux états que la contrainte d'origine ne prévoyait pas.
+-- =====================================================================
+alter table public.commandes drop constraint if exists commandes_etat_check;
+
+alter table public.commandes add constraint commandes_etat_check
+  check (etat in ('attente','en_cours','a_verifier','paye','valide','refuse'));
+
+notify pgrst, 'reload schema';
