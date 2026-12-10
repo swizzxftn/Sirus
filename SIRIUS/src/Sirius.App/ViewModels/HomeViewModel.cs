@@ -110,6 +110,10 @@ public sealed class HomeViewModel : ObservableObject
     public ObservableCollection<LibraryRowViewModel> RecentlyPlayed { get; } = new();
     /// <summary>Cartes du catalogue, identiques à celles de la bibliothèque.</summary>
     public ObservableCollection<GameCardViewModel> Cards { get; } = new();
+
+    /// <summary>Fiches qui ne sont pas « à la une » : elles remplissent la
+    /// rangée « All games », pour qu'aucun jeu du catalogue ne reste invisible.</summary>
+    public ObservableCollection<GameCardViewModel> Remaining { get; } = new();
     public ObservableCollection<ActivityRow> Activity { get; } = new();
 
     public ICommand OpenItemCommand { get; }
@@ -158,6 +162,11 @@ public sealed class HomeViewModel : ObservableObject
     public string ResultCount => Cards.Count.ToString();
 
     public bool HasCatalog => Cards.Count > 0;
+
+    /// <summary>Vrai dès qu'il reste des jeux hors « à la une ».</summary>
+    public bool HasRemaining => Remaining.Count > 0;
+
+    public string RemainingCount => Remaining.Count + (Remaining.Count > 1 ? " jeux" : " jeu");
     public bool HasRecent => RecentlyPlayed.Count > 0;
 
     public string HeroTitle => Hero?.Title ?? "Aucun jeu publié";
@@ -300,6 +309,7 @@ public sealed class HomeViewModel : ObservableObject
         var query = _search.Trim();
 
         Cards.Clear();
+        Remaining.Clear();
 
         // Sans recherche, l'accueil ne montre que les fiches cochées « À la une »
         // dans l'administration : une fiche non retenue reste dans la bibliothèque.
@@ -321,6 +331,18 @@ public sealed class HomeViewModel : ObservableObject
             Cards.Add(card);
         }
 
+        // Tout ce qui n'est pas dans la vedette descend dans « All games ».
+        if (query.Length == 0)
+        {
+            foreach (var card in _allCards)
+            {
+                if (card.Item?.Item?.IsFeatured != true)
+                    Remaining.Add(card);
+            }
+        }
+
+        OnPropertyChanged(nameof(HasRemaining));
+        OnPropertyChanged(nameof(RemainingCount));
         OnPropertyChanged(nameof(HasCatalog));
         OnPropertyChanged(nameof(ShowFeatured));
         OnPropertyChanged(nameof(IsSearching));
