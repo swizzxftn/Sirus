@@ -33,6 +33,12 @@ public static class ByteFormatter
             return "—";
 
         var value = eta.Value;
+
+        // Au-delà d'une semaine, l'estimation ne vaut plus rien : les vitesses
+        // d'un torrent varient trop pour qu'elle soit honnête.
+        if (value.TotalDays > 7)
+            return "—";
+
         if (value.TotalDays >= 1)
             return $"{(int)value.TotalDays} j {value.Hours} h";
         if (value.TotalHours >= 1)
