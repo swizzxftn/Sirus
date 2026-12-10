@@ -547,11 +547,41 @@ namespace Sirius.Torrenting
             var state = MapState(item, progress);
             var trackers = ReadTrackers(manager);
 
+            // Blocage : plus aucun octet reçu depuis une minute alors qu'il en
+            // reste. C'est exactement le 99,9 % qui n'avance plus.
+            var maintenant = DateTime.UtcNow;
+            if (Math.Abs(progress - item.DerniereProgression) > 0.0001)
+            {
+                item.DerniereProgression = progress;
+                item.DernierMouvementUtc = maintenant;
+            }
+
+            var complet = state == DownloadState.Completed;
+            item.Stalled = !complet
+                && state == DownloadState.Downloading
+                && (maintenant - item.DernierMouvementUtc).TotalSeconds >= 45;
+
+            // Une annonce de secours quand la fin traîne : elle ramène parfois
+            // le pair qui détient les derniers blocs.
+            if (item.Stalled && (maintenant - item.DerniereAnnonceUtc).TotalSeconds >= 60)
+            {
+                item.DerniereAnnonceUtc = maintenant;
+                RelancerAnnonce(item);
+            }
+
+            // Sous quelques kilo-octets par seconde, un temps restant n'a plus
+            // aucun sens : il ne ferait que doubler à chaque seconde.
             TimeSpan? eta = null;
-            if (state == DownloadState.Downloading && rate > 0 && total > downloaded)
-                eta = TimeSpan.FromSeconds((total - downloaded) / (double)rate);
-            else if (state == DownloadState.Completed)
+            if (state == DownloadState.Downloading && rate >= 16 * 1024 && total > downloaded)
+            {
+                var secondes = (total - downloaded) / (double)rate;
+                if (secondes <= TimeSpan.FromDays(7).TotalSeconds)
+                    eta = TimeSpan.FromSeconds(secondes);
+            }
+            else if (complet)
+            {
                 eta = TimeSpan.Zero;
+            }
 
             var error = item.ErrorMessage ?? manager.Error?.Exception.Message;
 
@@ -568,6 +598,7 @@ namespace Sirius.Torrenting
                 KnownPeers = SafeKnownPeers(manager),
                 Seeds = SafeSeeds(manager),
                 Eta = eta,
+                Stalled = item.Stalled,
                 State = state,
                 ErrorMessage = error,
                 SavePath = manager.SavePath,
@@ -598,7 +629,11 @@ namespace Sirius.Torrenting
                 case TorrentState.Seeding:
                     return DownloadState.Completed;
                 case TorrentState.Downloading:
-                    return progress >= 100 ? DownloadState.Completed : DownloadState.Downloading;
+                    // 100 % pile est rare : MonoTorrent expose l'état réel de
+                    // complétion, on s'en sert pour sortir du 99,9 % figé.
+                    return (progress >= 100 || SafeComplete(manager))
+                        ? DownloadState.Completed
+                        : DownloadState.Downloading;
                 case TorrentState.Metadata:
                 case TorrentState.Starting:
                 case TorrentState.Stopping:
@@ -649,6 +684,30 @@ namespace Sirius.Torrenting
                 message = message[..90] + "…";
 
             return $"{tracker.Uri?.Host ?? "tracker"} ({message})";
+        }
+
+        private static bool SafeComplete(TorrentManager manager)
+        {
+            try { return manager.Complete; }
+            catch { return false; }
+        }
+
+        /// <summary>Annonce de secours, sans jamais bloquer le cycle d'affichage.</summary>
+        private void RelancerAnnonce(ManagedTorrent item)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+                    await item.Manager.TrackerManager.AnnounceAsync(TorrentEvent.None, timeout.Token).ConfigureAwait(false);
+                    Trace($"fin de téléchargement lente : annonce relancée pour « {item.Manager.Name} »");
+                }
+                catch (Exception ex)
+                {
+                    Trace($"annonce de secours impossible : {ex.Message}");
+                }
+            });
         }
 
         private static long SafeRate(TorrentManager manager)
@@ -739,6 +798,15 @@ namespace Sirius.Torrenting
             public bool CompletionRaised { get; set; }
             public bool ErrorRaised { get; set; }
             public string? ErrorMessage { get; set; }
+
+            // Suivi du blocage : une progression figée pendant une minute alors
+            // qu'il reste des octets signale une fin de téléchargement sans
+            // source. On relance alors une annonce, au lieu de laisser l'ETA
+            // grimper indéfiniment.
+            public double DerniereProgression { get; set; } = -1;
+            public DateTime DernierMouvementUtc { get; set; } = DateTime.UtcNow;
+            public DateTime DerniereAnnonceUtc { get; set; } = DateTime.MinValue;
+            public bool Stalled { get; set; }
         }
     }
 

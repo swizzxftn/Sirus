@@ -182,6 +182,10 @@ public sealed class DownloadSnapshot
     /// <summary>Résumé lisible de l'état des trackers (diagnostic des 0 pair).</summary>
     public string? TrackerSummary { get; set; }
 
+    /// <summary>Vrai quand plus rien n'avance alors qu'il reste des octets :
+    /// typiquement une fin de téléchargement sans source disponible.</summary>
+    public bool Stalled { get; set; }
+
     public bool IsVerifying => State == DownloadState.Verifying;
 }
 

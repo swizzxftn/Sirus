@@ -42,6 +42,7 @@ public sealed class DownloadRowViewModel : ObservableObject
     private DownloadState _state;
     private string? _error;
     private string? _trackerSummary;
+    private bool _stalled;
 
     public string Name { get => _name; private set => SetProperty(ref _name, value); }
     public double Progress { get => _progress; private set => SetProperty(ref _progress, value); }
@@ -52,6 +53,9 @@ public sealed class DownloadRowViewModel : ObservableObject
     public string? TrackerSummary { get => _trackerSummary; private set => SetProperty(ref _trackerSummary, value); }
     public int Peers { get => _peers; private set => SetProperty(ref _peers, value); }
     public int Seeds { get => _seeds; private set => SetProperty(ref _seeds, value); }
+
+    /// <summary>Plus rien ne progresse alors qu'il reste des octets.</summary>
+    public bool Stalled { get => _stalled; private set { if (SetProperty(ref _stalled, value)) OnPropertyChanged(nameof(EtaText)); } }
 
     public long DownloadRate { get => _downloadRate; private set { if (SetProperty(ref _downloadRate, value)) OnPropertyChanged(nameof(SpeedText)); } }
     public long UploadRate { get => _uploadRate; private set { if (SetProperty(ref _uploadRate, value)) OnPropertyChanged(nameof(UploadText)); } }
@@ -80,11 +84,18 @@ public sealed class DownloadRowViewModel : ObservableObject
 
     public string UploadText => ByteFormatter.FormatSpeed(UploadRate);
 
+    /// <summary>
+    /// Le temps restant n'est affiché que s'il veut dire quelque chose. À 99,9 %
+    /// et quelques kilo-octets par seconde, il ne ferait que s'allonger.
+    /// </summary>
     public string EtaText => State switch
     {
         DownloadState.Completed => "—",
         DownloadState.Paused => "En pause",
         DownloadState.Error => "—",
+        DownloadState.Downloading when Stalled => "En attente des derniers blocs",
+        DownloadState.Downloading when Progress >= 99.9 => "Finalisation…",
+        DownloadState.Downloading when DownloadRate < 16 * 1024 => "Ralenti…",
         _ => ByteFormatter.FormatEta(Eta)
     };
 
@@ -118,6 +129,7 @@ public sealed class DownloadRowViewModel : ObservableObject
         Peers = snapshot.ConnectedPeers;
         Seeds = snapshot.Seeds;
         Eta = snapshot.Eta;
+        Stalled = snapshot.Stalled;
         ErrorMessage = snapshot.ErrorMessage;
         TrackerSummary = snapshot.TrackerSummary;
         State = snapshot.State;
