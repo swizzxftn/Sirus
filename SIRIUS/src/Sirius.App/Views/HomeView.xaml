@@ -96,6 +96,48 @@
             </Border>
         </DataTemplate>
 
+        <!-- .row-card — ligne compacte de « All games » : vignette 56 × 74 -->
+        <DataTemplate x:Key="AllGameCard">
+            <Border Style="{StaticResource Card}" Width="336" Margin="0,0,18,14" Padding="11">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="56" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Width="56" Height="74" CornerRadius="9" ClipToBounds="True"
+                            Background="{StaticResource GraphiteBrush}" Cursor="Hand"
+                            MouseLeftButtonUp="Card_Click" Tag="{Binding}">
+                        <Grid>
+                            <TextBlock Text="{Binding Initials}" FontSize="14" Foreground="#FF7A7A7A"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding HasCover, Converter={StaticResource InvBoolToVis}}" />
+                            <Image Source="{Binding CoverPath, Converter={StaticResource Asset}}" Stretch="UniformToFill"
+                                   Visibility="{Binding HasCover, Converter={StaticResource BoolToVis}}" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" Cursor="Hand"
+                                   MouseLeftButtonUp="Card_Click" Tag="{Binding}" ToolTip="{Binding Title}" />
+                        <TextBlock Text="{Binding Category}" FontSize="11" Margin="0,3,0,0"
+                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding TierBadge}" FontSize="9.5" Margin="0,6,0,0"
+                                   Foreground="#FF7C7C86" />
+                    </StackPanel>
+
+                    <Button Grid.Column="2" Content="{Binding ActionText}" Style="{StaticResource BtnSmall}"
+                            Height="28" Padding="12,0" VerticalAlignment="Center" FontSize="10"
+                            IsEnabled="{Binding IsUnlocked}" ToolTip="{Binding ActionTooltip}"
+                            Command="{Binding DataContext.CardActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+
         <ItemsPanelTemplate x:Key="WrapCards">
             <WrapPanel />
         </ItemsPanelTemplate>
@@ -244,6 +286,17 @@
                                HorizontalAlignment="Right" VerticalAlignment="Bottom" />
                 </Grid>
                 <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource GameCard}"
+                              ItemsPanel="{StaticResource WrapCards}" />
+            </StackPanel>
+
+            <!-- All games — tout ce qui n'est pas à la une -->
+            <StackPanel Margin="0,26,0,0" Visibility="{Binding HasRemaining, Converter={StaticResource BoolToVis}}">
+                <Grid Margin="0,0,0,18">
+                    <TextBlock Text="All games" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="{Binding RemainingCount}" FontSize="11" Foreground="#FF666666"
+                               HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Remaining}" ItemTemplate="{StaticResource AllGameCard}"
                               ItemsPanel="{StaticResource WrapCards}" />
             </StackPanel>
 
