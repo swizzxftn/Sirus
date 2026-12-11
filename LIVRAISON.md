@@ -1,15 +1,22 @@
 # LIVRAISON — à télécharger / à exécuter
 
-Tout ce qui a été fait est dans le dépôt, sur `main`. Voici les quatre
-fichiers qui comptent, les liens directs, et les gestes à faire de votre côté.
+Tout ce qui a été fait est réparti sur deux dépôts :
+
+- **`swizzxftn/SiriuS`** (public) : l'application, l'administration, la
+  documentation, et la release qui sert `Sirius.exe` ;
+- **`swizzxftn/SiriuS-prive`** (privé) : le site, le SQL et les tests — les liens
+  ci-dessous demandent donc une connexion GitHub.
+
+Voici les quatre fichiers qui comptent, les liens directs, et les gestes à faire
+de votre côté.
 
 ## 1. Les fichiers à récupérer
 
 | Fichier | Lien direct (clic droit → « Enregistrer ») | Rôle |
 | --- | --- | --- |
-| `index.html` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/site/index.html` | **Le site complet, en un seul fichier** : 436 Ko, les 4 captures du launcher sont dedans (base64). Double-clic → il s'ouvre. Aucun autre fichier nécessaire. |
-| `installation.sql` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/supabase/installation.sql` | Tout le backend Supabase : tables, sécurité, profils, abonnements, catalogue, paiement. |
-| `sumup.js` | `https://github.com/swizzxftn/SiriuS/raw/main/SIRIUS/site/api/sumup.js` | Paiement SumUp : création, vérification, activation de l'abonnement. Un seul fichier. |
+| `index.html` | `https://github.com/swizzxftn/SiriuS-prive/raw/main/SIRIUS/site/index.html` | **Le site complet, en un seul fichier** : 436 Ko, les 4 captures du launcher sont dedans (base64). Double-clic → il s'ouvre. Aucun autre fichier nécessaire. |
+| `installation.sql` | `https://github.com/swizzxftn/SiriuS-prive/raw/main/SIRIUS/supabase/installation.sql` | Tout le backend Supabase : tables, sécurité, profils, abonnements, catalogue, paiement. |
+| `sumup.js` | `https://github.com/swizzxftn/SiriuS-prive/raw/main/SIRIUS/site/api/sumup.js` | Paiement SumUp : création, vérification, activation de l'abonnement. Un seul fichier. |
 | `SITE-ET-APPLICATION.md` | `https://github.com/swizzxftn/SiriuS/blob/main/SIRIUS/docs/SITE-ET-APPLICATION.md` | Le mode d'emploi détaillé. |
 
 ## 2. Le SQL (une seule fois)
@@ -93,13 +100,15 @@ Le déploiement automatique est bloqué côté Vercel : leur service répond
 « GitHub API rate limit exceeded » (429) à chaque tentative, depuis
 plusieurs heures. Ce n'est pas une erreur du site.
 
-1. Vercel → **Add New… → Project** → importer `swizzxftn/SiriuS`.
+1. Vercel → **Add New… → Project** → importer `swizzxftn/SiriuS-prive`
+   (le site n'est plus dans le dépôt public).
 2. **Root Directory** : `SIRIUS/site`.
 3. Framework : *Other* — aucune commande de build, aucun dossier de sortie.
 4. **Deploy**.
 
 Le projet `sirius-admin` est déjà réglé sur `SIRIUS/site` ; il suffit de
-l'importer. Ensuite chaque `git push` sur `main` redéploie tout seul.
+l'importer. Ensuite chaque `git push` sur `main` du dépôt privé redéploie tout
+seul. La répartition des deux dépôts est décrite dans `SIRIUS/docs/DEPOTS.md`.
 
 ## 6. Où en sont les comptes
 

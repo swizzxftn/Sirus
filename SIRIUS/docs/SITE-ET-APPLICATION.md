@@ -289,24 +289,37 @@ La contrainte d'origine de `public.commandes` n'autorisait que
 `supabase/installation.sql` (ou `supabase/commandes.sql`) ajoute
 `attente` et `en_cours`.
 
-## Téléchargement : dépôt privé, fichier servi par le site
+## Téléchargement : deux chemins, un seul bouton
 
-Le dépôt GitHub reste **privé**. Ses releases ne sont donc pas accessibles sans
-compte : plus aucun lien du site ne pointe dessus.
+Le dépôt de l'application est **public**. La CI dépose à chaque compilation
+`Sirius.exe`, `SiriusAdmin.exe`, l'archive et `SHA256SUMS.txt` dans une release
+roulante, `derniere-compilation`. Elle est marquée « pré-version » : elle ne prend
+jamais la place des versions publiées à la main. L'adresse est stable et ne
+change jamais :
 
-`Sirius.exe` est publié dans le bucket **public** `mises-a-jour` du projet
-Supabase — le même fichier que celui du canal de mise à jour du launcher, réécrit
-à chaque compilation par la CI. Adresse servie par le bouton de téléchargement :
+```
+https://github.com/swizzxftn/SiriuS/releases/download/derniere-compilation/Sirius.exe
+```
+
+Le bucket **public** `mises-a-jour` du projet Supabase sert de second chemin (le
+même fichier que celui du canal de mise à jour du launcher) :
 
 ```
 https://bihdcohcjnzdtfeisfwj.supabase.co/storage/v1/object/public/mises-a-jour/Sirius.exe
 ```
 
+Le bouton de téléchargement interroge les trois adresses dans cet ordre —
+compilation roulante, dernière version publiée à la main
+(`releases/latest/download/Sirius.exe`), bucket — et ouvre la première qui
+répond. Si les trois manquent (404), il le dit et propose le Discord au lieu
+d'ouvrir une page d'erreur.
+
 Ce que cela impose :
 
-- les secrets `SUPABASE_URL` et `SUPABASE_SERVICE_KEY` doivent exister dans le
-  dépôt, sinon la CI saute l'étape et le fichier reste absent ;
-- un ancien lien GitHub enregistré dans les réglages du site est automatiquement
-  remplacé au chargement ;
-- si le fichier manque (404), le bouton le dit et propose le Discord au lieu
-  d'ouvrir une page d'erreur.
+- la release roulante doit exister : le premier build après le passage en public
+  la crée ;
+- les secrets `SUPABASE_URL` et `SUPABASE_SERVICE_KEY` ne sont utiles que pour le
+  second chemin et pour la mise à jour automatique : sans eux la release suffit ;
+- une adresse enregistrée autrefois dans les réglages (ancien bucket, ancienne
+  release) revient automatiquement au lien officiel ; une adresse choisie par
+  l'administrateur est conservée.

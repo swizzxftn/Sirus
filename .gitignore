@@ -1,0 +1,4 @@
+# Le site et le SQL ne font pas partie de ce dépôt.
+# Ils vivent dans le dépôt privé « SiriuS-prive » (voir SIRIUS/docs/DEPOTS.md).
+/SIRIUS/site/
+/SIRIUS/supabase/
