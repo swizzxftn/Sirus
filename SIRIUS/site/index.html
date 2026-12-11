@@ -897,17 +897,13 @@ body{color:var(--ink);font-size:15.5px;letter-spacing:-.005em;text-rendering:opt
           </button>
 
           <div class="dl-alt">
-            <a id="dl-exe" href="https://github.com/swizzxftn/SiriuS/releases/latest/download/Sirius.exe">
+            <a id="dl-exe" href="https://bihdcohcjnzdtfeisfwj.supabase.co/storage/v1/object/public/mises-a-jour/Sirius.exe">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg>
-              <span id="dl-exe-label">Sirius.exe seul</span>
+              <span id="dl-exe-label">Sirius.exe</span>
             </a>
-            <a id="dl-sums" href="https://github.com/swizzxftn/SiriuS/releases/latest/download/SHA256SUMS.txt">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-              Sommes SHA-256
-            </a>
-            <a id="dl-repo" href="https://github.com/swizzxftn/SiriuS/releases/latest">
-              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg>
-              Toutes les versions
+            <a id="dl-aide" href="https://discord.gg/rmsD7D5kuk" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 0 0-8.5 8.5c0 3 1.5 5.4 3 6.6V22l3-1.6h5L18 22v-3.4c1.5-1.2 3-3.6 3-6.6A8.5 8.5 0 0 0 12 3.5Z"/></svg>
+              Besoin d’aide ? Discord
             </a>
           </div>
 
@@ -1012,13 +1008,15 @@ const CONFIG = {
   version: '1.0.0',
   build: '2612',
 
-  // Téléchargement : les fichiers publiés par la CI sur GitHub.
-  // « latest/download » suit toujours la dernière release, rien à mettre à jour.
-  repoUrl:      'https://github.com/swizzxftn/SiriuS',
-  releaseUrl:   'https://github.com/swizzxftn/SiriuS/releases/latest',
-  downloadUrl:  'https://github.com/swizzxftn/SiriuS/releases/latest/download/Sirius-win-x64.zip',
-  downloadExe:  'https://github.com/swizzxftn/SiriuS/releases/latest/download/Sirius.exe',
-  downloadSums: 'https://github.com/swizzxftn/SiriuS/releases/latest/download/SHA256SUMS.txt',
+  // Téléchargement : le dépôt est privé, donc aucun fichier GitHub n'est
+  // accessible sans compte. L'exécutable est publié dans le bucket public
+  // « mises-a-jour » du projet Supabase, réécrit à chaque compilation par la CI.
+  // C'est le même fichier que celui du canal de mise à jour du launcher.
+  repoUrl:      '',
+  releaseUrl:   '',
+  downloadUrl:  'https://bihdcohcjnzdtfeisfwj.supabase.co/storage/v1/object/public/mises-a-jour/Sirius.exe',
+  downloadExe:  'https://bihdcohcjnzdtfeisfwj.supabase.co/storage/v1/object/public/mises-a-jour/Sirius.exe',
+  downloadSums: '',
   downloadSize: '62 Mo',
   downloadExeSize: '68 Mo',
 
@@ -1148,6 +1146,11 @@ function loadLocal(){
     if (!settings.discordUrl ||
         /discord\.gg\/sirus\b/.test(settings.discordUrl) ||
         /4YDRBTR3fr/.test(settings.discordUrl)) settings.discordUrl = CONFIG.discordUrl;
+
+    // Le dépôt est privé : un lien de téléchargement GitHub enregistré autrefois
+    // ne sert plus rien, on revient au fichier publié par le site.
+    if (!settings.downloadUrl || /github\.com/i.test(settings.downloadUrl))
+      settings.downloadUrl = CONFIG.downloadUrl;
     return; } } catch(e){}
   db = defaultDb(); settings = defaultSettings(); session = null; saveLocal();
 }
@@ -1460,8 +1463,8 @@ function renderDownload(){
   $('#dl-meta').innerHTML =
     '<div class="dl-meta-row"><span class="k">Version</span><span class="v mono">v' + CONFIG.version + ' · build ' + CONFIG.build + '</span></div>' +
     '<div class="dl-meta-row"><span class="k">Plateforme</span><span class="v">Windows 10 / 11 · 64 bits</span></div>' +
-    '<div class="dl-meta-row"><span class="k">Taille</span><span class="v mono">' + CONFIG.downloadSize + ' (zip)</span></div>' +
-    '<div class="dl-meta-row"><span class="k">Source</span><span class="v">GitHub · release officielle</span></div>' +
+    '<div class="dl-meta-row"><span class="k">Taille</span><span class="v mono">' + CONFIG.downloadExeSize + '</span></div>' +
+    '<div class="dl-meta-row"><span class="k">Source</span><span class="v">Serveur SIRIUS</span></div>' +
     '<div class="dl-meta-row"><span class="k">Licence</span><span class="v">Gratuit · services optionnels</span></div>';
 
   const exe = $('#dl-exe'), sums = $('#dl-sums'), repo = $('#dl-repo');
@@ -1469,7 +1472,7 @@ function renderDownload(){
   if (sums) sums.href = CONFIG.downloadSums;
   if (repo) repo.href = CONFIG.releaseUrl;
   const lbl = $('#dl-exe-label');
-  if (lbl) lbl.textContent = 'Sirius.exe seul (' + CONFIG.downloadExeSize + ')';
+  if (lbl) lbl.textContent = 'Sirius.exe (' + CONFIG.downloadExeSize + ')';
 
   const discord = (settings && settings.discordUrl) || CONFIG.discordUrl;
   if ($('#cta-discord')) $('#cta-discord').href = discord;
@@ -3060,11 +3063,25 @@ document.addEventListener('change', async e => {
   }
   renderAdmin();
 });
-$('#dl-btn').addEventListener('click', () => {
-  // Le fichier vient de la dernière release GitHub : le lien ne change jamais.
+$('#dl-btn').addEventListener('click', async () => {
+  // Le fichier vit dans le bucket public du projet : le lien ne change jamais,
+  // la CI remplace son contenu à chaque compilation.
   const url = (settings && settings.downloadUrl) || CONFIG.downloadUrl;
+
+  // Un fichier absent donnerait une page d'erreur brute : on le dit.
+  try {
+    const tete = await fetch(url, { method:'HEAD', cache:'no-store' });
+    if (tete.status === 404){
+      toast('Le fichier n’est pas encore publié : demandez Sirius.exe sur le Discord.', 'info');
+      try { window.open(lienDiscord(), '_blank', 'noopener'); } catch(e){}
+      return;
+    }
+  } catch(e){
+    // Réseau ou CORS : on ouvre quand même, le navigateur fera le nécessaire.
+  }
+
   window.open(url, '_blank', 'noopener');
-  toast('Téléchargement de SIRUS lancé depuis GitHub.','down');
+  toast('Téléchargement de SIRIUS lancé.','down');
 });
 $('#nav-burger').addEventListener('click', () => $('#nav-links').classList.toggle('open'));
 $('#overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
@@ -3073,7 +3090,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal()
 /* --------------------------------------------------------------------------
    11. INITIALISATION
    -------------------------------------------------------------------------- */
-const BUILD = '2026-12-09.3';
+const BUILD = '2026-12-10.1';
 
 (async function init(){
   // 1. On affiche tout de suite, avec les données locales : la page n'est

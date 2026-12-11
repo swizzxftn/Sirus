@@ -288,3 +288,25 @@ La contrainte d'origine de `public.commandes` n'autorisait que
 `a_verifier, paye, valide, refuse`. Exécuter **la section 15** de
 `supabase/installation.sql` (ou `supabase/commandes.sql`) ajoute
 `attente` et `en_cours`.
+
+## Téléchargement : dépôt privé, fichier servi par le site
+
+Le dépôt GitHub reste **privé**. Ses releases ne sont donc pas accessibles sans
+compte : plus aucun lien du site ne pointe dessus.
+
+`Sirius.exe` est publié dans le bucket **public** `mises-a-jour` du projet
+Supabase — le même fichier que celui du canal de mise à jour du launcher, réécrit
+à chaque compilation par la CI. Adresse servie par le bouton de téléchargement :
+
+```
+https://bihdcohcjnzdtfeisfwj.supabase.co/storage/v1/object/public/mises-a-jour/Sirius.exe
+```
+
+Ce que cela impose :
+
+- les secrets `SUPABASE_URL` et `SUPABASE_SERVICE_KEY` doivent exister dans le
+  dépôt, sinon la CI saute l'étape et le fichier reste absent ;
+- un ancien lien GitHub enregistré dans les réglages du site est automatiquement
+  remplacé au chargement ;
+- si le fichier manque (404), le bouton le dit et propose le Discord au lieu
+  d'ouvrir une page d'erreur.
