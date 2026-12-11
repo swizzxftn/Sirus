@@ -46,7 +46,8 @@ requêtes de publication. Le client, lui, n'utilise que la clé publique `anon`
 l'admin = un seul jeu dans le client.
 
 Sans poste Windows, les mêmes opérations existent en SQL (section 7 de
-[`supabase/installation.sql`](supabase/installation.sql)).
+[`supabase/installation.sql`](supabase/installation.sql) — dossier suivi dans le
+dépôt privé `SiriuS-prive`, voir [`docs/DEPOTS.md`](docs/DEPOTS.md)).
 
 ## 1 ter. Catalogue hébergé sur Supabase
 
