@@ -1,245 +1,244 @@
-# SIRIUS — guide d'utilisation
+# SIRIUS — comment ça marche
 
 > **Your downloads. Your universe.**
-> Client BitTorrent pour Windows 10/11 x64, avec un vrai moteur **MonoTorrent** embarqué dans le programme.
 
-SIRIUS n'est pas une maquette : chaque téléchargement est exécuté par un moteur BitTorrent réel, dans le processus de l'application. Aucun client externe (qBittorrent, Transmission…) n'est nécessaire.
+SIRIUS est un ensemble de quatre morceaux qui partagent le même compte : un
+**launcher Windows**, un **site web**, une **application pour téléphone** et une
+**console d'administration**. Un abonnement pris d'un côté ouvre les jeux de
+l'autre, sans rien ressaisir.
+
+Ce document décrit le fonctionnement, pas l'installation. Pour compiler,
+déployer ou exécuter les scripts : [`SIRIUS/README.md`](SIRIUS/README.md) et
+[`SIRIUS/docs/`](SIRIUS/docs/).
 
 ---
 
-## 1. Prérequis
+## 1. Les quatre pièces
 
-| Élément | Nécessaire |
+| Pièce | Rôle |
 |---|---|
-| Système | Windows 10 (1809 ou plus récent) ou Windows 11, **64 bits** |
-| Runtime .NET | **aucun** — l'exécutable est autonome (self-contained) |
-| Espace disque | ~100 Mo pour l'application, plus l'espace de vos téléchargements |
-| Droits | utilisateur standard ; aucun droit administrateur |
-| Connexion | Internet (BitTorrent + catalogue en ligne). Sans réseau, l'application démarre et garde son catalogue local |
+| **Le launcher** (Windows) | catalogue, installation, téléchargements, bibliothèque, lancement des jeux |
+| **Le site** | vitrine, formules, commande numérotée, espace compte, codes d'activation |
+| **L'application mobile** | votre compte et vos jeux dans la poche, installable sur l'écran d'accueil |
+| **L'administration** | catalogue, commandes, codes, réglages — réservée à l'administrateur |
 
-> Le SDK .NET n'est utile que pour **compiler** depuis les sources (voir [`SIRIUS/README.md`](SIRIUS/README.md)). Pour simplement utiliser l'application, rien à installer.
-
----
-
-## 2. Récupérer et lancer
-
-1. Ouvrez la page [Releases](https://github.com/swizzxftn/SiriuS/releases) du dépôt.
-2. Téléchargez **`Sirius.exe`** (~64 Mo) — ou `Sirius-win-x64.zip` si vous préférez l'archive avec la notice.
-3. Placez le fichier où vous voulez, puis **double-cliquez dessus**. Aucune installation : c'est un exécutable portable.
-
-Au premier lancement, Windows peut afficher *« Windows a protégé votre PC »* (SmartScreen) : cliquez sur **Informations complémentaires → Exécuter quand même**. C'est normal pour un binaire non signé.
+Tout s'appuie sur un même service en ligne : les comptes, le catalogue, les
+abonnements et les commandes y vivent. Aucune des pièces ne détient de secret
+d'administration : elles ne peuvent lire que ce que les règles du serveur
+autorisent.
 
 ---
 
-## 3. Premier démarrage
+## 2. Un seul compte
 
-- Un écran de démarrage affiche la progression réelle : configuration, interface, moteur BitTorrent, restauration des téléchargements interrompus.
-- Le **catalogue** est chargé depuis le serveur (Supabase). S'il est injoignable, le catalogue embarqué dans l'exécutable prend le relais : l'application reste utilisable.
-- La fenêtre principale s'ouvre une fois le moteur prêt, avec la page **Accueil**.
+L'identité est la même partout : adresse e-mail et mot de passe.
+
+- **Le launcher** ne montre rien avant la connexion. Une page plein écran couvre
+  l'application tant que le compte n'est pas ouvert.
+- **Le site** laisse voir la vitrine, mais l'espace compte et les jeux demandent
+  la connexion.
+- **L'application mobile** garde la session : on ne se reconnecte pas à chaque
+  ouverture.
+
+Le mot de passe n'est jamais conservé par les applications : seul le jeton de
+session l'est, chiffré par Windows côté launcher.
+
+### Se connecter en scannant un QR code
+
+Le PC affiche un QR code, le téléphone — déjà connecté — l'autorise, et le PC
+s'ouvre sur le compte. C'est le principe de WhatsApp Web, appliqué à SIRIUS.
+
+1. Sur le PC : **Se connecter avec un QR code**.
+2. On scanne avec l'appareil photo du téléphone.
+3. Le téléphone affiche « Connecter cet ordinateur ? » → **Autoriser**.
+
+Le code ne vit que deux minutes, ne contient aucune donnée de session, et
+s'efface dès qu'il a servi. Refuser ne donne aucun accès. Sur iPhone, c'est
+l'appareil photo du système qui ouvre le lien — le navigateur, lui, ne sait pas
+lire les QR codes.
 
 ---
 
-## 4. Utiliser l'application
+## 3. Les formules et les paliers
 
-### Accueil
-La vitrine : la fiche à la une et le catalogue. Cliquez sur une carte pour ouvrir sa fiche détaillée (visuel, description, catégorie, taille, destination).
+Trois formules, facturées au mois, TVA incluse.
 
-### Une fiche : INSTALLER ou TÉLÉCHARGER
-- **INSTALLER** — la fiche fournit un fichier `.torrent` : le moteur embarqué télécharge réellement les données auprès des pairs.
-- **TÉLÉCHARGER** — la fiche fournit un fichier hébergé : récupération HTTP classique, sans torrent.
-- **INSTALLER (source requise)** — aucune source n'est disponible pour cette fiche ; elle doit être ajoutée dans le catalogue (voir §7).
-- Le bouton **Dossier** ouvre le dossier de destination.
+| Formule | Prix | `niveau` | Ce qu'elle ouvre |
+|---|---|---|---|
+| **Basic** | 1 € / mois | 1 | les petits jeux |
+| **Plus** | 3 € / mois | 2 | les petits **et** les moyens |
+| **Max** | 5 € / mois | 3 | tout le catalogue |
 
-### Téléchargements
-Chaque ligne affiche l'état réel (connexion, téléchargement, pause, vérification, terminé, erreur), le pourcentage, le débit, les pairs/sources et l'état des trackers.
+Chaque fiche du catalogue porte un **niveau** (1, 2 ou 3), réglé par
+l'administrateur. Le contrôle est **strict** : une formule de niveau 2 n'ouvre
+pas un jeu de niveau 3.
 
-| Bouton | Effet |
+- Le bouton **Installer** est grisé quand le palier ne suffit pas, avec une
+  infobulle qui dit lequel il faudrait.
+- Un jeu **déjà installé** garde le palier mémorisé à l'installation : même si
+  sa fiche disparaît du catalogue, il reste verrouillé tant que l'abonnement ne
+  couvre pas ce niveau.
+- Le statut de l'abonnement et sa date de fin sont lisibles partout : launcher,
+  site, application mobile.
+
+---
+
+## 4. Commander, puis activer
+
+L'abonnement ne s'achète pas directement sur le site : il s'obtient par un
+**code d'activation**, commandé sur le Discord officiel.
+
+**Côté client**
+
+1. Dans les formules, **Commander Plus sur Discord** (ou Basic, ou Max).
+2. Le site crée la commande et affiche son **numéro** — `SIR-XXXXXX` — avec un
+   bouton pour le copier.
+3. Ce numéro se colle dans un **ticket du salon #key**, sur le Discord.
+
+**Côté administrateur**
+
+La commande arrive dans *Administration → Commandes*, avec son numéro, la
+formule, le montant et le compte. Elle peut être recherchée, ouverte en fiche
+détaillée, et son état fait avancer les choses :
+
+`En attente` → `En cours` → `Validée` (trente jours ouverts au compte) ou
+`Refusée`.
+
+Le client suit cet état dans **Mon compte → Mes commandes**.
+
+Le code d'activation, lui, se crée dans l'onglet *Codes* : formule, durée,
+nombre d'utilisations. Il est à usage limité et porte une date de fin. Saisi
+dans l'espace compte, il ouvre l'abonnement immédiatement — et le launcher le
+constate à la vérification suivante.
+
+---
+
+## 5. Le catalogue
+
+Le catalogue est **unique** : celui que l'administrateur publie est exactement
+celui que voient le launcher, le site et le téléphone. L'application n'ajoute
+jamais de fiche de son côté, et un catalogue vide reste vide.
+
+Chaque fiche porte un titre, une catégorie, une description, un visuel, un
+niveau d'abonnement, et une source : un fichier `.torrent`, un fichier en
+téléchargement direct, ou les deux.
+
+- Sur l'accueil, les fiches cochées **« à la une »** remplissent la rangée du
+  haut. Toutes les autres descendent dans **All games**, plus bas : aucun jeu
+  publié n'est introuvable.
+- La recherche filtre le catalogue par titre ou par catégorie, en direct.
+- Sans visuel, la carte affiche les initiales du jeu — jamais une case vide.
+
+---
+
+## 6. Installer et télécharger
+
+Un clic sur **INSTALLER** ouvre un vrai transfert, exécuté par un moteur
+BitTorrent embarqué dans le programme. Aucun client externe n'est nécessaire.
+
+| Situation | Ce qui se passe |
 |---|---|
-| **Pause** / **Reprise** | suspend ou relance le transfert, sans perdre les données déjà reçues |
-| **Vérifier** | relit les pièces sur le disque et recalcule leur empreinte |
-| **Annoncer** | force une annonce aux trackers (utile quand le nombre de pairs reste à 0) |
-| **Dossier** | ouvre le dossier du téléchargement |
-| **Annuler** | retire le téléchargement de la liste |
-| **Nettoyer les terminés** | vide la liste des transferts achevés (les fichiers restent sur le disque) |
+| La fiche fournit un `.torrent` | téléchargement pair-à-pair réel |
+| La fiche fournit un fichier hébergé | récupération HTTP classique |
+| Aucune source | le bouton l'annonce, la fiche doit être complétée |
 
-Un téléchargement interrompu (fermeture, coupure) est **repris automatiquement** au démarrage suivant.
+Pendant le transfert, chaque ligne affiche l'état réel : connexion,
+téléchargement, pause, vérification, terminé, erreur — avec le pourcentage, le
+débit, les pairs et l'état des trackers.
 
-### Accueil — installer
-Le catalogue complet, en cartes identiques à celles de la bibliothèque. Un clic ouvre la fiche, d'où part l'**installation**. Sans abonnement couvrant le niveau du jeu, l'installation est refusée avec un message explicite.
+Quatre boutons agissent sur un transfert :
 
-### Bibliothèque — lancer et désinstaller
-Les contenus réellement installés, et **eux seuls** — le catalogue complet reste sur l'accueil. Cartes identiques à celles de l'accueil (visuel, nom, taille, palier).
+- **Pause / Reprise** — sans perdre les données déjà reçues ;
+- **Vérifier** — relit les pièces sur le disque et recalcule leur empreinte ;
+- **Annoncer** — force une annonce aux trackers, utile quand les pairs restent à
+  zéro ;
+- **Annuler** — retire le transfert de la liste.
 
-Un clic sur une carte ouvre **la même fiche que l'accueil**, mais adaptée à un contenu déjà installé :
-- **JOUER** à la place d'INSTALLER (SIRIUS lève le verrou du fichier, démarre le programme, puis le remet en place) ;
-- **DÉSINSTALLER** à la place du dossier de destination, avec fenêtre de confirmation puis suppression réelle ;
-- **RETOUR** pour fermer, et l'icône dossier pour ouvrir l'emplacement.
+Un transfert interrompu par une fermeture ou une coupure **reprend tout seul** au
+démarrage suivant.
 
-Sans visuel dans la fiche, la carte affiche les initiales du contenu : jamais une case vide.
+### Les fins difficiles
 
-### Paramètres
-Tout ce qui touche au compte se trouve ici :
-- **Compte et abonnement** : e-mail, mot de passe, connexion, création de compte, vérification, déconnexion ; niveau en cours et **date d'expiration** ; boutons de paiement en ligne pour changer de niveau.
-- **Téléchargements** : dossier de destination, nombre de téléchargements simultanés (1 à 10), verrouillage des programmes téléchargés.
-- **Débit** : aucune limite, aucun pourcentage — le moteur travaille toujours à plein débit (500 connexions, 250 par torrent, 16 slots d'envoi, 64 Mo de cache disque).
-- **Interface et comportement** : démarrage avec Windows, animations, mode animations réduites.
-- **Stockage et moteur** : dossier des données, taille du cache, version du moteur, port d'écoute, état du DHT, bouton pour vider le cache.
+Les dernières pièces d'un torrent sont les plus rares. SIRIUS ne laisse pas
+croire que tout va bien :
 
-### À propos
-Version, moteur utilisé, port d'écoute, état du DHT et chemin des données.
+- le **temps restant** n'est affiché que s'il veut dire quelque chose ; sous
+  16 Ko/s, à 99,9 %, ou quand plus rien ne bouge, il cède la place à
+  *Ralenti…*, *Finalisation…* ou *En attente des derniers blocs* ;
+- quand rien n'avance pendant quarante-cinq secondes, une **annonce de secours**
+  est relancée vers les trackers ;
+- la fin réelle du transfert est détectée par le moteur, pas par un pourcentage
+  arrondi : un fichier complet passe en *Terminé* et rejoint l'historique.
 
 ---
 
-## 4 quater. Le site et l'application partagent les mêmes comptes
+## 7. La bibliothèque et le lancement
 
-Le site public ([`SIRIUS/site/index.html`](SIRIUS/site/index.html)) et le client
-utilisent **le même projet Supabase**, donc les mêmes comptes (`auth.users`) :
-un abonnement acheté sur le site ouvre les jeux du palier correspondant dans
-l'application.
+La bibliothèque ne contient que les jeux **réellement installés**. Le catalogue
+complet reste sur l'accueil.
 
-- **SQL** : [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql),
-  section **9. SITE WEB** — elle crée les vues `profiles` et `subscriptions`
-  attendues par le site, mappées sur `profils` et `abonnements`.
-- **Clé** : la clé `anon public` se colle dans `CONFIG.supabaseAnonKey`
-  (jamais la `service_role` dans une page web).
-- **Détails, rôles et sécurité** : [`SIRIUS/docs/SITE-ET-APPLICATION.md`](SIRIUS/docs/SITE-ET-APPLICATION.md).
+Un jeu installé s'ouvre depuis sa carte :
 
-## 4 bis. Abonnement, niveaux et authentification
+- **JOUER** — SIRIUS lève le verrou du fichier, démarre le programme, puis le
+  remet en place ;
+- **DÉSINSTALLER** — après confirmation, les fichiers sont supprimés ;
+- l'icône dossier ouvre l'emplacement.
 
-**Installation SQL** : un seul fichier, [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql).
-Supabase → SQL Editor → New query → coller → Run. Il crée le catalogue, le stockage, les comptes,
-les abonnements et les liens de paiement, et il est relançable sans risque.
-Côté tableau de bord : **Authentication → Providers → Email** activé ; pour tester sans e-mail,
-désactivez **Confirm email** (sinon chaque inscription demande un clic dans la boîte mail).
+Chaque exécutable téléchargé est **verrouillé** en écriture et en suppression :
+l'Explorateur Windows ne peut ni le lancer, ni le modifier, ni le déplacer. Seul
+SIRIUS le déverrouille, le temps du lancement.
 
-L'application est verrouillée : **les programmes téléchargés ne se lancent que depuis SIRIUS**, et seulement avec un abonnement en cours de validité. Trois paliers existent, et **chaque fiche porte son palier** (réglé sur le serveur, colonne `niveau` du catalogue : 1, 2 ou 3).
+---
 
-| Palier | `niveau` | Contenu couvert |
-|---|---|---|
-| **Basic** | 1 | petits jeux |
-| **Plus** | 2 | petits **et** moyens jeux |
-| **Max** | 3 | tous les jeux |
+## 8. L'administration
 
-- **Compte** : création de compte et connexion par e-mail / mot de passe (Supabase Auth). Le mot de passe n'est jamais stocké par l'application ; le jeton de session est rafraîchi automatiquement.
-- **Paiement SumUp** : les boutons « S'abonner » ouvrent la page de paiement SumUp du niveau choisi. Après encaissement, l'abonnement s'active côté serveur ; « Vérifier l'abonnement » le constate immédiatement.
-- **Connexion obligatoire** : au démarrage, une page d'authentification plein écran couvre l'application. Le catalogue reste invisible tant que vous n'êtes pas connecté.
-- **Contrôle d'accès** : l'**installation** (accueil) et le **lancement** (bibliothèque) vérifient le palier du contenu contre celui de l'abonnement. Sans le palier requis, les boutons `Installer` et `Jouer` sont **grisés** (accueil, bibliothèque et fiche) et ne réagissent pas au clic. Les jeux **déjà installés** gardent le palier mémorisé à l'installation : ils restent verrouillés même si leur fiche disparaît du catalogue.
-- **Verrouillage du fichier** : un refus d'**exécution**, d'**écriture** et de **suppression** est posé sur chaque `.exe` téléchargé. L'Explorateur ne peut donc ni le lancer, ni le modifier, ni le déplacer ; SIRIUS lève ces droits le temps du lancement, puis les remet.
+Derrière une connexion administrateur, le site expose :
 
-### Mettre le paiement en service (SumUp)
-1. Créez trois **liens de paiement** dans votre compte SumUp — un par niveau.
-2. Enregistrez-les dans la table `public.liens_paiement` (exemple fourni en fin de
-   [`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql)).
-3. Après chaque paiement encaissé, activez l'abonnement correspondant :
-   ```sql
-   update public.abonnements
-      set statut = 'actif', niveau = 2, fin = now() + interval '30 days'
-    where user_id = (select id from auth.users where email = 'client@exemple.fr');
-   ```
-   Le client le constate via **Paramètres → Vérifier l'abonnement**.
-
-> Aucun paiement n'est simulé : sans lien renseigné, le bouton répond
-> « paiement indisponible ». L'encaissement et les reçus sont gérés par SumUp ;
-> l'application ne voit ni ne conserve aucune donnée bancaire.
->
-> **Limite assumée** : avec de simples liens de paiement, SumUp ne transmet pas
-> l'identité du compte. L'activation reste donc manuelle, ou dépend d'un outil
-> serveur que vous branchez vous-même (webhook SumUp).
-
-## 5. Où vont les fichiers
-
-| Contenu | Emplacement |
+| Onglet | Contenu |
 |---|---|
-| Téléchargements | le dossier choisi dans **Paramètres** (par défaut : `%USERPROFILE%\Downloads\SIRIUS\<nom du contenu>`) |
-| Réglages, bibliothèque, reprise | `%APPDATA%\SIRIUS` (`settings.json`, `downloads.json`, `library.json`, `catalog-links.json`, `recent.json`) |
-| Cache du moteur, `.torrent` importés | `%APPDATA%\SIRIUS\cache` et `%APPDATA%\SIRIUS\torrents` |
+| **Vue d'ensemble** | comptes, abonnés, revenu mensuel estimé, répartition des formules |
+| **Abonnés** | activer, couper, prolonger, changer de formule ou de rôle |
+| **Commandes** | recherche, fiche détaillée, avancement des états |
+| **Codes** | création de codes d'activation, durée, usages, désactivation |
+| **Réglages** | lien Discord, lien de téléchargement, visuel, tarifs |
+
+Le catalogue, lui, se gère depuis `SIRIUSAdmin.exe` : fiches, visuels, fichiers
+`.torrent`, mise à la une, niveau requis, publication. Tout fichier publié part
+sur le serveur ; le client ne référence jamais un chemin local.
+
+---
+
+## 9. Où vivent les données
+
+| Donnée | Emplacement |
+|---|---|
+| Comptes, catalogue, abonnements, commandes | le service en ligne (Supabase) |
+| Réglages, bibliothèque, reprise des transferts | `%APPDATA%\SIRIUS` |
+| Jeux téléchargés | le dossier choisi dans les Paramètres |
 | Journaux | `%APPDATA%\SIRIUS\logs` |
 
-Rien n'est écrit dans le dossier de l'application : vous pouvez déplacer `Sirius.exe` sans perdre vos réglages.
-
-**Désinstallation** : supprimez `Sirius.exe`, puis le dossier `%APPDATA%\SIRIUS`. Si vous aviez activé le démarrage automatique, décochez-le d'abord dans les Paramètres.
-
----
-
-## 6. Obtenir un bon débit
-
-L'application ne peut pas créer de sources. Trois leviers, dans l'ordre d'importance :
-
-1. **Les sources du torrent** — un torrent avec 9 sources plafonne naturellement ; c'est le facteur n°1.
-2. **Le port d'écoute** — activez l'UPnP sur le routeur (ou redirigez le port affiché dans *Paramètres → Écoute réseau*) pour accepter des connexions entrantes, donc plus de pairs.
-
-SIRIUS n'applique aucune limite : un débit faible vient toujours des sources, du pair-à-pair ou du réseau, jamais de l'application.
-
-Si le débit reste à 0 avec des pairs visibles : cliquez sur **Annoncer**, puis **Vérifier**. Le résumé des trackers, sous chaque téléchargement, indique si les annonces aboutissent.
+`Sirius.exe` est portable : rien n'est écrit à côté de l'exécutable, on peut le
+déplacer sans perdre ses réglages.
 
 ---
 
-## 7. Administrer le catalogue (SIRIUSAdmin.exe)
+## 10. Ce que SIRIUS ne fait pas
 
-Deux exécutables sont livrés :
-
-| Fichier | Rôle |
-| --- | --- |
-| `Sirius.exe` | le client : catalogue, installation, téléchargements, bibliothèque |
-| `SiriusAdmin.exe` | l'administration : gère exactement ce que le client affiche |
-
-1. **Clé API** : collez la clé `service_role` du projet (Supabase →
-   *Project Settings → API*). Elle n'est jamais enregistrée sur le disque.
-2. **Charger le catalogue en ligne** : la liste de l'atelier devient celle du
-   client, fiche par fiche.
-3. **Nouvelle fiche** → titre, catégorie, description, niveau d'abonnement
-   requis, « à la une », visuel, fichier `.torrent`, et — si besoin — un fichier
-   en téléchargement direct.
-4. **Publier sur Supabase** : **tous les fichiers du poste sont envoyés sur le
-   serveur** (visuel `jpg`/`png`, `.torrent`, fichier direct). Le serveur ne
-   référence jamais un chemin local : le client télécharge depuis le bucket
-   `sirius`.
-5. **Supprimer** une fiche la retire du catalogue, purge ses fichiers du bucket,
-   et le client ne l'affiche plus.
-
-Le client n'ajoute **aucune fiche de son côté** : un seul jeu dans l'admin =
-un seul jeu dans le client, et un catalogue vide reste vide.
-
-Sans poste Windows, les mêmes opérations existent en SQL (section 7 de
-[`SIRIUS/supabase/installation.sql`](SIRIUS/supabase/installation.sql)) :
-`select public.sirius_publier_fiche(...)` et `select public.sirius_supprimer_fiche('id');`.
+- **Il ne fournit aucun contenu.** Ni média, ni torrent, ni lien vers une œuvre
+  protégée : le catalogue est alimenté par l'administrateur.
+- **Il ne simule aucun paiement.** Les accès passent par des codes, pas par une
+  caisse factice.
+- **Il ne contourne pas son propre contrôle.** Un palier insuffisant grise le
+  bouton, et le verrou du fichier ne s'ouvre que par le launcher.
+- **Il n'affiche aucun identifiant** en clair à l'écran, et ne transmet jamais de
+  donnée bancaire — aucun paiement ne transite par le site.
 
 ---
 
-## 8. Dépannage
+## 11. Pour aller plus loin
 
-| Symptôme | Cause probable et solution |
+| Sujet | Document |
 |---|---|
-| Le pourcentage reste à 0,00 % | torrent volumineux : la première pièce peut prendre plusieurs secondes. Vérifiez le débit et les sources |
-| 0 pair, « sources : 0 » | trackers muets ou torrent ancien : **Annoncer**, vérifier le résumé des trackers, contrôler le pare-feu |
-| Débit inférieur à la ligne | le pair-à-pair plafonne selon les sources ; SIRIUS ne bride rien |
-| « Espace disque insuffisant » | libérez de la place, ou changez de dossier de destination |
-| Le catalogue n'affiche qu'une fiche | serveur injoignable : l'application utilise le catalogue embarqué. Vérifiez la connexion puis relancez |
-| Le catalogue reste vide | la fiche n'existe pas côté Supabase : vérifiez `select * from public.catalogue;` puis relancez l'application |
-| L'admin refuse d'écrire | la clé collée est la clé `anon` : utilisez la clé `service_role` (Project Settings → API) |
-| L'application ne démarre pas | Windows 10 trop ancien (1809 minimum), ou antivirus bloquant : ajoutez une exception |
-
-Les journaux détaillés se trouvent dans `%APPDATA%\SIRIUS\logs`.
-
----
-
-## 9. Légal
-
-SIRIUS ne fournit **aucun contenu**. Il ne contient ni média, ni torrent, ni lien vers des œuvres protégées : le catalogue est alimenté par vous, sur Supabase ou votre propre serveur.
-
-Utilisez uniquement des fichiers `.torrent` et des liens magnet dont la distribution est autorisée : logiciels libres, médias sous licence libre, données publiques. Un fichier `.torrent` ne contient aucune donnée du contenu — seulement les métadonnées et les adresses des pairs.
-
-MonoTorrent est distribué sous licence MIT (© Alan McGovern et contributeurs). Les polices embarquées (Sora, Manrope) sont sous SIL Open Font License 1.1.
-
----
-
-## 10. Pour les développeurs
-
-Compilation, structure du code, tests et détails d'implémentation : [`SIRIUS/README.md`](SIRIUS/README.md) et [`SIRIUS/docs/VALIDATION.md`](SIRIUS/docs/VALIDATION.md).
-
-```bat
-cd SIRIUS
-BUILD.bat        :: restauration, compilation Release, tests, publication single-file
-```
-
-Résultat : `SIRIUS/FINAL/Sirius.exe`, un exécutable unique sans DLL externe.
+| Compilation, structure, tests | [`SIRIUS/README.md`](SIRIUS/README.md) |
+| Le site et l'application, comptes partagés | [`SIRIUS/docs/SITE-ET-APPLICATION.md`](SIRIUS/docs/SITE-ET-APPLICATION.md) |
+| L'application mobile et le QR code | [`SIRIUS/docs/APPLICATION-MOBILE.md`](SIRIUS/docs/APPLICATION-MOBILE.md) |
