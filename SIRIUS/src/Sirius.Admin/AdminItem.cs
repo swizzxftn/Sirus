@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using Sirius.Core.Common;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -15,6 +16,8 @@ public sealed class AdminItem : INotifyPropertyChanged
     private string _torrentPath = string.Empty;
     private string _filePath = string.Empty;
     private bool _featured = true;
+    private bool _countdown;
+    private string _releaseDate = string.Empty;
     private int _niveau = 1;
     private string? _publishedId;
     private string? _coverUrl;
@@ -141,6 +144,50 @@ public sealed class AdminItem : INotifyPropertyChanged
         get => _featured;
         set => Set(ref _featured, value);
     }
+
+    /// <summary>
+    /// Le jeu est annoncé mais pas encore sorti : le site et le launcher
+    /// affichent un compte à rebours à la place du bouton Installer.
+    /// </summary>
+    public bool Countdown
+    {
+        get => _countdown;
+        set
+        {
+            if (Set(ref _countdown, value))
+            {
+                OnPropertyChanged(nameof(ReleaseHint));
+                OnPropertyChanged(nameof(Summary));
+            }
+        }
+    }
+
+    /// <summary>Date de sortie écrite AAAA-MM-JJ (vide = aucune date).</summary>
+    public string ReleaseDateText
+    {
+        get => _releaseDate;
+        set
+        {
+            if (Set(ref _releaseDate, (value ?? string.Empty).Trim()))
+            {
+                OnPropertyChanged(nameof(ReleaseHint));
+                OnPropertyChanged(nameof(Summary));
+            }
+        }
+    }
+
+    /// <summary>Date lue en UTC (fin de journée), ou null si le texte est invalide.</summary>
+    public DateTime? ReleaseDateUtc => DateTime.TryParseExact(
+        _releaseDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var jour)
+        ? DateTime.SpecifyKind(jour.AddHours(23).AddMinutes(59), DateTimeKind.Utc)
+        : null;
+
+    /// <summary>Ce que l'administrateur doit comprendre avant de publier.</summary>
+    public string ReleaseHint => !Countdown
+        ? "Aucun compte à rebours : la fiche reste installable."
+        : ReleaseDateUtc is { } date
+            ? $"Compte à rebours jusqu'au {date.ToLocalTime():dd/MM/yyyy} 23:59 — le bouton Installer disparaît jusque-là."
+            : "Date absente ou illisible : saisissez AAAA-MM-JJ, sinon aucun compte à rebours ne sera publié.";
 
     /// <summary>Abonnement requis, écrit en clair pour la liste et le formulaire.</summary>
     public string LevelText => TierNames.Label(Niveau);

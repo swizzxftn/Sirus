@@ -29,7 +29,7 @@ public static class RemoteCatalog
 
     private const string SelectColumns =
         "id,title,category,description,cover_url,torrent_url,size_bytes,featured," +
-        "file_url,file_size_bytes,niveau";
+        "file_url,file_size_bytes,niveau,sortie_le,compte_a_rebours";
 
     /// <summary>Construit l'URL interrogée à partir des préférences.</summary>
     public static string BuildEndpoint(AppSettings settings)
@@ -106,7 +106,12 @@ public static class RemoteCatalog
                     // Une colonne « niveau » absente ou nulle vaut 1 : une fiche
                     // du catalogue n'est jamais « libre » par accident. Le 0
                     // explicite reste possible pour un contenu gratuit.
-                    RequiredTier = Math.Clamp((int)(Number(row, "niveau", "level", "tier") ?? 1), 0, 3)
+                    RequiredTier = Math.Clamp((int)(Number(row, "niveau", "level", "tier") ?? 1), 0, 3),
+                    // Compte à rebours : la fiche est annoncée mais pas encore
+                    // sortie. Sans date lisible, aucune bascule : on ne cache
+                    // jamais un jeu installable derrière un compte à rebours.
+                    ReleaseDateUtc = DateUtc(row, "sortie_le", "release_date", "date_sortie", "sortie"),
+                    Countdown = Flag(row, "compte_a_rebours", "countdown", "a_venir")
                 };
 
                 item.CoverPath = await CacheCoverAsync(http, item.Id, item.CoverPath, cancellationToken)
@@ -487,6 +492,20 @@ public static class RemoteCatalog
     {
         var text = Text(row, keys);
         return long.TryParse(text, out var value) && value > 0 ? value : null;
+    }
+
+    /// <summary>Lit une date ISO (2027-12-31 ou 2027-12-31T23:59:59Z), en UTC.</summary>
+    private static DateTime? DateUtc(JsonObject row, params string[] keys)
+    {
+        var texte = Text(row, keys);
+        if (string.IsNullOrWhiteSpace(texte))
+            return null;
+
+        if (!DateTimeOffset.TryParse(texte, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out var lu))
+            return null;
+
+        return lu.UtcDateTime;
     }
 
     private static bool Flag(JsonObject row, params string[] keys)

@@ -190,6 +190,17 @@
                             <CheckBox Content="Afficher dans « À la une »" Margin="0,4,0,14"
                                       IsChecked="{Binding SelectedItem.Featured, ElementName=ItemsList}" />
 
+                            <!-- Compte à rebours : le jeu est annoncé, pas encore sorti. -->
+                            <CheckBox Content="Compte à rebours (jeu à venir)" Margin="0,0,0,6"
+                                      IsChecked="{Binding SelectedItem.Countdown, ElementName=ItemsList}" />
+                            <TextBlock Text="Date de sortie (AAAA-MM-JJ)" FontSize="11.5"
+                                       Foreground="{StaticResource AdminMuted}" />
+                            <TextBox Height="32" Margin="0,5,0,6" VerticalContentAlignment="Center"
+                                     Text="{Binding SelectedItem.ReleaseDateText, ElementName=ItemsList, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Text="{Binding SelectedItem.ReleaseHint, ElementName=ItemsList, TargetNullValue=''}"
+                                       FontSize="10" Foreground="{StaticResource AdminMuted}"
+                                       TextWrapping="Wrap" Margin="0,0,0,14" />
+
                             <TextBlock Text="Sortie" FontSize="11.5" Foreground="{StaticResource AdminMuted}" />
                             <Grid Margin="0,5,0,0">
                                 <Grid.ColumnDefinitions>

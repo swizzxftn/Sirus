@@ -236,6 +236,82 @@
                 </ItemsControl>
             </StackPanel>
 
+            <!-- À venir — grande carte centrée : compte à rebours à la place du bouton -->
+            <StackPanel Margin="0,0,0,44" HorizontalAlignment="Center"
+                        Visibility="{Binding ShowSoon, Converter={StaticResource BoolToVis}}">
+                <Border Style="{StaticResource Card}" Width="780" Padding="0" HorizontalAlignment="Center">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="310" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border CornerRadius="15,0,0,15" ClipToBounds="True" Background="{StaticResource GraphiteBrush}"
+                                Cursor="Hand" MouseLeftButtonUp="Card_Click" Tag="{Binding Soon}">
+                            <Grid>
+                                <TextBlock Text="{Binding SoonInitials}" FontSize="30" Foreground="#FF7A7A7A"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="{Binding SoonHasCover, Converter={StaticResource InvBoolToVis}}" />
+                                <Image Source="{Binding SoonCover, Converter={StaticResource Asset}}" Stretch="UniformToFill"
+                                       Visibility="{Binding SoonHasCover, Converter={StaticResource BoolToVis}}" />
+
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"
+                                        Background="#CC08080A" BorderBrush="#22FFFFFF" BorderThickness="1"
+                                        CornerRadius="999" Padding="10,5">
+                                    <TextBlock Text="À VENIR" FontSize="10" FontWeight="SemiBold" />
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Margin="30,28,30,30" VerticalAlignment="Center">
+                            <TextBlock Text="PROCHAINE SORTIE" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding SoonTitle}" FontSize="27" FontWeight="Bold" Margin="0,9,0,0"
+                                       TextWrapping="Wrap" Cursor="Hand" MouseLeftButtonUp="Card_Click" Tag="{Binding Soon}" />
+                            <TextBlock Text="{Binding SoonCategory}" FontSize="12" Margin="0,7,0,0"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+
+                            <!-- Compte à rebours, rafraîchi chaque seconde -->
+                            <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                                <Border Background="{StaticResource ElevatedBrush}" BorderBrush="#16FFFFFF" BorderThickness="1"
+                                        CornerRadius="14" Padding="14,11" Margin="0,0,10,0" MinWidth="86">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding SoonDays}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />
+                                        <TextBlock Text="JOURS" FontSize="9" Foreground="#FF85858D" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{StaticResource ElevatedBrush}" BorderBrush="#16FFFFFF" BorderThickness="1"
+                                        CornerRadius="14" Padding="14,11" Margin="0,0,10,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding SoonHours}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />
+                                        <TextBlock Text="HEURES" FontSize="9" Foreground="#FF85858D" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{StaticResource ElevatedBrush}" BorderBrush="#16FFFFFF" BorderThickness="1"
+                                        CornerRadius="14" Padding="14,11" Margin="0,0,10,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding SoonMinutes}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />
+                                        <TextBlock Text="MINUTES" FontSize="9" Foreground="#FF85858D" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Background="{StaticResource ElevatedBrush}" BorderBrush="#16FFFFFF" BorderThickness="1"
+                                        CornerRadius="14" Padding="14,11">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding SoonSeconds}" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />
+                                        <TextBlock Text="SECONDES" FontSize="9" Foreground="#FF85858D" HorizontalAlignment="Center" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <TextBlock Text="{Binding SoonReleaseLabel}" FontSize="12.5" Margin="0,16,0,0" />
+
+                            <Button Content="VOIR LA FICHE" Style="{StaticResource GhostButton}" Height="34"
+                                    HorizontalAlignment="Left" Padding="18,0" Margin="0,18,0,0"
+                                    Command="{Binding OpenItemCommand}" CommandParameter="{Binding Soon}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
             <!-- Popular Games -->
             <StackPanel Visibility="{Binding HasCatalog, Converter={StaticResource BoolToVis}}">
                 <Grid Margin="0,0,0,18">
