@@ -223,7 +223,7 @@
                                        Foreground="{StaticResource TextSecondaryBrush}" />
                         </StackPanel>
 
-                        <TextBlock Text="SIRUS v1.0.0 · build 2612" FontSize="10" Margin="0,13,0,0"
+                        <TextBlock Text="SIRUS v2.10" FontSize="10" Margin="0,13,0,0"
                                    Foreground="#FF5C5C5C" />
                     </StackPanel>
                 </Grid>

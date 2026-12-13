@@ -103,7 +103,7 @@
                                Visibility="Collapsed" />
 
                     <Grid Margin="0,20,0,0">
-                        <TextBlock Text="v1.0.0" FontSize="10" Foreground="#FF4A4A56" />
+                        <TextBlock Text="v2.10" FontSize="10" Foreground="#FF4A4A56" />
                         <TextBlock Text="MonoTorrent • WPF • .NET 8" FontSize="10" Foreground="#FF4A4A56" HorizontalAlignment="Right" />
                     </Grid>
                 </StackPanel>

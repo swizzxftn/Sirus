@@ -57,8 +57,11 @@ public sealed class UpdateService : IDisposable
     /// <summary>Progression du téléchargement, de 0 à 1.</summary>
     public double Progression { get; private set; }
 
-    /// <summary>Version de l'application en cours d'exécution, ex. « 1.0.42 ».</summary>
-    public static string VersionActuelle => AppInfo.Version;
+    /// <summary>Version de l'application en cours d'exécution, ex. « 2.10.42 ».</summary>
+    public static string VersionActuelle => AppInfo.VersionCompilee;
+
+    /// <summary>Version publiée, sans le numéro de compilation : « 2.10 ».</summary>
+    public static string VersionPubliee => AppInfo.Version;
 
     public bool EstPrete => Phase == UpdatePhase.Prete;
 
