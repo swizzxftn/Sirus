@@ -186,10 +186,10 @@ jobs:
             SIRIUS/publish/Sirius-win-x64.zip SIRIUS/publish/SHA256SUMS.txt --clobber
           Add-Content $env:GITHUB_STEP_SUMMARY "- Telechargement : https://github.com/swizzxftn/Sirus/releases/download/derniere-compilation/Sirius.exe"
 
-      # Version publiée : déclenchée à la main avec un numéro. La release
-      # contient les deux exécutables (client et administration) et l'archive du
-      # code source de cette version, avec les notes rangées dans
-      # .github/release-notes/<version>.md.
+      # Version publiée : déclenchée à la main avec un numéro. La release ne
+      # contient que l'exécutable du client, avec les notes rangées dans
+      # .github/release-notes/<version>.md. L'administration et le code source ne
+      # sont pas distribués ici.
       - name: Publier la version
         if: github.event_name == 'workflow_dispatch' && inputs.version != ''
         shell: pwsh
@@ -201,12 +201,8 @@ jobs:
           $notes = ".github/release-notes/$v.md"
           if (-not (Test-Path $notes)) { throw "Notes de version absentes : $notes" }
           if (-not (Test-Path "SIRIUS/publish/Sirius.exe")) { throw "Sirius.exe absent" }
-          if (-not (Test-Path "SIRIUS/publish/SiriusAdmin.exe")) { throw "SiriusAdmin.exe absent" }
-
-          git archive --format=zip --prefix="SIRIUS-$v/" -o "SIRIUS-$v-source.zip" HEAD
-          if (-not (Test-Path "SIRIUS-$v-source.zip")) { throw "Archive source absente" }
 
           gh release create "sirius-v$v" --title "SIRIUS $v" --notes-file $notes --latest 2>$null
-          gh release upload "sirius-v$v" SIRIUS/publish/Sirius.exe SIRIUS/publish/SiriusAdmin.exe "SIRIUS-$v-source.zip" --clobber
+          gh release upload "sirius-v$v" SIRIUS/publish/Sirius.exe --clobber
           gh release edit "sirius-v$v" --latest
-          Add-Content $env:GITHUB_STEP_SUMMARY "- Version publiee : **sirius-v$v** (Sirius.exe + SiriusAdmin.exe + code source)"
+          Add-Content $env:GITHUB_STEP_SUMMARY "- Version publiee : **sirius-v$v** (Sirius.exe seulement)"
