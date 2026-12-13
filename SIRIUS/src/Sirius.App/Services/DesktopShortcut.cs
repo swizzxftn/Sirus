@@ -54,9 +54,11 @@ public static class DesktopShortcut
             if (type is null)
                 return false;
 
-            if (Activator.CreateInstance(type) is not dynamic shell)
+            var instance = Activator.CreateInstance(type);
+            if (instance is null)
                 return false;
 
+            dynamic shell = instance;
             dynamic lien = shell.CreateShortcut(Chemin);
             lien.TargetPath = exe;
             lien.WorkingDirectory = Path.GetDirectoryName(exe) ?? string.Empty;
@@ -82,9 +84,14 @@ public static class DesktopShortcut
         try
         {
             var type = Type.GetTypeFromProgID("WScript.Shell");
-            if (type is null || Activator.CreateInstance(type) is not dynamic shell)
+            if (type is null)
                 return string.Empty;
 
+            var instance = Activator.CreateInstance(type);
+            if (instance is null)
+                return string.Empty;
+
+            dynamic shell = instance;
             dynamic lien = shell.CreateShortcut(Chemin);
             return (string?)lien.TargetPath ?? string.Empty;
         }
