@@ -2,10 +2,10 @@
 
 Le projet est réparti en deux dépôts GitHub pour que l'application soit publique
 
-- **`swizzxftn/SiriuS`** — public : le launcher, l'application d'administration,
+- **`swizzxftn/Sirus`** — public : le launcher, l'application d'administration,
   la documentation et les captures. La CI y compile `Sirius.exe` et le publie
   dans la release `sirius-v1.0.0`, que le site télécharge.
-- **`swizzxftn/SiriuS-prive`** — privé : le site (`site/`), le SQL Supabase
+- **`swizzxftn/Sirus-prive`** — privé : le site (`site/`), le SQL Supabase
   (`supabase/`) et les tests (`tests/`).
 
 ## Pourquoi cette séparation
@@ -36,7 +36,7 @@ git rm -r --cached SIRIUS/site SIRIUS/supabase   # index seulement
 Depuis un clone qui contient encore les fichiers :
 
 ```bash
-git clone https://github.com/swizzxftn/SiriuS-prive.git
+git clone https://github.com/swizzxftn/Sirus-prive.git
 cp -r SIRIUS/site SIRIUS/supabase SIRIUS/tests SiriuS-prive/SIRIUS/
 cd SiriuS-prive && git add -A && git commit -m "Site et SQL" && git push
 ```

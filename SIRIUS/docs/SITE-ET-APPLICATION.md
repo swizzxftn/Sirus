@@ -114,7 +114,7 @@ fichier (elle est publique).
 ## 7. Les visuels et le téléchargement du site
 
 Le site ne télécharge plus un fichier local : le bouton ouvre la **dernière
-release GitHub** du dépôt `swizzxftn/SiriuS` (`releases/latest`), ce qui suit
+release GitHub** du dépôt `swizzxftn/Sirus` (`releases/latest`), ce qui suit
 automatiquement chaque nouvelle version publiée.
 
 | Bouton | Adresse |
@@ -298,7 +298,7 @@ jamais la place des versions publiées à la main. L'adresse est stable et ne
 change jamais :
 
 ```
-https://github.com/swizzxftn/SiriuS/releases/download/derniere-compilation/Sirius.exe
+https://github.com/swizzxftn/Sirus/releases/download/derniere-compilation/Sirius.exe
 ```
 
 Le bucket **public** `mises-a-jour` du projet Supabase sert de second chemin (le

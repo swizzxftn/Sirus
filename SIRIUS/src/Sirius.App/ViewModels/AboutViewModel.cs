@@ -40,7 +40,7 @@ public sealed class AboutViewModel : ObservableObject
         _services.Update.Changed += (_, _) =>
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(RafraichirMiseAJour));
 
-        EtatMiseAJour = $"Version {UpdateService.VersionActuelle} installée. La vérification se fait aussi toute seule au démarrage.";
+        EtatMiseAJour = $"Version {AppInfo.Version} installée. La vérification se fait aussi toute seule au démarrage.";
     }
 
     private void RafraichirMiseAJour()
@@ -83,7 +83,7 @@ public sealed class AboutViewModel : ObservableObject
     /// <summary>Vrai quand une version est téléchargée et attend un redémarrage.</summary>
     public bool MiseAJourDisponible => _services.Update.EstPrete;
 
-    public string VersionInstallee => $"Version installée : {UpdateService.VersionActuelle}";
+    public string VersionInstallee => $"Version installée : {AppInfo.Version}";
 
     public string BoutonRechercheTexte => _verifieEnCours ? "Vérification…" : "Vérifier les mises à jour";
 
