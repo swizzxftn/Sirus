@@ -63,6 +63,14 @@ jobs:
           $exe = Get-Item SIRIUS/publish/Sirius.exe
           if ($exe.Length -lt 10MB) { throw "Sirius.exe trop petit ($($exe.Length) octets)" }
 
+          # Le numéro gravé dans l'exécutable est celui que lit AppInfo pour
+          # afficher la version : on vérifie qu'il correspond bien au build.
+          $info = $exe.VersionInfo
+          Write-Host "ProductVersion = $($info.ProductVersion) / FileVersion = $($info.FileVersion) / attendu $env:VERSION"
+          if (-not $info.ProductVersion.StartsWith($env:VERSION)) {
+            throw "Version gravee $($info.ProductVersion) differente de $env:VERSION"
+          }
+
 
       - name: Publish admin single-file
         run: >
