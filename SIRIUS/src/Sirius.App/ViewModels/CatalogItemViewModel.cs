@@ -71,6 +71,32 @@ public sealed class CatalogItemViewModel : ObservableObject
     /// <summary>Niveau d'abonnement exigé par la fiche (0 = aucun).</summary>
     public int RequiredTier => Item.RequiredTier;
 
+    /// <summary>Fiche annoncée : compte à rebours à la place du bouton Installer.</summary>
+    public bool IsComingSoon => Item.IsComingSoon;
+
+    /// <summary>Date de sortie locale, écrite en toutes lettres.</summary>
+    public string ReleaseLabel
+    {
+        get
+        {
+            if (Item.ReleaseDateUtc is not { } date)
+                return string.Empty;
+
+            var local = date.ToLocalTime();
+            return $"Sortie le {local.Day} {MoisEnToutesLettres(local.Month)} {local.Year}";
+        }
+    }
+
+    /// <summary>« J-383 », la forme courte affichée sur les cartes.</summary>
+    public string DaysLeftLabel => Item.IsComingSoon ? $"J-{Item.DaysUntilRelease}" : string.Empty;
+
+    private static string MoisEnToutesLettres(int mois) => mois switch
+    {
+        1 => "janvier", 2 => "février", 3 => "mars", 4 => "avril", 5 => "mai", 6 => "juin",
+        7 => "juillet", 8 => "août", 9 => "septembre", 10 => "octobre", 11 => "novembre",
+        _ => "décembre"
+    };
+
     public string TierLabel => TierNames.Badge(RequiredTier);
 
     public string SourceLabel => HasDirectSource

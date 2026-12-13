@@ -116,6 +116,58 @@ public sealed class HomeViewModel : ObservableObject
     public ObservableCollection<GameCardViewModel> Remaining { get; } = new();
     public ObservableCollection<ActivityRow> Activity { get; } = new();
 
+    /// <summary>
+    /// Fiche annoncée par le catalogue (compte à rebours dans l'administration).
+    /// Elle ne figure ni dans « Popular Games » ni dans « All games » : elle
+    /// occupe la grande carte « À venir », au centre de l'accueil.
+    /// </summary>
+    public CatalogItemViewModel? Soon { get; private set; }
+
+    public bool HasSoon => Soon is not null;
+
+    /// <summary>Pendant une recherche, la grande carte laisse la place aux résultats.</summary>
+    public bool ShowSoon => HasSoon && !IsSearching;
+
+    public string SoonTitle => Soon?.Title ?? string.Empty;
+    public string SoonCategory => Soon?.Category ?? string.Empty;
+    public string SoonCover => Soon?.CoverPath ?? string.Empty;
+    public bool SoonHasCover => Soon?.HasCover == true;
+    public string SoonInitials => Soon?.Initials ?? "SR";
+    public string SoonDescription => Soon?.Description ?? string.Empty;
+    public string SoonReleaseLabel => Soon?.ReleaseLabel ?? string.Empty;
+
+    private TimeSpan ResteAvantSortie => Soon?.Item.ReleaseDateUtc is { } sortie && sortie > DateTime.UtcNow
+        ? sortie - DateTime.UtcNow
+        : TimeSpan.Zero;
+
+    public string SoonDays => ((int)ResteAvantSortie.TotalDays).ToString();
+    public string SoonHours => ResteAvantSortie.Hours.ToString("00");
+    public string SoonMinutes => ResteAvantSortie.Minutes.ToString("00");
+    public string SoonSeconds => ResteAvantSortie.Seconds.ToString("00");
+
+    private System.Windows.Threading.DispatcherTimer? _minuteurSoon;
+
+    private System.Windows.Threading.DispatcherTimer CreerMinuteurSoon()
+    {
+        var minuteur = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+
+        minuteur.Tick += (_, _) =>
+        {
+            if (Soon is null)
+                return;
+
+            OnPropertyChanged(nameof(SoonDays));
+            OnPropertyChanged(nameof(SoonHours));
+            OnPropertyChanged(nameof(SoonMinutes));
+            OnPropertyChanged(nameof(SoonSeconds));
+        };
+
+        return minuteur;
+    }
+
     public ICommand OpenItemCommand { get; }
     public ICommand ImportTorrentCommand { get; }
     public ICommand NavigateCommand { get; }
@@ -241,10 +293,24 @@ public sealed class HomeViewModel : ObservableObject
         foreach (var item in _services.Catalog.GetAll())
             _allCards.Add(_shell.Library.CardFor(item));
 
+        // La fiche « à venir » sort des rangées normales : elle a sa grande carte.
+        Soon = _allCards.Select(c => c.Item).FirstOrDefault(i => i?.IsComingSoon == true);
+
+        _minuteurSoon ??= CreerMinuteurSoon();
+        if (Soon is not null && !_minuteurSoon.IsEnabled)
+            _minuteurSoon.Start();
+        else if (Soon is null && _minuteurSoon.IsEnabled)
+            _minuteurSoon.Stop();
+
         ApplySearch();
 
         foreach (var item in _services.Catalog.GetFeatured())
+        {
+            if (item.IsComingSoon)
+                continue;
+
             Featured.Add(BuildItem(item)!);
+        }
 
         foreach (var entry in _services.Library.GetAll().Take(4))
         {
@@ -317,6 +383,10 @@ public sealed class HomeViewModel : ObservableObject
 
         foreach (var card in _allCards)
         {
+            // Une fiche annoncée n'est jamais proposée à l'installation.
+            if (card.IsComingSoon)
+                continue;
+
             if (query.Length > 0)
             {
                 if (!card.Title.Contains(query, StringComparison.OrdinalIgnoreCase) &&
@@ -336,11 +406,28 @@ public sealed class HomeViewModel : ObservableObject
         {
             foreach (var card in _allCards)
             {
+                if (card.IsComingSoon)
+                    continue;
+
                 if (card.Item?.Item?.IsFeatured != true)
                     Remaining.Add(card);
             }
         }
 
+        OnPropertyChanged(nameof(Soon));
+        OnPropertyChanged(nameof(HasSoon));
+        OnPropertyChanged(nameof(ShowSoon));
+        OnPropertyChanged(nameof(SoonTitle));
+        OnPropertyChanged(nameof(SoonCategory));
+        OnPropertyChanged(nameof(SoonCover));
+        OnPropertyChanged(nameof(SoonHasCover));
+        OnPropertyChanged(nameof(SoonInitials));
+        OnPropertyChanged(nameof(SoonDescription));
+        OnPropertyChanged(nameof(SoonReleaseLabel));
+        OnPropertyChanged(nameof(SoonDays));
+        OnPropertyChanged(nameof(SoonHours));
+        OnPropertyChanged(nameof(SoonMinutes));
+        OnPropertyChanged(nameof(SoonSeconds));
         OnPropertyChanged(nameof(HasRemaining));
         OnPropertyChanged(nameof(RemainingCount));
         OnPropertyChanged(nameof(HasCatalog));

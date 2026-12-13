@@ -179,17 +179,28 @@ public sealed class DetailViewModel : ObservableObject
 
     public string HeaderEyebrow => IsLibraryMode ? "CONTENU INSTALLÉ" : "DÉTAIL DU CATALOGUE";
 
-    public string PrimaryActionText => IsLibraryMode ? "JOUER" : InstallLabel;
+    /// <summary>Fiche annoncée : le bouton principal devient un compte à rebours.</summary>
+    public bool IsComingSoon => !IsLibraryMode && Item?.IsComingSoon == true;
+
+    public string PrimaryActionText => IsLibraryMode
+        ? "JOUER"
+        : IsComingSoon
+            ? $"SORTIE DANS {Item!.Item.DaysUntilRelease} JOURS"
+            : InstallLabel;
 
     /// <summary>
     /// Le bouton principal n'est actif que si le contenu a une source **et** si
     /// l'abonnement couvre son niveau : sinon il reste grisé et ne réagit pas.
     /// </summary>
-    public bool PrimaryActionEnabled => IsLibraryMode
-        ? _libraryRow?.CanLaunch == true && _services.Subscription.CanLaunch(_libraryRow?.RequiredTier ?? 0)
-        : HasSource && _services.Subscription.CanLaunch(Item?.RequiredTier ?? 0);
+    public bool PrimaryActionEnabled => IsComingSoon
+        ? false
+        : IsLibraryMode
+            ? _libraryRow?.CanLaunch == true && _services.Subscription.CanLaunch(_libraryRow?.RequiredTier ?? 0)
+            : HasSource && _services.Subscription.CanLaunch(Item?.RequiredTier ?? 0);
 
-    public string? PrimaryActionTooltip => IsMissingTier
+    public string? PrimaryActionTooltip => IsComingSoon
+        ? $"{Item!.ReleaseLabel} — la fiche sera installable ce jour-là"
+        : IsMissingTier
         ? $"Abonnement niveau {Item?.RequiredTier} requis : rendez-vous dans Paramètres → Abonnement"
         : null;
 

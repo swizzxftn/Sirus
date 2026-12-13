@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -24,7 +25,7 @@ public static class SupabasePublisher
     private const string Table = "catalogue";
 
     private const string Columns =
-        "id,title,category,description,cover_url,torrent_url,file_url,file_size_bytes,niveau,featured,position";
+        "id,title,category,description,cover_url,torrent_url,file_url,file_size_bytes,niveau,featured,position,sortie_le,compte_a_rebours";
 
     // ------------------------------------------------------------------
     // Lecture du catalogue en ligne
@@ -66,7 +67,9 @@ public static class SupabasePublisher
                 TorrentUrl = Text(row, "torrent_url"),
                 FileUrl = Text(row, "file_url"),
                 Niveau = (int)(Number(row, "niveau") ?? 1),
-                Featured = Flag(row, "featured")
+                Featured = Flag(row, "featured"),
+                Countdown = Flag(row, "compte_a_rebours"),
+                ReleaseDateText = JourCourt(Text(row, "sortie_le"))
             };
 
             fiches.Add(item);
@@ -75,6 +78,10 @@ public static class SupabasePublisher
         progress?.Report($"{fiches.Count} fiche(s) lue(s) sur le serveur.");
         return fiches;
     }
+
+    /// <summary>« 2027-12-31T23:59:00+00:00 » → « 2027-12-31 ».</summary>
+    private static string JourCourt(string? texte)
+        => texte is { Length: >= 10 } ? texte[..10] : string.Empty;
 
     // ------------------------------------------------------------------
     // Publication
@@ -158,7 +165,13 @@ public static class SupabasePublisher
             ["description"] = item.Description?.Trim() ?? string.Empty,
             ["featured"] = item.Featured,
             ["niveau"] = Math.Clamp(item.Niveau, 1, 3),
-            ["position"] = position
+            ["position"] = position,
+            // Compte à rebours : sans date lisible, on n'annonce rien du tout
+            // (plutôt que d'afficher une carte « à venir » impossible à lever).
+            ["compte_a_rebours"] = item.Countdown && item.ReleaseDateUtc is not null,
+            ["sortie_le"] = item.Countdown && item.ReleaseDateUtc is { } sortie
+                ? sortie.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : null
         };
 
         if (coverUrl is not null)

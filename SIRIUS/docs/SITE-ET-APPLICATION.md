@@ -289,6 +289,39 @@ La contrainte d'origine de `public.commandes` n'autorisait que
 `supabase/installation.sql` (ou `supabase/commandes.sql`) ajoute
 `attente` et `en_cours`.
 
+## Compte à rebours d'une sortie
+
+Un jeu peut être annoncé avant sa sortie. La fiche porte alors deux champs :
+
+| Champ | Colonne `catalogue` | Effet |
+|---|---|---|
+| Compte à rebours | `compte_a_rebours` (booléen) | remplace le bouton Installer par un compte à rebours |
+| Date de sortie | `sortie_le` (date) | fin du compte à rebours, fixée à 23:59 ce jour-là |
+
+Ils se règlent dans **`SIRIUSAdmin`** (case « Compte à rebours » + date
+`AAAA-MM-JJ`), et se publient avec le reste de la fiche. La migration s'exécute
+avec `supabase/compte-a-rebours.sql` (ou la section correspondante de
+`installation.sql`).
+
+Ce que cela produit :
+
+- **launcher** : la fiche quitte « Popular Games » et « All games » et occupe une
+  grande carte centrée, avec les jours, heures, minutes et secondes qui
+  descendent chaque seconde ; le bouton d'installation est absent, la fiche
+  détaillée affiche « SORTIE DANS *n* JOURS » et reste verrouillée ;
+- **site** : la page **À venir** montre la même carte, centrée, avec l'affiche du
+  jeu et le compte à rebours ; un clic ouvre l'annonce, dans la même animation
+  que les captures. Le site lit la date publiée, et l'administrateur peut aussi
+  la régler directement dans *Admin → Réglages* (activation, date, titre).
+
+Règles tenues par le code :
+
+- sans interrupteur, ou sans date lisible, **aucun** compte à rebours : la fiche
+  reste installable et le site l'ignore ;
+- passé la date, la fiche redevient normale d'elle-même (bouton Installer) ;
+- une fiche à venir n'est jamais installable, même avec l'abonnement le plus
+  haut.
+
 ## Téléchargement : deux chemins, un seul bouton
 
 Le dépôt de l'application est **public**. La CI dépose à chaque compilation

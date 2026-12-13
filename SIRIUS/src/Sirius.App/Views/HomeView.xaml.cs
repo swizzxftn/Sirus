@@ -17,7 +17,15 @@ public partial class HomeView : UserControl
     private void Card_Click(object sender, MouseButtonEventArgs e)
     {
         if (sender is FrameworkElement { Tag: GameCardViewModel carte })
+        {
             ViewModel?.OpenCardCommand.Execute(carte);
+            return;
+        }
+
+        // Grande carte « À venir » : elle ouvre la fiche détaillée, sans
+        // proposer d'installation tant que la date n'est pas atteinte.
+        if (sender is FrameworkElement { Tag: CatalogItemViewModel fiche })
+            ViewModel?.OpenItemCommand.Execute(fiche);
     }
 
     private void Recent_Click(object sender, MouseButtonEventArgs e)

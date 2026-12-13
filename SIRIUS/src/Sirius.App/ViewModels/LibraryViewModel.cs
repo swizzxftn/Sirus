@@ -91,7 +91,9 @@ public sealed class GameCardViewModel
     /// </summary>
     public bool IsUnlocked { get; init; } = true;
 
-    public string? ActionTooltip => IsUnlocked
+    public string? ActionTooltip => IsComingSoon
+        ? Item!.ReleaseLabel
+        : IsUnlocked
         ? null
         : $"Abonnement niveau {RequiredTier} requis pour installer ou jouer à ce jeu";
 
@@ -100,13 +102,20 @@ public sealed class GameCardViewModel
         : Item?.SizeLabel ?? "—";
 
     /// <summary>Ligne d'état sous le titre : installé, en cours, ou absent.</summary>
-    public string StateText => IsInstalled
-        ? "INSTALLÉ"
+    public string StateText => IsComingSoon
+        ? "À VENIR"
+        : IsInstalled ? "INSTALLÉ"
         : IsDownloading ? "TÉLÉCHARGEMENT" : "NON INSTALLÉ";
 
-    public string StateAccent => IsInstalled ? "#FF7CE0B0" : IsDownloading ? "#FF9FB4FF" : "#FF6F7280";
+    public string StateAccent => IsComingSoon ? "#FFD8A657"
+        : IsInstalled ? "#FF7CE0B0" : IsDownloading ? "#FF9FB4FF" : "#FF6F7280";
 
-    public string ActionText => IsInstalled ? "JOUER" : IsDownloading ? "GÉRER" : "INSTALLER";
+    /// <summary>Fiche annoncée : la carte affiche une date, pas un bouton Installer.</summary>
+    public bool IsComingSoon => Item?.IsComingSoon == true;
+
+    public string ActionText => IsComingSoon
+        ? Item!.DaysLeftLabel
+        : IsInstalled ? "JOUER" : IsDownloading ? "GÉRER" : "INSTALLER";
 
     public string ProgressText => IsDownloading ? $"{Math.Round(Progress)} %" : string.Empty;
 
@@ -322,7 +331,8 @@ public sealed class LibraryViewModel : ObservableObject
             IsDownloading = record is not null,
             Progress = progress,
             RequiredTier = niveau,
-            IsUnlocked = _services.Subscription.CanLaunch(niveau)
+            // Une fiche annoncée n'est jamais installable, quel que soit le palier.
+            IsUnlocked = item?.IsComingSoon != true && _services.Subscription.CanLaunch(niveau)
         };
     }
 

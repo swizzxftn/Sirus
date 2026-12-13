@@ -119,6 +119,24 @@ public sealed class CatalogItem
 
     /// <summary>Niveau d'abonnement requis pour lancer ce contenu (1 à 3, 0 = aucun).</summary>
     public int RequiredTier { get; set; }
+
+    /// <summary>
+    /// Date de sortie annoncée (UTC). Tant qu'elle est dans le futur et que
+    /// <see cref="Countdown"/> est vrai, la fiche n'est pas installable : elle
+    /// affiche un compte à rebours à la place du bouton Installer.
+    /// </summary>
+    public DateTime? ReleaseDateUtc { get; set; }
+
+    /// <summary>Le catalogue demande un compte à rebours pour cette fiche.</summary>
+    public bool Countdown { get; set; }
+
+    /// <summary>Vrai quand la fiche est annoncée mais pas encore sortie.</summary>
+    public bool IsComingSoon => Countdown && ReleaseDateUtc is { } date && date > DateTime.UtcNow;
+
+    /// <summary>Jours restants avant la sortie (0 si la date est passée).</summary>
+    public int DaysUntilRelease => ReleaseDateUtc is { } date
+        ? Math.Max(0, (int)Math.Ceiling((date - DateTime.UtcNow).TotalDays))
+        : 0;
 }
 
 public sealed class TorrentAssociation
