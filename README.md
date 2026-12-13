@@ -128,6 +128,10 @@ téléchargement direct, ou les deux.
   publié n'est introuvable.
 - La recherche filtre le catalogue par titre ou par catégorie, en direct.
 - Sans visuel, la carte affiche les initiales du jeu — jamais une case vide.
+- Une fiche marquée **compte à rebours** avec une date de sortie n'apparaît pas
+  dans les rangées : elle occupe une grande carte centrée, avec les jours,
+  heures, minutes et secondes avant la sortie à la place du bouton **Installer**.
+  Le site a sa page **À venir** pour la même annonce.
 
 ---
 
