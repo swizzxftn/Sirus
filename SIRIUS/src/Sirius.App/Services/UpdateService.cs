@@ -33,7 +33,7 @@ public enum UpdatePhase
 /// </summary>
 public sealed class UpdateService : IDisposable
 {
-    private const string Depot = "swizzxftn/SiriuS";
+    private const string Depot = "swizzxftn/Sirus";
 
     private readonly HttpClient _http;
     private readonly SemaphoreSlim _verrou = new(1, 1);

@@ -28,7 +28,7 @@ Runs `46893644481`, `46894062638`, `46897092823` (polices + correction des libel
 | Upload artefact `Sirius-win-x64` | ✅ |
 | Publication de l'asset de release | ✅ `Sirius.exe` — 68 294 890 octets (65,1 Mo) |
 
-Téléchargement : <https://github.com/swizzxftn/SiriuS/releases/tag/sirius-v1.0.0>
+Téléchargement : <https://github.com/swizzxftn/Sirus/releases/tag/sirius-v1.0.0>
 
 ### 2.5 Atelier SIRIUS Admin et nettoyage de l'interface
 
