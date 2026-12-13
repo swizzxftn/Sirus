@@ -5,7 +5,14 @@ on:
     branches:
       - "arena/e25eda65-viop"
       - main
+  # Publication d'une version : Actions → Windows build → Run workflow, en
+  # indiquant le numéro (2.10 par exemple). Vide = simple compilation.
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version a publier (ex. 2.10). Vide = compilation seule."
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -170,3 +177,26 @@ jobs:
           gh release upload derniere-compilation SIRIUS/publish/Sirius.exe SIRIUS/publish/SiriusAdmin.exe `
             SIRIUS/publish/Sirius-win-x64.zip SIRIUS/publish/SHA256SUMS.txt --clobber
           Add-Content $env:GITHUB_STEP_SUMMARY "- Telechargement : https://github.com/swizzxftn/Sirus/releases/download/derniere-compilation/Sirius.exe"
+
+      # Version publiée : déclenchée à la main avec un numéro. La release ne
+      # contient que l'exécutable et l'archive du code source de cette version,
+      # avec les notes rangées dans .github/release-notes/<version>.md.
+      - name: Publier la version
+        if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_PUBLIEE: ${{ inputs.version }}
+        run: |
+          $v = $env:VERSION_PUBLIEE.Trim()
+          $notes = ".github/release-notes/$v.md"
+          if (-not (Test-Path $notes)) { throw "Notes de version absentes : $notes" }
+          if (-not (Test-Path "SIRIUS/publish/Sirius.exe")) { throw "Sirius.exe absent" }
+
+          git archive --format=zip --prefix="SIRIUS-$v/" -o "SIRIUS-$v-source.zip" HEAD
+          if (-not (Test-Path "SIRIUS-$v-source.zip")) { throw "Archive source absente" }
+
+          gh release create "sirius-v$v" --title "SIRIUS $v" --notes-file $notes --latest 2>$null
+          gh release upload "sirius-v$v" SIRIUS/publish/Sirius.exe "SIRIUS-$v-source.zip" --clobber
+          gh release edit "sirius-v$v" --latest
+          Add-Content $env:GITHUB_STEP_SUMMARY "- Version publiee : **sirius-v$v** (Sirius.exe + code source)"
