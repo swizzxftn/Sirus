@@ -32,6 +32,10 @@ public partial class App : Application
 
         AppPaths.EnsureCreated();
 
+        // SIRIUS est portable : au premier démarrage, il se pose lui-même sur le
+        // Bureau. Un échec n'empêche jamais le lancement.
+        DesktopShortcut.Ensure();
+
         var startup = new StartupWindow();
         MainWindow = startup;
         startup.Show();
